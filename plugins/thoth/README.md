@@ -37,6 +37,8 @@ Depuis la version 2.2.1 du plugin (24 novembre 2026), l'aide de `/thoth:translat
 
 Depuis la version 2.3.0 du plugin (30 novembre 2026), l'agent de lot peut appeler `thoth_search_glossary` pour chercher un terme dans le glossaire-document ; seule l'étape de traduction sémantique le permet ([ADR 0084](../docs/adr/0084-glossary-read-limited-to-lot-terms.md)).
 
+Depuis la version 2.4.0 du plugin (2 décembre 2026), l'agent de lot ne charge plus le `CLAUDE.md` du dossier de la session. Tant qu'une session n'a pas reçu de réponse de `thoth_next_step` pour un flux, le plugin refuse `thoth_next_step` et `thoth_request_resume` si le dossier de la session, ou un dossier au-dessus, a un `CLAUDE.md` : il faut relancer la commande depuis un dossier vide ([ADR 0089](../docs/adr/0089-flows-run-from-folder-without-claude-md.md)).
+
 Depuis la version 2.0.1 (14 novembre 2026), le hook qui ajoute l'identité autorise lui-même chaque appel à Thoth : en mode de permission auto, Claude Code refusait ces appels, parce que le hook les modifie. Les outils de Thoth ne demandent donc plus de confirmation, dans aucun mode ; les règles de refus des réglages de Claude Code s'appliquent toujours. Avec la version 2.0.0, une session en mode de permission auto ne joint plus Thoth : lancer `claude plugin marketplace update massdo-marketplace`, puis `claude plugin update thoth@massdo-marketplace`, et ouvrir une nouvelle session.
 
 Aucune variable d'environnement n'est à définir sur le poste. Pour changer d'adresse, lancer `/plugin configure thoth@massdo-marketplace`, puis ouvrir une nouvelle session. Sans adresse, le serveur MCP ne se connecte pas et les hooks n'envoient rien : les relevés de consommation attendent sur le poste.
