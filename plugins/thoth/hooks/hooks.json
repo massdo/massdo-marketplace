@@ -21,6 +21,15 @@
         ]
       },
       {
+        "matcher": "mcp__plugin_thoth_thoth__thoth_(next_step|request_resume)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${CLAUDE_PLUGIN_ROOT}/hooks/node.sh\" run refuse-claude-md.mjs"
+          }
+        ]
+      },
+      {
         "matcher": "*",
         "hooks": [
           {
