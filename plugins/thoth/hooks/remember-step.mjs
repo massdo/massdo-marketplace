@@ -3,10 +3,9 @@
 // a refusal, which says nothing of the step, only lifts the restriction. Each answer with a kind also dates the flow
 // of the session in flows.jsonl, which says to which flow each request of the session goes: none after a flow is
 // delivered or abandoned, until the session moves to a flow again.
-import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { answerOf, readHookInput, readJson, sessionDir, writeJson } from "./session-state.mjs";
+import { answerOf, markFlow, readHookInput, readJson, sessionDir, writeJson } from "./session-state.mjs";
 
 const input = await readHookInput();
 const answer = answerOf(input.tool_response);
@@ -19,12 +18,8 @@ if (typeof answer?.kind === "string") {
     stepId: typeof answer.stepId === "string" ? answer.stepId : null,
     tools: answer.kind === "agent_step" && Array.isArray(answer.tools) ? answer.tools : null,
   });
-  mkdirSync(folder, { recursive: true });
   const ended = answer.kind === "delivered" || answer.kind === "abandoned";
-  appendFileSync(
-    path.join(folder, "flows.jsonl"),
-    `${JSON.stringify({ at: new Date().toISOString(), flowId: ended ? null : flowId })}\n`,
-  );
+  markFlow(folder, ended ? null : flowId);
 } else {
   const previous = readJson(file, null);
   if (previous !== null) writeJson(file, { ...previous, tools: null });

@@ -1,6 +1,7 @@
 # Launcher of the plugin's hooks: runs each hook on the plugin's own Node, never on the PATH's, and puts that Node in
-# the home folder, at the version and SHA-256 that Thoth gives (ADR 0083). Run by /bin/sh, as the plugin's zip keeps
-# no execute bit: node.sh start|run|guard <script>, or node.sh install, the installation run in the background.
+# the home folder, at the version and SHA-256 that Thoth gives (ADR 0094). Run by /bin/sh, as the plugin's zip keeps
+# no execute bit: node.sh run|guard <script>, or node.sh install, the installation run in the background, which the
+# first call to Thoth of each session starts.
 set -u
 
 # The tools are looked up on the PATH, the system folders last: the tests put their stand-ins first.
@@ -206,11 +207,6 @@ guard() {
 }
 
 case "${1:-} ${2:+script}" in
-  "start script")
-    launch_install
-    [ -x "$thoth_node" ] && exec "$thoth_node" "$thoth_hooks/$2"
-    drain
-    ;;
   "run script")
     [ -x "$thoth_node" ] && exec "$thoth_node" "$thoth_hooks/$2"
     drain

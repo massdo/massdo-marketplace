@@ -1,5 +1,5 @@
 // The state that the hooks of one Claude Code session share, under $TMPDIR/thoth/<session_id>/.
-import { mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -74,6 +74,57 @@ export function answerOf(response) {
   }
   return null;
 }
+
+/**
+ * A successful answer of a tool of Thoth: a readable object, neither an MCP error nor a refusal of Thoth, which has a
+ * code and a message.
+ */
+export function succeeded(response) {
+  const answer = answerOf(response);
+  return (
+    answer !== null &&
+    typeof answer === "object" &&
+    !Array.isArray(answer) &&
+    response?.isError !== true &&
+    !(typeof answer.code === "string" && typeof answer.message === "string")
+  );
+}
+
+/**
+ * The dated marks of the flows of a session, in flows.jsonl, in the order they were written: each says on which flow
+ * the session works from its date, none after a delivery or an abandonment.
+ */
+export function flowMarks(folder) {
+  try {
+    return readFileSync(path.join(folder, "flows.jsonl"), "utf8")
+      .split("\n")
+      .flatMap((line) => {
+        try {
+          const mark = JSON.parse(line);
+          return typeof mark?.at === "string" ? [{ at: Date.parse(mark.at), flowId: mark.flowId }] : [];
+        } catch {
+          return [];
+        }
+      });
+  } catch {
+    return [];
+  }
+}
+
+/** Dates the flow of the session from now on: a flow, or none (null). */
+export function markFlow(folder, flowId) {
+  mkdirSync(folder, { recursive: true });
+  appendFileSync(path.join(folder, "flows.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), flowId })}\n`);
+}
+
+/** The flow the session works on now, from its last mark, or null. */
+export function currentFlow(folder) {
+  const flowId = flowMarks(folder).at(-1)?.flowId;
+  return typeof flowId === "string" ? flowId : null;
+}
+
+/** True once a mark of the session has named a flow. */
+export const wasOnFlow = (folder) => flowMarks(folder).some((mark) => typeof mark.flowId === "string");
 
 /** The JSON input that Claude Code writes on the standard input of a hook. */
 export async function readHookInput() {
