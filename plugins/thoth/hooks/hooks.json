@@ -1,15 +1,5 @@
 {
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "/bin/sh \"${CLAUDE_PLUGIN_ROOT}/hooks/node.sh\" start session-start.mjs"
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "mcp__plugin_thoth_thoth__.*",
@@ -56,6 +46,15 @@
             "command": "/bin/sh \"${CLAUDE_PLUGIN_ROOT}/hooks/node.sh\" run wait-step.mjs",
             "asyncRewake": true,
             "timeout": 7800
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__plugin_thoth_thoth__thoth_(deposit_original|request_resume|flow_status|add_kept_spans|remove_kept_spans|finish_kept_spans|add_template_parts|remove_template_parts|finish_template_parts|add_previous_version|declare_no_previous_version|write_style_instruction)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${CLAUDE_PLUGIN_ROOT}/hooks/node.sh\" run remember-flow.mjs"
           }
         ]
       }

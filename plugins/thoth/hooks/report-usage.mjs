@@ -3,29 +3,63 @@
 // calls of the WebSearch and WebFetch tools, whose inner requests are not in the transcript, its answer time and its
 // errors, with its flow; never any text of the conversation, nothing on stdout. A request of the
 // session goes to the flow the session was on at its date, and Thoth finds its step; a request of a subagent keeps
-// the flow and the step the subagent started under. At the session end, the last sending says that the session ended.
+// the flow and the step the subagent started under. A request without a flow never leaves, nor stays pending; its
+// transcript is read past it all the same. At the session end, the last sending says that the session ended.
+// A response's cache write is split pass by pass, and each of its advisor consultations, which its usage leaves out,
+// leaves right after it as a request of its own, of the advisor's model, or stays with it.
+// A session that was never on a flow reads nothing, writes nothing and sends nothing.
 import { createHash } from "node:crypto";
-import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import path from "node:path";
 
-import { agentStepFile, readHookInput, readJson, sessionDir, withLock, writeJson } from "./session-state.mjs";
+import {
+  agentStepFile,
+  flowMarks,
+  readHookInput,
+  readJson,
+  sessionDir,
+  wasOnFlow,
+  withLock,
+  writeJson,
+} from "./session-state.mjs";
 import { sendRequests } from "./telemetry.mjs";
 
 const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 const text = (value) => (typeof value === "string" && value.length > 0 ? value.slice(0, 200) : undefined);
+const iterationsOf = (usage, type) =>
+  Array.isArray(usage.iterations) ? usage.iterations.filter((iteration) => iteration?.type === type) : [];
+const splitOf = (creations) => ({
+  cacheWrite5mTokens: creations.reduce((sum, creation) => sum + count(creation?.ephemeral_5m_input_tokens), 0),
+  cacheWrite1hTokens: creations.reduce((sum, creation) => sum + count(creation?.ephemeral_1h_input_tokens), 0),
+});
 
-/** The report of one request: its tokens, its searches, its answer time and its errors, never its content. */
-function requestOf({ key, model, usage, at, from, errors, searches, fetches }) {
+/**
+ * The cache write of a usage, never a token lost. A response that calls the advisor adds up the passes of its model
+ * in cache_creation_input_tokens but splits only the first one in cache_creation: the split of its passes comes
+ * first, then its own; the first that makes the total leaves split, otherwise the total leaves unsplit.
+ */
+function cacheWriteOf(usage) {
+  const passes = iterationsOf(usage, "message");
   const creation = usage.cache_creation;
-  const cache =
-    creation && typeof creation === "object"
-      ? {
-          cacheWrite5mTokens: count(creation.ephemeral_5m_input_tokens),
-          cacheWrite1hTokens: count(creation.ephemeral_1h_input_tokens),
-        }
-      : count(usage.cache_creation_input_tokens) > 0
-        ? { cacheWriteUnsplitTokens: count(usage.cache_creation_input_tokens) }
-        : { cacheWrite5mTokens: 0, cacheWrite1hTokens: 0 };
+  const splits = [
+    ...(passes.length > 0 ? [splitOf(passes.map((pass) => pass.cache_creation))] : []),
+    ...(creation && typeof creation === "object" ? [splitOf([creation])] : []),
+  ];
+  const sum = (split) => split.cacheWrite5mTokens + split.cacheWrite1hTokens;
+  const written = usage.cache_creation_input_tokens;
+  const total = Number.isInteger(written) ? count(written) : splits.length > 0 ? sum(splits[0]) : 0;
+  return (
+    splits.find((split) => sum(split) === total) ??
+    (total > 0 ? { cacheWriteUnsplitTokens: total } : { cacheWrite5mTokens: 0, cacheWrite1hTokens: 0 })
+  );
+}
+
+/**
+ * The report of one response: its tokens, its cache write split pass by pass, its searches, its answer time and its
+ * errors, never its content; its advisor consultations leave apart.
+ */
+function requestOf({ key, model, usage, at, from, errors, searches, fetches }) {
+  const cache = cacheWriteOf(usage);
   const speed = text(usage.speed);
   const inferenceGeo = text(usage.inference_geo);
   const serviceTier = text(usage.service_tier);
@@ -46,6 +80,37 @@ function requestOf({ key, model, usage, at, from, errors, searches, fetches }) {
     durationMs: from === null ? 0 : Math.max(0, at - from),
     errors,
   };
+}
+
+/**
+ * The reports of the advisor consultations of a response, one per advisor_message of usage.iterations, which its usage
+ * leaves out: each of its own model and tokens, at the date of the response, its key followed by #advisor-n. The answer
+ * time, the errors and the searches stay on the response, so that none counts twice.
+ */
+function advisorRequestsOf({ key, usage, at }) {
+  return iterationsOf(usage, "advisor_message").map((iteration, index) => {
+    const suffix = `#advisor-${String(index + 1)}`;
+    const speed = text(iteration.speed);
+    const inferenceGeo = text(iteration.inference_geo);
+    const serviceTier = text(iteration.service_tier);
+    return {
+      requestKey: String(key).slice(0, 200 - suffix.length) + suffix,
+      at: new Date(at).toISOString(),
+      model: text(iteration.model) ?? "advisor",
+      inputTokens: count(iteration.input_tokens),
+      outputTokens: count(iteration.output_tokens),
+      ...cacheWriteOf(iteration),
+      cacheReadTokens: count(iteration.cache_read_input_tokens),
+      webSearches: 0,
+      webSearchToolCalls: 0,
+      webFetchToolCalls: 0,
+      ...(speed ? { speed } : {}),
+      ...(inferenceGeo ? { inferenceGeo } : {}),
+      ...(serviceTier ? { serviceTier } : {}),
+      durationMs: 0,
+      errors: 0,
+    };
+  });
 }
 
 const spent = (request) =>
@@ -124,7 +189,7 @@ function requestsSince(transcript, from) {
     }
     const requests = [...messages.values()]
       .filter((request) => request.at !== null)
-      .map(requestOf)
+      .flatMap((request) => [requestOf(request), ...advisorRequestsOf(request)])
       .filter(spent);
     return { offset: start + end, requests };
   } finally {
@@ -139,24 +204,6 @@ function subagentTranscripts(transcript) {
     return readdirSync(folder)
       .filter((name) => name.startsWith("agent-") && name.endsWith(".jsonl"))
       .map((name) => ({ file: path.join(folder, name), agentId: name.slice("agent-".length, -".jsonl".length) }));
-  } catch {
-    return [];
-  }
-}
-
-/** The dated flows of the session, in the order thoth_next_step answered. */
-function sessionFlows(folder) {
-  try {
-    return readFileSync(path.join(folder, "flows.jsonl"), "utf8")
-      .split("\n")
-      .flatMap((line) => {
-        try {
-          const mark = JSON.parse(line);
-          return typeof mark?.at === "string" ? [{ at: Date.parse(mark.at), flowId: mark.flowId }] : [];
-        } catch {
-          return [];
-        }
-      });
   } catch {
     return [];
   }
@@ -181,8 +228,8 @@ function placeOf(folder, agentId, flows) {
 }
 
 const input = await readHookInput();
-if (typeof input.transcript_path === "string" && typeof input.session_id === "string") {
-  const folder = sessionDir(input.session_id);
+const folder = sessionDir(input.session_id);
+if (typeof input.transcript_path === "string" && typeof input.session_id === "string" && wasOnFlow(folder)) {
   const session = { file: input.transcript_path, agentId: null };
   const ended = input.hook_event_name === "SessionEnd";
   // A subagent stopped before its end never reaches SubagentStop: the session end reads what it left.
@@ -192,7 +239,7 @@ if (typeof input.transcript_path === "string" && typeof input.session_id === "st
       : ended
         ? [session, ...subagentTranscripts(input.transcript_path)]
         : [session];
-  const flows = sessionFlows(folder);
+  const flows = flowMarks(folder);
   const requests = [];
   for (const { file, agentId } of transcripts) {
     const key = createHash("sha256").update(file).digest("hex").slice(0, 16);
@@ -203,7 +250,10 @@ if (typeof input.transcript_path === "string" && typeof input.session_id === "st
       return since;
     });
     const place = placeOf(folder, agentId, flows);
-    for (const request of read.requests) requests.push({ ...place(request), ...request });
+    for (const request of read.requests) {
+      const placed = { ...place(request), ...request };
+      if (typeof placed.flowId === "string") requests.push(placed);
+    }
   }
   await sendRequests(input.session_id, requests, ended ? { at: new Date().toISOString() } : null);
 }

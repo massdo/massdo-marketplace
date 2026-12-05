@@ -37,7 +37,8 @@ export function fakeNode(file, version = VERSION) {
 /**
  * A workstation: a home folder and a plugin folder whose paths hold spaces, node.sh copied into the plugin, and on
  * the PATH a uname that answers the system given, and a curl that answers Thoth from the file « given » (exit 7
- * without it) and nodejs.org with the archive, or with the exit code of the file « download-exit ».
+ * without it), after the seconds of « given-delay », and nodejs.org with the archive, or with the exit code of the
+ * file « download-exit ».
  */
 export function workstation({ os = "Darwin", cpu = "arm64" } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), "thoth-node-sh-"));
@@ -56,7 +57,9 @@ export function workstation({ os = "Darwin", cpu = "arm64" } = {}) {
       'printf \'%s\\n\' "$*" >> "$THOTH_TEST_ROOT/curl.log"',
       "for a; do last=$a; done",
       'case "$last" in',
-      '  *"/plugin/node?platform="*) [ -f "$THOTH_TEST_ROOT/given" ] || exit 7; cat "$THOTH_TEST_ROOT/given" ;;',
+      '  *"/plugin/node?platform="*)',
+      '    [ -f "$THOTH_TEST_ROOT/given-delay" ] && sleep "$(cat "$THOTH_TEST_ROOT/given-delay")"',
+      '    [ -f "$THOTH_TEST_ROOT/given" ] || exit 7; cat "$THOTH_TEST_ROOT/given" ;;',
       "  https://nodejs.org/*)",
       '    [ -f "$THOTH_TEST_ROOT/download-delay" ] && sleep "$(cat "$THOTH_TEST_ROOT/download-delay")"',
       '    [ -f "$THOTH_TEST_ROOT/download-exit" ] && exit "$(cat "$THOTH_TEST_ROOT/download-exit")"',
