@@ -11,6 +11,41 @@
 
 ## Install
 
+**1. Copy this prompt and paste it in your agent**: Claude Code, Codex, Cursor, Kimi Code,
+Antigravity, or any other app that takes plugins, skills or MCP servers.
+
+```text
+Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+Your agent reads [setup.md](setup.md) and finds how to install Nestor in its own app.
+
+**2. Sign in** in your browser when your agent tells you to.
+
+**3. Open a new conversation** and type:
+
+```text
+Show my tasks.
+```
+
+<details>
+<summary>For coders: install Nestor Beta</summary>
+
+Nestor Beta adds the skills that go from an idea to a merged pull request. This prompt
+installs Nestor too, if you do not have it yet. Your agent reads [setup-beta.md](setup-beta.md).
+
+```text
+Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+</details>
+
+<details>
+<summary>Use the setup wizard instead</summary>
+
+The wizard sets up Claude Code, Codex and Cursor Agent from a terminal, several at once.
+It installs Nestor, not Nestor Beta.
+
 **You need** [Claude Code](https://code.claude.com/docs/en/quickstart),
 [Codex](https://learn.chatgpt.com/docs/codex/cli) or
 [Cursor Agent](https://docs.cursor.com/en/cli/installation), installed and signed in,
@@ -62,9 +97,12 @@ the sign-in completes on its own.
 Show my tasks.
 ```
 
+</details>
+
 <details>
 <summary>Setup did not finish?</summary>
 
+- **With the prompt**: paste it again. Your agent keeps what is already there and adds what is missing.
 - **`Nestor is installed — finish connecting your account`**: the line above it says why. Follow the message, or paste the setup command again to continue.
 - **Cursor** does not show Nestor yet: reload the app or start a new Agent session.
 - **Connection lost**: reconnect to the internet, then paste the setup command again.
@@ -77,7 +115,10 @@ and tell us whether you use Mac, Windows or Linux, and which app you chose.
 <details>
 <summary>Remove Nestor</summary>
 
-On Mac or Linux, run the removal wizard:
+If your agent installed Nestor from the prompt, ask it to remove Nestor: the removal
+wizard does not know every app, nor every way an agent can install it.
+
+If you used the setup wizard, on Mac or Linux, run the removal wizard:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/massdo/massdo-marketplace/main/uninstall.sh | bash
