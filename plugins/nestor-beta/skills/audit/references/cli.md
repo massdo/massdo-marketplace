@@ -1,7 +1,7 @@
 # Audit through a CLI
 
-With the word `cli`, a Codex or Claude agent audits in its own process, outside this
-conversation. The calling agent writes the brief to a file, launches the agent's command
+With the word `cli`, a Codex, Claude or Antigravity agent audits in its own process, outside
+this conversation. The calling agent writes the brief to a file, launches the agent's command
 and reads the report back from a file. The auditor only reads the repository and has no
 access to the journal.
 
@@ -14,11 +14,13 @@ agent that audits, its model and its effort:
 | --- | --- | --- | --- |
 | `codex`, the Codex CLI | `sol`, `astra` | `gpt-6.2-sol` (sol6.2), `gpt-6.2-astra` (astra 6.2) | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | `claude`, Claude Code | `opus`, `fable`, `sonnet`, `haiku` | the family name, which Claude Code resolves | `low`, `medium`, `high`, `xhigh`, `max` |
+| `agy` or `antigravity`, the Antigravity CLI | `neon`, `carbon`, `hydrogen` | `gemini-4-neon` (neon 4), `gemini-4-carbon` (carbon 4), `gemini-4-hydrogen` (hydrogen 4) | `low`, `medium`, `high`, and `xhigh` except for carbon |
 
-A model family alone names its agent, and `codex` without a family runs sol. A version the
+A model family alone names its agent, and `codex` without a family runs sol, and
+`agy` without a family runs neon. A version the
 words name runs that model, such as `sol 6.1` for `gpt-6.1-sol` or `opus 5.5` for
 `claude-opus-5-5`. Without an agent or a model, the audit runs sol6.2; without an effort, it
-runs at `xhigh`.
+runs at `xhigh`, or at `high` for carbon.
 
 | Words | Audit |
 | --- | --- |
@@ -26,14 +28,15 @@ runs at `xhigh`.
 | `cli claude op best max` | the latest Opus at max |
 | `cli codex astra` | astra 6.2 at xhigh |
 | `cli claude fable best` | the latest Fable at xhigh |
+| `cli agy high` | neon 4 at high |
 
 When a word means nothing here, when the words name two agents, models or efforts, or a
 model or effort that the agent does not offer, such as `claude sol` or `claude ultra`, or
 when they name `claude` without a family, ask in one line for the intended choice with the
 accepted values and stop there. Read and write nothing before a valid choice comes back.
 
-Once the choice is valid, check that the agent's command, `codex` or `claude`, is on the
-PATH. Without it, stop before any read or write and say that the audit requires that CLI,
+Once the choice is valid, check that the agent's command, `codex`, `claude` or `agy`, is on
+the PATH. Without it, stop before any read or write and say that the audit requires that CLI,
 installed and signed in.
 
 ## Write the brief
@@ -79,6 +82,33 @@ waiting for an approval. `--allowedTools` adds `git ls-tree`, a read that Claude
 not count among them. `--no-session-persistence` keeps the audit out of the user's
 sessions.
 
+For Antigravity, `<model>` is the model read above, such as `gemini-4-neon`. Its sandbox lets
+commands write in the folder they run in, so the audit runs in a disposable repository that
+holds only the pinned commits. Write `<dir>/settings.json`:
+
+```json
+{"toolPermission": "request-review", "permissions": {"allow": ["command(git show)", "command(git diff)", "command(git grep)", "command(git log)", "command(git ls-tree)"], "deny": ["write_file(*)", "read_url(*)", "execute_url(*)", "mcp(*)"]}}
+```
+
+Then, from the repository root, with every SHA of the brief as `<shas>`:
+
+```sh
+git init -q <dir>/repo
+git -C <dir>/repo fetch -q "$(git rev-parse --path-format=absolute --git-common-dir)" <shas>
+cd <dir>/repo && agy --sandbox --settings <dir>/settings.json --disable-slash-commands --model <model> --effort <effort> --output-format json --json-schema '{"type":"object","properties":{"report":{"type":"string"}},"required":["report"]}' --print "$(cat <dir>/brief.md)" < /dev/null > <dir>/result.json 2> <dir>/audit.log
+```
+
+Add to the brief, for this agent only, that the working directory has no checked-out files,
+that it may run only those five Git commands, one per call, without a pipe or a redirection,
+and that `report` holds the whole report. Print mode refuses what would need an approval, and
+a refusal can end the audit early. `--settings` applies to this run only and is never saved.
+The sandbox blocks the network and writes outside the disposable repository, and the deny
+rules block file tools, web reads and MCP servers, the journal included. Antigravity still
+loads the user's global instructions and keeps the conversation in its history.
+
+Write the `structured_output.report` value of `result.json` to `<dir>/report.md` as is. When
+it is missing, the audit failed and its cause is in `result.json` or `audit.log`.
+
 Wait for the process to end without reading `audit.log`; only `report.md` comes back into
 the conversation, at the end. When the client cannot keep a command in the foreground until
 the audit ends, run it in the background and resume when it ends. On the user's invocation,
@@ -90,4 +120,5 @@ turn ends with.
 
 The report is `report.md`. On a non-zero exit or an empty `report.md`, write no note: say
 that the audit failed and give its cause in plain words with the path of the file it comes
-from, the end of `audit.log`, or `report.md` for Claude, which prints its errors there.
+from, the end of `audit.log`, `report.md` for Claude, which prints its errors there, or
+`result.json` for Antigravity.

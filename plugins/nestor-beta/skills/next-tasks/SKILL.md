@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "27079aafb477394d6" }` on every Nestor MCP call.
+Pass `{ "version_hash": "22ff102facf9b3f48" }` on every Nestor MCP call.
 
 ## Invocation
 
