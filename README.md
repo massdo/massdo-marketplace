@@ -11,14 +11,22 @@
 
 ## Install
 
-**1. Paste this in your agent**: Claude Code, Codex, Cursor, Kimi Code, Antigravity, or
-any other app that takes plugins, skills or MCP servers.
+**1. Copy one of these prompts and paste it in your agent**: Claude Code, Codex, Cursor,
+Kimi Code, Antigravity, or any other app that takes plugins, skills or MCP servers.
+
+**Nestor**, for everyone: your tasks, notes, projects and hours.
 
 ```text
 Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
 ```
 
-Your agent reads [setup.md](setup.md) and finds how to install Nestor in its own app.
+**Nestor Beta**, for coders: Nestor, plus the skills that go from an idea to a merged pull request.
+
+```text
+Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+Your agent reads [setup.md](setup.md) and finds how to install it in its own app.
 
 **2. Sign in** in your browser when your agent tells you to.
 
@@ -32,6 +40,7 @@ Show my tasks.
 <summary>Use the setup wizard instead</summary>
 
 The wizard sets up Claude Code, Codex and Cursor Agent from a terminal, several at once.
+It installs Nestor, not Nestor Beta.
 
 **You need** [Claude Code](https://code.claude.com/docs/en/quickstart),
 [Codex](https://learn.chatgpt.com/docs/codex/cli) or

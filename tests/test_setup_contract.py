@@ -13,6 +13,7 @@ class SetupContract(unittest.TestCase):
         paths = re.findall(r"`(plugins/[^`]+)`", SETUP.read_text(encoding="utf-8"))
         self.assertIn("plugins/nestor/mcp.json", paths)
         self.assertIn("plugins/nestor/skills", paths)
+        self.assertIn("plugins/nestor-beta/skills", paths)
         for path in paths:
             with self.subTest(path=path):
                 self.assertTrue((ROOT / path).exists())
@@ -21,11 +22,14 @@ class SetupContract(unittest.TestCase):
         servers = json.loads((ROOT / "plugins/nestor/mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         self.assertNotIn(servers["nestor"]["url"], SETUP.read_text(encoding="utf-8"))
 
-    def test_readme_install_starts_with_the_prompt(self):
+    def test_readme_install_starts_with_one_prompt_per_plugin(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         install = readme.split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
-        first_block = re.search(r"```\w*\n(.*?)\n```", install, re.DOTALL)
-        self.assertIn(SETUP_URL, first_block.group(1))
+        prompts = re.findall(r"```\w*\n(.*?)\n```", install, re.DOTALL)[:2]
+        for prompt, name in zip(prompts, ("Nestor", "Nestor Beta"), strict=True):
+            with self.subTest(name=name):
+                self.assertTrue(prompt.startswith(f"Install {name} in this app"))
+                self.assertIn(SETUP_URL, prompt)
 
 
 if __name__ == "__main__":
