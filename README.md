@@ -11,23 +11,14 @@
 
 ## Install
 
-**1. Copy one of these prompts and paste it in your agent**: Claude Code, Codex, Cursor,
-Kimi Code, Antigravity, or any other app that takes plugins, skills or MCP servers.
-
-**Nestor**, for everyone: your tasks, notes, projects and hours.
+**1. Copy this prompt and paste it in your agent**: Claude Code, Codex, Cursor, Kimi Code,
+Antigravity, or any other app that takes plugins, skills or MCP servers.
 
 ```text
 Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
 ```
 
-**Nestor Beta**, for coders: Nestor, plus the skills that go from an idea to a merged pull request.
-
-```text
-Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
-```
-
-Your agent reads [setup.md](setup.md) for Nestor or [setup-beta.md](setup-beta.md) for
-Nestor Beta, and finds how to install it in its own app.
+Your agent reads [setup.md](setup.md) and finds how to install Nestor in its own app.
 
 **2. Sign in** in your browser when your agent tells you to.
 
@@ -36,6 +27,18 @@ Nestor Beta, and finds how to install it in its own app.
 ```text
 Show my tasks.
 ```
+
+<details>
+<summary>For coders: install Nestor Beta</summary>
+
+Nestor Beta adds the skills that go from an idea to a merged pull request. This prompt
+installs Nestor too, if you do not have it yet. Your agent reads [setup-beta.md](setup-beta.md).
+
+```text
+Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+</details>
 
 <details>
 <summary>Use the setup wizard instead</summary>

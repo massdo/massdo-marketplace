@@ -44,7 +44,8 @@ the steps to follow in its settings, with the server URL to paste.
 - Install Nestor only, not the other plugins of the repository.
 - Keep everything already configured. If something else uses the name `nestor`, or if a
   step would replace or remove an existing entry, stop and ask the user.
-- Follow the permissions of this session. Do not loosen them to continue.
+- Follow the permissions of this session. When a step needs the user's approval, ask for it
+  the way your app does. Do not change the permission settings to continue.
 - Never ask for a password, a code or a token in the conversation, and never read or copy
   the ones your app stores.
 
@@ -59,7 +60,9 @@ the user exactly where to click in the app.
 Ask the app itself, not only the files you wrote:
 
 - it lists the Nestor skills, if you installed them;
-- it reaches the Nestor server and reports it as signed in.
+- it reaches the Nestor server and reports it as signed in;
+- it has no other plugin of this repository that was not there before. If one was added,
+  remove it.
 
 Some apps load a new plugin only in a new conversation. Say what you could not check, and
 do not report it as working.

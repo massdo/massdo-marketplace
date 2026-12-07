@@ -32,15 +32,16 @@ class SetupContract(unittest.TestCase):
         servers = json.loads((ROOT / "plugins/nestor/mcp.json").read_text(encoding="utf-8"))["mcpServers"]
         self.assertNotIn(servers["nestor"]["url"], SETUP + SETUP_BETA)
 
-    def test_readme_install_starts_with_one_prompt_per_plugin(self):
+    def test_readme_offers_nestor_first_and_folds_the_beta_prompt(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         install = readme.split("\n## Install\n", 1)[1].split("\n## ", 1)[0]
-        prompts = re.findall(r"```\w*\n(.*?)\n```", install, re.DOTALL)[:2]
-        expected = (("Nestor", "setup.md"), ("Nestor Beta", "setup-beta.md"))
-        for prompt, (name, file) in zip(prompts, expected, strict=True):
-            with self.subTest(name=name):
-                self.assertTrue(prompt.startswith(f"Install {name} in this app"))
-                self.assertIn(f"{RAW}{file} ", prompt)
+        visible, folded = install.split("<details>", 1)
+        nestor = re.search(r"```\w*\n(.*?)\n```", visible, re.DOTALL).group(1)
+        self.assertTrue(nestor.startswith("Install Nestor in this app"))
+        self.assertIn(f"{RAW}setup.md ", nestor)
+        self.assertNotIn("beta", visible.lower())
+        beta = re.search(r"^Install Nestor Beta in this app.*$", folded, re.MULTILINE).group(0)
+        self.assertIn(f"{RAW}setup-beta.md ", beta)
 
 
 if __name__ == "__main__":
