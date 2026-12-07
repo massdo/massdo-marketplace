@@ -1,5 +1,5 @@
 {
-  "version": "0.15.5",
-  "version_hash": "7079aafb477394d6",
-  "changelog": "Audits through the Codex CLI now run on the Codex 6.2 models: sol6.2 at xhigh by default, and astra 6.2 for the astra family."
+  "version": "0.16.0",
+  "version_hash": "2ff102facf9b3f48",
+  "changelog": "Audits can now run through the Antigravity CLI: add cli agy, with the neon, carbon or hydrogen model and an effort, such as cli agy high."
 }
