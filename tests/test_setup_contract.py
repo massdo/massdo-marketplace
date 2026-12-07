@@ -5,7 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SETUP = ROOT / "setup.md"
-SETUP_URL = "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md"
+SETUP_BETA = ROOT / "setup-beta.md"
+RAW = "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/"
 
 
 class SetupContract(unittest.TestCase):

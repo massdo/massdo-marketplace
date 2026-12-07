@@ -23,10 +23,11 @@ Install Nestor in this app, for my user account. Read https://raw.githubusercont
 **Nestor Beta**, for coders: Nestor, plus the skills that go from an idea to a merged pull request.
 
 ```text
-Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
 ```
 
-Your agent reads [setup.md](setup.md) and finds how to install it in its own app.
+Your agent reads [setup.md](setup.md) for Nestor or [setup-beta.md](setup-beta.md) for
+Nestor Beta, and finds how to install it in its own app.
 
 **2. Sign in** in your browser when your agent tells you to.
 
