@@ -1,5 +1,32 @@
 # Nestor installation
 
+There are two ways to install Nestor: a prompt that the user pastes in their agent, and
+the setup wizard.
+
+## With a prompt
+
+For Nestor:
+
+```text
+Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+For Nestor Beta, which also installs Nestor because its skills use Nestor's server:
+
+```text
+Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+Each prompt reads its own file: [setup.md](../setup.md) installs Nestor and never mentions
+Nestor Beta, and [setup-beta.md](../setup-beta.md) installs Nestor through `setup.md`, then
+Nestor Beta. The agent installs them in its own app, including an app the wizard does not
+know. These files say what to install, what to preserve and what to check, and hold no
+command of any app: the agent finds them in its app's help and documentation. It reads the
+server URL and the skills from the plugin folders. The user signs in from their browser.
+Pasting the prompt again completes an unfinished setup.
+
+## With the wizard
+
 For Codex and Claude Code, the installer adds `nestor@massdo-marketplace` through
 native marketplace and plugin commands. For Cursor Agent on Mac or Linux, it
 copies `plugins/nestor/` into Cursor's user-local plugin directory and checks
@@ -204,7 +231,10 @@ Protocol references: [Codex app-server](https://learn.chatgpt.com/docs/app-serve
 
 ## Remove Nestor
 
-On macOS, Linux or WSL:
+When an agent installed Nestor from the prompt, ask that agent to remove it: the removal
+wizard does not know every app, nor every way an agent can install it.
+
+After a wizard installation, on macOS, Linux or WSL:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/massdo/massdo-marketplace/main/uninstall.sh | bash
