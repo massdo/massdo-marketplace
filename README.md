@@ -41,6 +41,18 @@ Install Nestor Beta in this app, for my user account. Read https://raw.githubuse
 </details>
 
 <details>
+<summary>For style: install Massdo Skills</summary>
+
+Massdo Skills changes how your agent responds. It works without Nestor, and there is nothing
+to sign in to. Your agent reads [setup-skills.md](setup-skills.md).
+
+```text
+Install Massdo Skills in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
+</details>
+
+<details>
 <summary>Use the setup wizard instead</summary>
 
 The wizard sets up Claude Code, Codex and Cursor Agent from a terminal, several at once.

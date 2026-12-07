@@ -17,13 +17,20 @@ For Nestor Beta, which also installs Nestor because its skills use Nestor's serv
 Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
 ```
 
+For Massdo Skills, which works without Nestor:
+
+```text
+Install Massdo Skills in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md exactly as written, with curl if you have a terminal, and follow its instructions.
+```
+
 Each prompt reads its own file: [setup.md](../setup.md) installs Nestor and never mentions
-Nestor Beta, and [setup-beta.md](../setup-beta.md) installs Nestor through `setup.md`, then
-Nestor Beta. The agent installs them in its own app, including an app the wizard does not
-know. These files say what to install, what to preserve and what to check, and hold no
-command of any app: the agent finds them in its app's help and documentation. It reads the
-server URL and the skills from the plugin folders. The user signs in from their browser.
-Pasting the prompt again completes an unfinished setup.
+Nestor Beta, [setup-beta.md](../setup-beta.md) installs Nestor through `setup.md`, then
+Nestor Beta, and [setup-skills.md](../setup-skills.md) installs Massdo Skills alone. The
+agent installs them in its own app, including an app the wizard does not know. These files
+say what to install, what to preserve and what to check, and hold no command of any app:
+the agent finds them in its app's help and documentation. It reads the server URL and the
+skills from the plugin folders. For Nestor, the user signs in from their browser. Pasting
+the prompt again completes an unfinished setup.
 
 ## With the wizard
 
