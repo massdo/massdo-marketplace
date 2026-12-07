@@ -25,8 +25,12 @@ class SetupContract(unittest.TestCase):
     def test_nestor_setup_never_mentions_beta(self):
         self.assertNotRegex(SETUP, re.compile("beta", re.IGNORECASE))
 
-    def test_beta_setup_starts_from_the_nestor_setup(self):
-        self.assertIn("`setup.md`", SETUP_BETA)
+    def test_files_to_open_have_a_full_address(self):
+        self.assertIn(f"{RAW}setup.md.", SETUP_BETA)
+        self.assertIn(f"{RAW}plugins/nestor/mcp.json.", SETUP)
+        for path in re.findall(re.escape(RAW) + r"([\w./-]*\w)", SETUP + SETUP_BETA):
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).is_file())
 
     def test_server_url_is_read_from_the_plugin(self):
         servers = json.loads((ROOT / "plugins/nestor/mcp.json").read_text(encoding="utf-8"))["mcpServers"]

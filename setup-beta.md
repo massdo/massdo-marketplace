@@ -6,12 +6,13 @@ Nestor, then Nestor Beta, in the app you are running in.
 
 ## First, Nestor
 
-Read `setup.md`, which is next to this page: same address, with `setup.md` in place of
-`setup-beta.md`. Read it exactly as written and follow it. If Nestor is already there and
-works, keep it as it is.
+Read `setup.md`, which is next to this page, at
+https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md. Read it exactly
+as written and follow it. If Nestor is already there and works, keep it as it is.
 
-Its rules also apply to Nestor Beta, with one exception: Nestor Beta is the one other
-plugin you install. Do its sign-in, check and finish steps once, at the end, for both.
+Its rules and its checks also apply to Nestor Beta, with one exception: Nestor Beta is the
+one other plugin of the repository that you install and keep. Do its sign-in, check and
+finish steps once, at the end, for both.
 
 ## Then, Nestor Beta
 

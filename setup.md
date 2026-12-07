@@ -13,7 +13,9 @@ of the public GitHub repository `massdo/massdo-marketplace`, on the `main` branc
 - **Skills**: each folder of `plugins/nestor/skills` is one skill, a `SKILL.md` and the
   files next to it. Install every folder whole.
 - **One remote MCP server**, over HTTP, with OAuth sign-in. Its name and URL are in
-  `plugins/nestor/mcp.json`. There is no key to create and nothing to run locally.
+  `plugins/nestor/mcp.json`, at
+  https://raw.githubusercontent.com/massdo/massdo-marketplace/main/plugins/nestor/mcp.json.
+  There is no key to create and nothing to run locally.
 
 The same folder holds plugin manifests for several apps, and the root of the repository
 holds marketplace catalogs. Read these files from the repository: do not guess their
