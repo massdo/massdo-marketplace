@@ -16,9 +16,8 @@ agent that audits, its model and its effort:
 | `claude`, Claude Code | `opus`, `fable`, `sonnet`, `haiku` | the family name, which Claude Code resolves | `low`, `medium`, `high`, `xhigh`, `max` |
 | `agy` or `antigravity`, the Antigravity CLI | `neon`, `carbon`, `hydrogen` | `gemini-4-neon` (neon 4), `gemini-4-carbon` (carbon 4), `gemini-4-hydrogen` (hydrogen 4) | `low`, `medium`, `high`, and `xhigh` except for carbon |
 
-A model family alone names its agent, and `codex` without a family runs sol, and
-`agy` without a family runs neon. A version the
-words name runs that model, such as `sol 6.1` for `gpt-6.1-sol` or `opus 5.5` for
+A model family alone names its agent. `codex` without a family runs sol, and `agy` without a
+family runs neon. A version the words name runs that model, such as `sol 6.1` for `gpt-6.1-sol` or `opus 5.5` for
 `claude-opus-5-5`. Without an agent or a model, the audit runs sol6.2; without an effort, it
 runs at `xhigh`, or at `high` for carbon.
 
@@ -95,13 +94,14 @@ Then, from the repository root, with every SHA of the brief as `<shas>`:
 ```sh
 git init -q <dir>/repo
 git -C <dir>/repo fetch -q "$(git rev-parse --path-format=absolute --git-common-dir)" <shas>
-cd <dir>/repo && agy --sandbox --settings <dir>/settings.json --disable-slash-commands --model <model> --effort <effort> --output-format json --json-schema '{"type":"object","properties":{"report":{"type":"string"}},"required":["report"]}' --print "$(cat <dir>/brief.md)" < /dev/null > <dir>/result.json 2> <dir>/audit.log
+(cd <dir>/repo && DEVELOPER_DIR="$(xcode-select -p 2>/dev/null)" agy --sandbox --settings <dir>/settings.json --disable-slash-commands --model <model> --effort <effort> --output-format json --json-schema '{"type":"object","properties":{"report":{"type":"string"}},"required":["report"]}' --print "$(cat <dir>/brief.md)" < /dev/null > <dir>/result.json 2> <dir>/audit.log)
 ```
 
 Add to the brief, for this agent only, that the working directory has no checked-out files,
 that it may run only those five Git commands, one per call, without a pipe or a redirection,
 and that `report` holds the whole report. Print mode refuses what would need an approval, and
 a refusal can end the audit early. `--settings` applies to this run only and is never saved.
+`DEVELOPER_DIR` lets the Git of macOS run inside the sandbox; elsewhere it stays empty.
 The sandbox blocks the network and writes outside the disposable repository, and the deny
 rules block file tools, web reads and MCP servers, the journal included. Antigravity still
 loads the user's global instructions and keeps the conversation in its history.
