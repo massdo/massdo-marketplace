@@ -21,8 +21,9 @@ Each prompt reads its own file: [setup.md](../setup.md) installs Nestor and neve
 Nestor Beta, and [setup-beta.md](../setup-beta.md) installs Nestor through `setup.md`, then
 Nestor Beta. The agent installs them in its own app, including an app the wizard does not
 know. These files say what to install, what to preserve and what to check, and hold no
-command of any app: the agent finds them in its app's help and documentation. It reads the server URL and the skills from the plugin folders. The user
-signs in from their browser. Pasting the prompt again completes an unfinished setup.
+command of any app: the agent finds them in its app's help and documentation. It reads the
+server URL and the skills from the plugin folders. The user signs in from their browser.
+Pasting the prompt again completes an unfinished setup.
 
 ## With the wizard
 
