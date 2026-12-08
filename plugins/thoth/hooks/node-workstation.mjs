@@ -85,6 +85,8 @@ export function workstation({ os = "Darwin", cpu = "arm64" } = {}) {
       PATH: `${bin}:/usr/bin:/bin`,
       THOTH_TEST_ROOT: root,
       CLAUDE_PLUGIN_OPTION_SERVER_URL: "http://localhost:8080/",
+      THOTH_SERVER_URL: "",
+      PLUGIN_DATA: "",
       THOTH_NODE_WAIT: "0",
       ...extra,
     }),

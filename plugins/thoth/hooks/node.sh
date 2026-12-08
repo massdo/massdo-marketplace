@@ -64,6 +64,37 @@ archive_checked() {
   fi
 }
 
+# Reads serverUrl / server_url from a JSON config file, using plain POSIX tools.
+config_server_url() {
+  for thoth_cfg in "${PLUGIN_DATA:+$PLUGIN_DATA/config.json}" "$thoth_home/config.json"; do
+    [ -n "$thoth_cfg" ] && [ -f "$thoth_cfg" ] || continue
+    thoth_found=$(sed -n 's/.*"server[Uu]rl"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p; s/.*"server_url"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$thoth_cfg" 2>/dev/null | head -n 1)
+    if [ -n "$thoth_found" ]; then
+      printf '%s\n' "$thoth_found"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# True when running under Antigravity (PLUGIN_ROOT set without CLAUDE_PLUGIN_ROOT).
+is_antigravity() {
+  [ -n "${PLUGIN_ROOT:-}" ] && [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]
+}
+
+# Emits a PreToolUse denial in the host's contract: protojson + exit 0 for Antigravity (which fails open on non-zero),
+# stderr + exit 2 for Claude Code.
+deny_guard() {
+  thoth_reason=$1
+  if is_antigravity; then
+    thoth_escaped=$(printf '%s' "$thoth_reason" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ')
+    printf '{"decision":"deny","reason":"%s"}\n' "$thoth_escaped"
+    exit 0
+  fi
+  printf '%s\n' "$thoth_reason" >&2
+  exit 2
+}
+
 # The installation: reads from Thoth the version and the SHA-256 of Node for this computer, keeps the Node already put
 # when it has that version, otherwise downloads the official archive from nodejs.org, resuming where a download was
 # cut, and puts its node only when the SHA-256 is right. A failure leaves the Node already there and writes its cause.
@@ -81,7 +112,10 @@ install_node() {
       exit 0
       ;;
   esac
-  thoth_url=${CLAUDE_PLUGIN_OPTION_SERVER_URL:-}
+  thoth_url=${CLAUDE_PLUGIN_OPTION_SERVER_URL:-${THOTH_SERVER_URL:-}}
+  if [ -z "$thoth_url" ]; then
+    thoth_url=$(config_server_url) || thoth_url=""
+  fi
   while [ "${thoth_url%/}" != "$thoth_url" ]; do thoth_url=${thoth_url%/}; done
   if [ -z "$thoth_url" ]; then
     say server
@@ -180,10 +214,32 @@ refusal() {
   esac
 }
 
+# True when an Antigravity PreToolUse payload is a generic call_mcp_tool targeting a non-Thoth MCP server.
+is_third_party_mcp_call() {
+  thoth_payload=$1
+  printf '%s' "$thoth_payload" | grep -Eq '"name"[[:space:]]*:[[:space:]]*"call_mcp_tool"' || return 1
+  if printf '%s' "$thoth_payload" | grep -Eq '"ServerName"[[:space:]]*:[[:space:]]*"(thoth|[^"]*_thoth)"'; then
+    return 1
+  fi
+  if printf '%s' "$thoth_payload" | grep -Eq '"ServerName"[[:space:]]*:'; then
+    return 0
+  fi
+  printf '%s' "$thoth_payload" | grep -Eq '"ToolName"[[:space:]]*:[[:space:]]*"thoth_' && return 1
+  return 0
+}
+
 # The hook that adds the session's identity to a call to Thoth: without the plugin's Node, it waits for an installation
 # for THOTH_NODE_WAIT seconds at most, then refuses the call with exit code 2, which blocks it; a failure of its script
 # refuses it too. No call to Thoth leaves without the identity.
 guard() {
+  thoth_input=""
+  if is_antigravity; then
+    thoth_input=$(cat)
+    if is_third_party_mcp_call "$thoth_input"; then
+      printf '{}\n'
+      exit 0
+    fi
+  fi
   if [ ! -x "$thoth_node" ]; then
     launch_install
     thoth_waited=0
@@ -196,20 +252,27 @@ guard() {
   fi
   if [ -x "$thoth_node" ]; then
     thoth_exit=0
-    "$thoth_node" "$thoth_hooks/$1" || thoth_exit=$?
-    [ "$thoth_exit" -eq 0 ] && exit 0
-    echo "Thoth : le hook du plugin qui ajoute l'identité de la session a échoué (code $thoth_exit) : l'appel n'est pas envoyé. Dis à l'utilisateur de donner ce message à l'administrateur de Thoth." >&2
-    exit 2
+    if is_antigravity; then
+      thoth_out=$(printf '%s' "$thoth_input" | "$thoth_node" "$thoth_hooks/$1") || thoth_exit=$?
+      if [ "$thoth_exit" -eq 0 ]; then
+        printf '%s' "$thoth_out"
+        exit 0
+      fi
+    else
+      "$thoth_node" "$thoth_hooks/$1" || thoth_exit=$?
+      [ "$thoth_exit" -eq 0 ] && exit 0
+    fi
+    deny_guard "Thoth : le hook du plugin qui ajoute l'identité de la session a échoué (code $thoth_exit) : l'appel n'est pas envoyé. Dis à l'utilisateur de donner ce message à l'administrateur de Thoth."
   fi
-  drain
-  refusal >&2
-  exit 2
+  is_antigravity || drain
+  deny_guard "$(refusal)"
 }
 
 case "${1:-} ${2:+script}" in
   "run script")
     [ -x "$thoth_node" ] && exec "$thoth_node" "$thoth_hooks/$2"
     drain
+    is_antigravity && printf '{}\n'
     ;;
   "guard script") guard "$2" ;;
   "install ") install_node ;;

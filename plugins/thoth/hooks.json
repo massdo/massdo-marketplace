@@ -1,0 +1,42 @@
+{
+  "thoth": {
+    "PreToolUse": [
+      {
+        "matcher": "call_mcp_tool|mcp__.*thoth.*|thoth_.*|ping",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh ./hooks/node.sh guard inject-identity.mjs",
+            "timeout": 70
+          }
+        ]
+      },
+      {
+        "matcher": "call_mcp_tool|mcp__.*thoth.*thoth_(next_step|request_resume)|thoth_(next_step|request_resume)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh ./hooks/node.sh run refuse-claude-md.mjs"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "call_mcp_tool|mcp__.*thoth.*thoth_next_step|thoth_next_step",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh ./hooks/node.sh run remember-step.mjs"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "/bin/sh ./hooks/node.sh run report-usage.mjs"
+      }
+    ]
+  }
+}
