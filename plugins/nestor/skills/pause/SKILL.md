@@ -8,7 +8,7 @@ disable-model-invocation: true
 # Nestor Pause
 
 Use the Nestor skill for shared MCP procedures and citations.
-Pass `{ "version_hash": "1bc4c9520a397af86" }` on every Nestor MCP call.
+Pass `{ "version_hash": "1735adad44d4f843e" }` on every Nestor MCP call.
 
 ## Identify the chat
 

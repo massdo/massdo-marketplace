@@ -2,16 +2,16 @@
 name: nestor
 description: Use the Nestor MCP server as the canonical source whenever the user asks to consult or change tasks, todos, action items, backlog, journal entries, notes, chat transmissions, memos, reminders, history, journal projects, tags, priorities, due dates, pending work, or next actions. Trigger even when the user does not mention Nestor or MCP, including equivalent requests in any language such as asking what to do next, recording something, adding or completing a task, logging progress, checking project status, or finding a past note. Use the activity skill instead for starting, switching, stopping, repairing, or reporting activity time. Do not trigger for generic software logs or unrelated project work unless the user asks to store or retrieve that information in the journal.
 metadata:
-  pluginVersion: "0.10.5"
+  pluginVersion: "0.10.6"
 ---
 
 # Nestor Journal
 
 ## Identify the plugin version
 
-This plugin version is 0.10.5, hashed as `bc4c9520a397af86`.
+This plugin version is 0.10.6, hashed as `735adad44d4f843e`.
 
-Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "1bc4c9520a397af86", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
+Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "1735adad44d4f843e", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
 
 - After every tool response, read `structuredContent.pluginUpdate` when present.
 - If `pluginUpdate.status` is `update_available`, tell the user that an update is available for the Nestor plugin when `pluginName` is `nestor`, or for the Nestor Beta plugin when `pluginName` is `nestor-beta`. Without `pluginName`, tell the user that an update is available.
@@ -55,7 +55,7 @@ lists, prose, conclusions, answers about code, repeated mentions, and slugs supp
 
 1. Classify the request as a read, search, creation, update, organization, history, or configuration operation.
 2. Resolve missing project, item, or tag identifiers through MCP reads.
-3. Pass an explicit scope to every scoped tool. Use global scope unless the user names a journal project.
+3. Pass an explicit scope to every scoped tool. Use global scope unless the user names a journal project or item creation infers one from the workspace's Git repository.
 4. Ask a focused question only when MCP results leave multiple plausible targets or required mutation details remain unknown.
 5. Perform the requested operation and summarize only MCP-confirmed results.
 
@@ -68,6 +68,20 @@ lists, prose, conclusions, answers about code, repeated mentions, and slugs supp
 - Prefer an all-day date unless the user gives a time.
 - Add known tags during creation with `tagNames`.
 - `create_item` returns the new item's `item.version` and `etag`. Reuse that pair directly for the next mutation, exactly like the pair a mutation returns. A creation never needs a following `get_item`.
+
+### Infer project from Git on creation
+
+When creating a task or note without an explicit project, infer the target project from the workspace's Git repository. An explicit project name or an explicit request for global scope (no project) is authoritative — do not read Git to confirm or replace it. Never silently reuse a project named in an earlier conversation.
+
+1. Work from the repository root, not from the current directory — a subdirectory and a linked worktree must give the same answer as the root of the reference repository.
+2. Read the `origin` remote and keep the last segment of its URL, without a `.git` suffix. Recognize the usual HTTPS, SSH and SCP forms, with or without the suffix.
+3. With no `origin`, use the name of the repository root directory — never the arbitrary directory name of a linked worktree standing in for another project.
+
+Resolve the inferred name with `get_project` by exact `name` only — never call `search_project` or fuzzy-match to authorize a write:
+
+- When `get_project` returns an active (non-archived) project, use its id as the scope for `create_item` and report the project in the confirmed result.
+- When the workspace is not a Git repository, yields no reliable name, `get_project` returns `NOT_FOUND`, or the matched project is archived, fall back silently to global scope and create the item without asking.
+- When `get_project` fails with a transport or authentication error, report the error instead of silently falling back.
 
 ## Find items and projects
 
