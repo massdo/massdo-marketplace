@@ -14,7 +14,7 @@ Read the data through the Nestor MCP server. Never read a SQLite file or an expo
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "1735adad44d4f843e" }` on every Nestor MCP call.
+Pass `{ "version_hash": "1ae509ef5b0691952" }` on every Nestor MCP call.
 
 ## Arguments
 

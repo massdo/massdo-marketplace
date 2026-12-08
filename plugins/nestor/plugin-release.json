@@ -1,5 +1,5 @@
 {
-  "version": "0.10.6",
-  "version_hash": "735adad44d4f843e",
-  "changelog": "When creating a task or note without naming a project, Nestor now infers the project from the workspace's Git repository (origin remote or root directory name) and places the item in the matching active Nestor project via an exact lookup.\nExplicit project names and global-scope requests remain authoritative, and missing or archived matches fall back silently to global scope."
+  "version": "0.11.0",
+  "version_hash": "ae509ef5b0691952",
+  "changelog": "Removed the activity time-tracking skill and its references across the nestor skill, manifests, catalogs, and installers following the removal of activities in nestor-mcp."
 }

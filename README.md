@@ -245,7 +245,7 @@ The command lists below use the Claude Code format.
 
 ### nestor · for everyone
 
-Like the old king of Pylos, it remembers everything. Tasks, notes, projects and hours, in plain words. No code needed: mention a task and it shows up on its own.
+Like the old king of Pylos, it remembers everything. Tasks, notes and projects, in plain words. No code needed: mention a task and it shows up on its own.
 
 <p align="center">
   <img src=".github/assets/nestor-cloud.svg" width="100%" alt="One memory for all your AI agents: Claude Code, Codex, Cursor and Kimi Code are wired to the Nestor cloud. Claude Code adds book hotel, Cursor asks what is next, Codex marks it done, Kimi Code finds the Lisbon notes.">
@@ -263,7 +263,6 @@ Two ways to find them. **Semantic** search understands what you mean, even with 
 <summary>Show Nestor shortcuts and advanced options</summary>
 
 - `/nestor:nestor` — tasks, notes, projects, history
-- `/nestor:activity` — start a timer, get your hours
 - `/nestor:tree` — draws a project as a tree
 - `/nestor:explain` — explains a text, a task or a project as text, a web page or a video
 - `/nestor:pause` — saves this chat's work context for later
