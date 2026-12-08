@@ -1,5 +1,5 @@
 {
-  "version": "0.10.5",
-  "version_hash": "bc4c9520a397af86",
-  "changelog": "The guidance for a project's context now comes from the Nestor server: when a context exceeds 200 words, the refusal itself says how to rewrite it as a short business summary and to keep the rest in a note, so the skill no longer repeats that rule."
+  "version": "0.10.6",
+  "version_hash": "735adad44d4f843e",
+  "changelog": "When creating a task or note without naming a project, Nestor now infers the project from the workspace's Git repository (origin remote or root directory name) and places the item in the matching active Nestor project via an exact lookup.\nExplicit project names and global-scope requests remain authoritative, and missing or archived matches fall back silently to global scope."
 }

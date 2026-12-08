@@ -11,10 +11,10 @@ database, its files, or an export.
 
 ## Identify the plugin version
 
-This skill ships with Nestor 0.10.5, hashed as `bc4c9520a397af86`.
+This skill ships with Nestor 0.10.6, hashed as `735adad44d4f843e`.
 
 Pass `version_hash` on every tool call, for example
-`{ "version_hash": "1bc4c9520a397af86", ... }`. Never send a different value.
+`{ "version_hash": "1735adad44d4f843e", ... }`. Never send a different value.
 
 ## Choose the operation
 
