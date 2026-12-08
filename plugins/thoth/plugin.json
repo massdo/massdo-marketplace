@@ -1,0 +1,8 @@
+{
+  "name": "thoth",
+  "version": "2.6.1",
+  "description": "Pilote les traductions de Thoth : connexion au serveur de l'agence, identité de session, garde-fous et relevés de consommation.",
+  "author": {
+    "name": "Dorian Massoulier"
+  }
+}

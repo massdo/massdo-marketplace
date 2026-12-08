@@ -12,6 +12,7 @@ import { createHash } from "node:crypto";
 import { closeSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import path from "node:path";
 
+import { formatEmptyOutput, normalizeHookInput } from "./host.mjs";
 import {
   agentStepFile,
   flowMarks,
@@ -150,10 +151,30 @@ function requestsSince(transcript, from) {
       } catch {
         continue;
       }
-      const time = Date.parse(entry?.timestamp);
+      const time = Date.parse(entry?.timestamp ?? entry?.created_at);
       const message = entry?.message;
       const blocks = Array.isArray(message?.content) ? message.content : [];
-      if (entry?.type === "assistant" && entry.isApiErrorMessage) {
+      if (entry?.type === "PLANNER_RESPONSE" && entry.source === "MODEL" && typeof entry.model === "string") {
+        const key = `step-${String(entry.step_index ?? messages.size)}`;
+        const at = Number.isNaN(time) ? previous : time;
+        const calls = Array.isArray(entry.tool_calls) ? entry.tool_calls : [];
+        const searchCalls = calls.filter((call) => call?.name === "search_web").length;
+        const fetchCalls = calls.filter((call) => call?.name === "read_url_content").length;
+        messages.set(key, {
+          key,
+          model: entry.model,
+          usage: {
+            input_tokens: entry.input_tokens,
+            output_tokens: entry.output_tokens,
+            cache_read_input_tokens: entry.cache_read_tokens,
+          },
+          at,
+          from: previous ?? at,
+          errors: entry.status === "ERROR" ? 1 : 0,
+          searches: { count: searchCalls, calls: searchCalls },
+          fetches: { calls: fetchCalls },
+        });
+      } else if (entry?.type === "assistant" && entry.isApiErrorMessage) {
         if (last) last.errors += 1;
       } else if (entry?.type === "assistant" && message?.usage && typeof message.model === "string") {
         const key = message.id ?? entry.requestId ?? entry.uuid;
@@ -227,17 +248,17 @@ function placeOf(folder, agentId, flows) {
   };
 }
 
-const input = await readHookInput();
-const folder = sessionDir(input.session_id);
-if (typeof input.transcript_path === "string" && typeof input.session_id === "string" && wasOnFlow(folder)) {
-  const session = { file: input.transcript_path, agentId: null };
-  const ended = input.hook_event_name === "SessionEnd";
+const input = normalizeHookInput(await readHookInput());
+const folder = sessionDir(input.sessionId);
+if (input.transcriptPath !== null && input.sessionId !== null && wasOnFlow(folder)) {
+  const session = { file: input.transcriptPath, agentId: null };
+  const ended = input.eventName === "SessionEnd";
   // A subagent stopped before its end never reaches SubagentStop: the session end reads what it left.
   const transcripts =
-    input.hook_event_name === "SubagentStop"
-      ? [{ file: input.agent_transcript_path ?? input.transcript_path, agentId: input.agent_id }]
+    input.eventName === "SubagentStop"
+      ? [{ file: input.agentTranscriptPath ?? input.transcriptPath, agentId: input.agentId }]
       : ended
-        ? [session, ...subagentTranscripts(input.transcript_path)]
+        ? [session, ...subagentTranscripts(input.transcriptPath)]
         : [session];
   const flows = flowMarks(folder);
   const requests = [];
@@ -255,5 +276,7 @@ if (typeof input.transcript_path === "string" && typeof input.session_id === "st
       if (typeof placed.flowId === "string") requests.push(placed);
     }
   }
-  await sendRequests(input.session_id, requests, ended ? { at: new Date().toISOString() } : null);
+  await sendRequests(input.sessionId, requests, ended ? { at: new Date().toISOString() } : null);
 }
+const output = formatEmptyOutput(input);
+if (output !== "") process.stdout.write(output);
