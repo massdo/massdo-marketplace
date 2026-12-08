@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nestor Deliver Task"
+  short_description: "Take one Task from its spec to an audited pull request"
+  default_prompt: "Use $nestor-beta:deliver-task <task-id-or-slug> [prod] [target:<branch>] [--worktree] [audit words] to take one Task outside any Plan to an open, audited pull request."
+
+policy:
+  allow_implicit_invocation: true
