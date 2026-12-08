@@ -33,14 +33,13 @@ and `build`.
 ## Find the starting point
 
 Read the Task in Nestor and its pull request on GitHub; this skill keeps no state of its own.
+From then on, the reference is the slug this read returns: `audit` takes digits for a pull
+request number.
 
-- Ordinary Task, or specification not approved: step 1.
-- Approved and ready to build, with no work branch or pull request recorded: step 2, even if
-  the specification was already audited.
+- Not started, not reserved, with no work branch or pull request recorded: step 1 if it is an
+  ordinary Task or its specification is not approved, else step 2, even if already audited.
 - Completed, with its pull request open: step 4.
-- Any other state: say so and stop. This covers a Task completed with a merged or closed pull
-  request, building, blocked, in review, cancelled or reserved, and one not completed that
-  already records a work branch or a pull request, which `audit` would read as code. Never
+- Any other state, such as building, blocked, in review or cancelled: say so and stop. Never
   take over another execution's reservation.
 
 Before the first step, settle in the conversation what would stop the chain later:
@@ -81,8 +80,8 @@ a question to the user or a stop given here.
    new subagent correct only the retained defects, given the reference, the pull request link,
    those defects, `--worktree` if given, the worktree path if known, and these rules:
    - Do not run `build`, which stops on a completed Task, and write nothing in Nestor.
-   - Work where `git worktree list` shows the pull request's branch, else in a linked worktree
-     with `--worktree`, else in the checkout; a dirty tree stops the work.
+   - Work on the pull request's branch, where `git worktree list` shows it; else check it out,
+     in a linked worktree with `--worktree`, in the checkout without. A dirty tree stops the work.
    - Make ordinary commits within the specification, rerun its checks and the repository's, push
      without force, keep the description and its `nestor tasks:` footer true, and report changes.
 
