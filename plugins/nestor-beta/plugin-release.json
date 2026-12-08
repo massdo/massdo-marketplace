@@ -1,5 +1,5 @@
 {
-  "version": "0.16.0",
-  "version_hash": "2ff102facf9b3f48",
-  "changelog": "Audits can now run through the Antigravity CLI: add cli agy, with the neon, carbon or hydrogen model and an effort, such as cli agy high."
+  "version": "0.17.0",
+  "version_hash": "dc263bc70a027deb",
+  "changelog": "New deliver-task skill: it takes one task from its spec to an open, audited pull request, and never merges."
 }

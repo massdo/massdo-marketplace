@@ -11,7 +11,7 @@ skills of this plugin. Each keeps its own rules; this file only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "22ff102facf9b3f48" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2dc263bc70a027deb" }` on every Nestor MCP call.
 
 ## Invocation
 
