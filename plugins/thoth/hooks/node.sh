@@ -236,7 +236,7 @@ guard() {
   if is_antigravity; then
     thoth_input=$(cat)
     if is_third_party_mcp_call "$thoth_input"; then
-      printf '{}\n'
+      printf '{"decision":"allow"}\n'
       exit 0
     fi
   fi
@@ -271,8 +271,16 @@ guard() {
 case "${1:-} ${2:+script}" in
   "run script")
     [ -x "$thoth_node" ] && exec "$thoth_node" "$thoth_hooks/$2"
-    drain
-    is_antigravity && printf '{}\n'
+    if is_antigravity; then
+      thoth_input=$(cat 2>/dev/null) || thoth_input=""
+      if printf '%s' "$thoth_input" | grep -Eq '"hookEventName"[[:space:]]*:[[:space:]]*"PreToolUse"'; then
+        printf '{"decision":"allow"}\n'
+      else
+        printf '{}\n'
+      fi
+    else
+      drain
+    fi
     ;;
   "guard script") guard "$2" ;;
   "install ") install_node ;;
