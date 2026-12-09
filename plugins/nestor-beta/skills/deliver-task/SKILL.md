@@ -11,7 +11,7 @@ skills of this plugin. Each keeps its own rules; this file only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2dc263bc70a027deb" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2e0dba58c6d785efd" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -50,6 +50,11 @@ Before the first step, settle in the conversation what would stop the chain late
 - Audit words: check them with the mode file of the `audit` skill. An agent that cannot launch
   a subagent needs the word `cli`: ask for it when it is missing.
 - Checkout: it must be that of the repository the Task records; without one, `spec` resolves it.
+  When launched from a linked worktree (`git rev-parse --git-dir` differs from
+  `git rev-parse --git-common-dir`) and not starting at step 4, fetch `origin/main` and check
+  that `origin/main` is an ancestor of `HEAD`; if not, fast-forward with
+  `git merge --ff-only origin/main` when the worktree is clean, else (dirty tree, diverged
+  branch or fetch failure) stop and ask the user.
 
 ## Run the chain
 

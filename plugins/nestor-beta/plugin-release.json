@@ -1,5 +1,5 @@
 {
-  "version": "0.17.0",
-  "version_hash": "dc263bc70a027deb",
-  "changelog": "New deliver-task skill: it takes one task from its spec to an open, audited pull request, and never merges."
+  "version": "0.17.1",
+  "version_hash": "e0dba58c6d785efd",
+  "changelog": "deliver-task now checks that a linked worktree is up to date with origin/main before starting, fast-forwarding it when clean."
 }
