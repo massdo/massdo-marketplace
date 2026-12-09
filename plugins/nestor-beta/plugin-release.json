@@ -1,5 +1,5 @@
 {
-  "version": "0.17.1",
-  "version_hash": "e0dba58c6d785efd",
-  "changelog": "deliver-task now checks that a linked worktree is up to date with origin/main before starting, fast-forwarding it when clean."
+  "version": "0.18.0",
+  "version_hash": "c86625f440b4445a",
+  "changelog": "deliver-task now conducts specification with a client-native advisor (Antigravity swarm on Claude Fable if available else claude-opus-5-5-high, with Codex CLI gpt-6.2-astra high as second opinion) and escalates to the user only on major blockages."
 }

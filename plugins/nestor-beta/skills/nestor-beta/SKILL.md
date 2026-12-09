@@ -2,7 +2,7 @@
 name: nestor-beta
 description: Extension of the nestor skill. Use whenever code is written from Nestor tasks, and whenever a branch, a commit or a pull request is created or updated for such code, to trace those tasks in the pull request footer and keep their ids and slugs out of branch names, commit subjects and pull request titles. Trigger even when the user mentions neither a footer nor traceability, in any language. Do not trigger for journal operations that involve no code change.
 metadata:
-  pluginVersion: "0.17.1"
+  pluginVersion: "0.18.0"
 ---
 
 # Nestor Beta
@@ -12,7 +12,7 @@ rules that link code to the Nestor tasks it implements.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2e0dba58c6d785efd" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2c86625f440b4445a" }` on every Nestor MCP call.
 
 ## Trace tasks in the pull request footer
 
