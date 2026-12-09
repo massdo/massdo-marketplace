@@ -9,8 +9,8 @@
       "name": "thoth",
       "source": {
         "source": "archive",
-        "url": "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/archives/thoth-2.6.1-072ac83c40b7.zip",
-        "sha256": "072ac83c40b7fef6f7257d6e3707b38911fb74433a882645442be7f3a2535973"
+        "url": "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/archives/thoth-2.6.2-47af2d0c0370.zip",
+        "sha256": "47af2d0c0370278c1e0970e8e3662ec913a513b4d89eb10a124a5751ae9c6322"
       },
       "description": "Pilote les traductions de Thoth depuis Claude Code : connexion au serveur de l'agence, identité de session, restriction des outils par étape et relevés de consommation.",
       "category": "productivity",

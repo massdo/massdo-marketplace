@@ -117,9 +117,9 @@ export function formatPreToolAllowWithInjected(normalized, injected) {
   });
 }
 
-/** Formats a PreToolUse pass-through (neutral empty object on Antigravity so normal permissions still apply). */
+/** Formats a PreToolUse pass-through (`{"decision":"allow"}` on Antigravity, empty on Claude Code). */
 export function formatPreToolPass(normalized) {
-  return normalized.host === "antigravity" ? "{}" : "";
+  return normalized.host === "antigravity" ? JSON.stringify({ decision: "allow" }) : "";
 }
 
 /** Formats a PreToolUse denial. */
