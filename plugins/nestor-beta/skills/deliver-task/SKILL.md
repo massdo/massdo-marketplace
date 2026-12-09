@@ -1,6 +1,6 @@
 ---
 name: deliver-task
-description: Deliver one existing Nestor Task that belongs to no Plan, from its specification to an open, audited pull request, by chaining the spec, audit, build and audit skills. Use when the user or an agent asks to deliver a Task given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and its questions go to whoever asked. Do not use for a Plan or a Task attached to one, for only one of these steps, or to merge a pull request.
+description: Deliver one existing Nestor Task that belongs to no Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request, by chaining the spec, audit, build and audit skills. Use when the user or an agent asks to deliver a Task given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Plan or a Task attached to one, for only one of these steps, or to merge a pull request.
 argument-hint: "<task-id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]"
 ---
 
@@ -11,7 +11,7 @@ skills of this plugin. Each keeps its own rules; this file only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2e0dba58c6d785efd" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2c86625f440b4445a" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -62,16 +62,22 @@ This skill asked for each step: the closing message of `spec`, `audit` or `build
 it and does not end the chain. Go on to the next step without waiting for an answer, except for
 a question to the user or a stop given here.
 
-1. **Specification**, in this conversation: run `spec` on the reference; the interview is with
-   the user. Continue only if this same Task is now a code Task outside any Plan, approved and
-   ready to build. Otherwise (requested draft or later approval, refusal, Task reorganised into
-   a Plan), say where it stands and stop; a Plan continues with `audit` and `build`.
+1. **Specification**, in this conversation: check the Task's business intent against the
+   repository (its docs, glossary, ADRs and code), then run `spec` on the reference and answer
+   its interview questions yourself using the repository and a **specification advisor**
+   (below). Do not pause to ask the user routine questions; escalate to the user only on a
+   major blockage (an unsettled business, product, risk or cost decision that neither the Task,
+   the repository nor the advisor can settle). Continue only if this same Task is now a code
+   Task outside any Plan, approved and ready to build. Otherwise (requested draft or later
+   approval, refusal, Task reorganised into a Plan), say where it stands and stop; a Plan
+   continues with `audit` and `build`.
 2. **Specification audit**, in this conversation. First, if `git.targetBranch` is missing or
    differs from the resolved target, record that target with `update_item`, resending the other
    `git` fields, since the patch replaces them all; the approval stands. Then run `audit` with
    the reference and the audit words. Correct the retained defects by running `spec` again on
    the same reference: it reads the linked audit note, saves and approves. Answer its questions
-   yourself from the report and the repository; ask the user only for decisions that are theirs.
+   yourself from the report, the repository and, when needed, the advisor; ask the user only on
+   a major blockage.
 3. **Build**, in a new subagent of the client, which starts from the approved specification
    alone. Its prompt explicitly asks it to run `build` with the reference, the resolved
    `target:<branch>` (`prod` becomes `target:main`) and `--worktree` if given, and to return the
@@ -92,6 +98,25 @@ a question to the user or a stop given here.
 
 An agent that cannot launch a subagent, because its client has none or it is one itself, does
 the build and the corrections in this conversation.
+
+### Specification advisor
+
+Use the client's native advisor capability first; never require a CLI when a native advisor
+works:
+
+- If the client exposes a native `advisor` tool (such as Claude Code), use it directly.
+- In Antigravity, this skill explicitly authorises calling `swarm` for the specification
+  advisor: inspect available models with `swarm` (`action: "models"`, `all: true`), then add
+  one read-only advisor worker (`workspace: "inherit"`, no file edits, no Nestor writes). Pin
+  it to a Claude Fable model if the account's Antigravity models include one; otherwise pin it
+  to `claude-opus-5-5-high`. Kill the worker once specification and its audit corrections
+  finish, or on stop.
+- In another client with native subagents, consult a read-only subagent of that client.
+- **Second opinion or inconclusive answer**: if the primary advisor is unavailable, gives an
+  inconclusive answer, or a second opinion is needed before deciding or escalating, consult
+  Codex CLI with `gpt-6.2-astra` at `high` (read-only and isolated, using the Codex command in
+  the CLI mode file of the `audit` skill, when `codex` is on `PATH`). If that still leaves a
+  major blockage unsettled, ask the user that single decision and stop for their answer.
 
 For both audits, check every point against the repository. Retain the real defects of normal
 operation (wrong result, loss, inconsistent state, regression, unmet criterion, decision left to
