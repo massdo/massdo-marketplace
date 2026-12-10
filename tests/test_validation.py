@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 import os
@@ -6,12 +7,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("validate_skills", ROOT / "scripts/validate_skills.py")
 skills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(skills)
+provenance_spec = importlib.util.spec_from_file_location(
+    "thoth_provenance", ROOT / "scripts/thoth_provenance.py"
+)
+thoth_provenance = importlib.util.module_from_spec(provenance_spec)
+provenance_spec.loader.exec_module(thoth_provenance)
 
 
 class RepositoryValidation(unittest.TestCase):
@@ -46,7 +53,7 @@ class RepositoryValidation(unittest.TestCase):
         for source in (ROOT / ".githooks").iterdir():
             shutil.copy2(source, self.root / ".githooks" / source.name)
         for name in ("check.sh", "check-ci.sh", "check-commit.sh", "validate.py", "validate_skills.py",
-                     "plugin_release_history.py", "check_comments.py"):
+                     "plugin_release_history.py", "check_comments.py", "thoth_provenance.py"):
             shutil.copy2(ROOT / "scripts" / name, self.root / "scripts" / name)
         self.write(".gitignore", "__pycache__/\n")
         self.write("README.md", "Fixture marketplace\n")
@@ -113,9 +120,9 @@ class RepositoryValidation(unittest.TestCase):
     def git(self, *args, **kwargs):
         return self.run_command("git", *args, **kwargs)
 
-    def commit(self, message):
+    def commit(self, message, env=None, ok=True):
         self.git("add", ".")
-        return self.git("commit", "-qm", message)
+        return self.git("commit", "-qm", message, env=env, ok=ok)
 
     def check(self, *args, **kwargs):
         return self.run_command("./scripts/check.sh", *args, **kwargs)
@@ -705,6 +712,442 @@ class RepositoryValidation(unittest.TestCase):
             path.write_text(path.read_text(encoding='utf-8-sig').replace('"tree"', '"branches"'),
                             encoding='utf-8-sig')
         self.run_command(sys.executable, 'scripts/validate.py')
+
+    def build_deterministic_zip(self, archive_path, plugin_root, rel_files):
+        archive_path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for rel in sorted(rel_files):
+                info = zipfile.ZipInfo(rel, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                archive.writestr(info, (plugin_root / rel).read_bytes())
+
+    def write_thoth_release(
+        self,
+        *,
+        version="2.7.0",
+        source_commit="a" * 40,
+        multi_target=False,
+        extra_files=None,
+    ):
+        hosts = ("claude", "antigravity") if multi_target else ("all",)
+        targets = []
+        for host in hosts:
+            spec_entry = thoth_provenance.HOST_SPECS[host]
+            plugin_dir = spec_entry["pluginDir"]
+            plugin_root = self.root / plugin_dir
+            if plugin_root.exists():
+                shutil.rmtree(plugin_root)
+            manifest = {"name": "thoth", "version": version}
+            if host in ("all", "claude"):
+                self.json(f"{plugin_dir}/.claude-plugin/plugin.json", manifest)
+                self.json(f"{plugin_dir}/plugin.json", manifest)
+                self.json(f"{plugin_dir}/.mcp.json", {"mcpServers": {}})
+                rel_files = [
+                    ".claude-plugin/plugin.json",
+                    ".mcp.json",
+                    "README.md",
+                    "plugin.json",
+                    "skills/translate/SKILL.md",
+                ]
+            else:
+                self.json(f"{plugin_dir}/plugin.json", manifest)
+                rel_files = [
+                    "README.md",
+                    "plugin.json",
+                    "skills/translate/SKILL.md",
+                ]
+            self.write(f"{plugin_dir}/README.md", f"Thoth {version} ({host})\n")
+            self.write(
+                f"{plugin_dir}/skills/translate/SKILL.md",
+                "---\nname: translate\ndescription: Translate a document.\n---\nBody.\n",
+            )
+            for rel, content in (extra_files or {}).get(host, {}).items():
+                self.write(f"{plugin_dir}/{rel}", content)
+                if rel not in rel_files:
+                    rel_files.append(rel)
+            rel_files = sorted(rel_files)
+            fp = thoth_provenance.plugin_fingerprint(plugin_root, rel_files)
+            tmp_zip = self.root / "archives" / f".tmp-{host}.zip"
+            self.build_deterministic_zip(tmp_zip, plugin_root, rel_files)
+            archive_bytes = tmp_zip.read_bytes()
+            archive_sha256 = hashlib.sha256(archive_bytes).hexdigest()
+            archive_rel = f"{spec_entry['archivePrefix']}{version}-{archive_sha256[:12]}.zip"
+            archive_path = self.root / archive_rel
+            tmp_zip.replace(archive_path)
+            http_catalog_rel = spec_entry["httpCatalog"]
+            self.json(http_catalog_rel, {
+                "name": "massdo-marketplace",
+                "plugins": [{
+                    "name": "thoth",
+                    "source": {
+                        "source": "archive",
+                        "url": f"{thoth_provenance.MARKETPLACE_RAW_BASE}/{archive_rel}",
+                        "sha256": archive_sha256,
+                    },
+                }],
+            })
+            targets.append({
+                "host": host,
+                "pluginDir": plugin_dir,
+                "fingerprint": fp,
+                "archive": archive_rel,
+                "archiveSha256": archive_sha256,
+                "httpCatalog": http_catalog_rel,
+            })
+        provenance = {
+            "schemaVersion": 1,
+            "repository": thoth_provenance.EXPECTED_REPOSITORY,
+            "version": version,
+            "sourceCommit": source_commit,
+            "targets": targets,
+        }
+        self.json(thoth_provenance.PROVENANCE_FILE, provenance)
+        return provenance
+
+    def test_thoth_absence_without_protected_changes_passes_and_direct_edits_fail(self):
+        self.check("--baseline", self.base)
+        for path, content in (
+            ("plugins/thoth/README.md", "direct edit\n"),
+            ("archives/thoth-2.7.0-0123456789ab.zip", "not a zip"),
+            (".claude-plugin/marketplace-http.json", '{"plugins": []}\n'),
+        ):
+            with self.subTest(path=path):
+                self.write(path, content)
+                result = self.check("--baseline", self.base, ok=False)
+                self.assertIn("protected Thoth paths changed without provenance attestation", result.stderr)
+                target = self.root / path
+                target.unlink()
+                for parent in (target.parent, target.parent.parent):
+                    if parent != self.root and parent.exists() and not any(parent.iterdir()):
+                        parent.rmdir()
+
+    def test_thoth_pre_commit_lock_blocks_all_protected_families_without_env(self):
+        cases = (
+            ("plugins/thoth/README.md", "direct\n"),
+            ("plugins/thoth-antigravity/README.md", "direct\n"),
+            ("archives/thoth-2.7.0-0123456789ab.zip", "zip\n"),
+            (".claude-plugin/marketplace-http.json", "{}\n"),
+            ("antigravity/marketplace-http.json", "{}\n"),
+            ("thoth-release-provenance.json", "{}\n"),
+            ("THOTH-RELEASE-PROVENANCE.JSON", "{}\n"),
+        )
+        for path, content in cases:
+            with self.subTest(path=path):
+                self.write(path, content)
+                self.git("add", path)
+                failed = self.git("commit", "-qm", "blocked", ok=False)
+                self.assertIn("read-only Thoth paths", failed.stderr)
+                self.assertIn("npm run plugin:release -- --commit", failed.stderr)
+                self.assertIn("--no-verify", failed.stderr)
+                self.assertIn("THOTH_PLUGIN_RELEASE=1", failed.stderr)
+                self.git("reset", "--hard", "-q", self.base)
+                self.git("clean", "-fdq")
+
+    def test_thoth_release_commit_succeeds_when_valid_and_fails_when_inconsistent(self):
+        self.write_thoth_release(version="2.7.0")
+        self.commit("release 2.7.0", env={"THOTH_PLUGIN_RELEASE": "1"})
+        self.write("plugins/thoth/README.md", "tampered without provenance update\n")
+        self.git("add", "plugins/thoth/README.md")
+        failed = self.git(
+            "commit", "-qm", "tampered", ok=False, env={"THOTH_PLUGIN_RELEASE": "1"}
+        )
+        self.assertIn("fingerprint mismatch", failed.stderr)
+
+    def test_thoth_partial_commit_only_respects_temporary_index_and_blocks_protected(self):
+        self.write_thoth_release(version="2.7.0")
+        self.commit("release 2.7.0", env={"THOTH_PLUGIN_RELEASE": "1"})
+        self.write("plugins/thoth/README.md", "modified in main index\n")
+        self.git("add", "plugins/thoth/README.md")
+        self.write("README.md", "unrelated edit 1\n")
+        self.git("commit", "--only", "-qm", "partial ok over modified", "--", "README.md")
+        self.git("reset", "--hard", "-q", "HEAD")
+        self.git("rm", "-q", "plugins/thoth/README.md")
+        self.write("README.md", "unrelated edit 2\n")
+        self.git("commit", "--only", "-qm", "partial ok over deleted", "--", "README.md")
+        self.git("reset", "--hard", "-q", "HEAD")
+        self.write("plugins/thoth/README.md", "direct edit\n")
+        failed = self.git(
+            "commit", "--only", "-qm", "partial blocked", "--", "plugins/thoth/README.md", ok=False
+        )
+        self.assertIn("read-only Thoth paths", failed.stderr)
+
+    def test_thoth_initial_commit_without_head_blocks_protected_path(self):
+        fresh = Path(self.temp.name) / "fresh"
+        fresh.mkdir()
+        for directory in (".githooks", "scripts"):
+            (fresh / directory).mkdir()
+        for source in (ROOT / ".githooks").iterdir():
+            shutil.copy2(source, fresh / ".githooks" / source.name)
+        for name in ("check.sh", "check-commit.sh", "validate.py", "validate_skills.py",
+                     "plugin_release_history.py", "check_comments.py", "thoth_provenance.py"):
+            shutil.copy2(ROOT / "scripts" / name, fresh / "scripts" / name)
+        (fresh / "plugins/thoth").mkdir(parents=True)
+        (fresh / "plugins/thoth/README.md").write_text("direct initial\n", encoding="utf-8")
+        for args in (
+            ("git", "init", "-q", "-b", "main"),
+            ("git", "config", "user.name", "Fixture"),
+            ("git", "config", "user.email", "fixture@example.invalid"),
+            ("git", "config", "commit.gpgsign", "false"),
+            ("git", "config", "core.hooksPath", ".githooks"),
+            ("git", "add", "."),
+        ):
+            subprocess.run(args, cwd=fresh, env=self.env, check=True, capture_output=True, text=True)
+        failed = subprocess.run(
+            ["git", "commit", "-qm", "initial protected"],
+            cwd=fresh, env=self.env, capture_output=True, text=True,
+        )
+        self.assertNotEqual(failed.returncode, 0, failed.stdout + failed.stderr)
+        self.assertIn("read-only Thoth paths", failed.stderr)
+
+    def test_thoth_merge_allows_verbatim_and_blocks_edited_or_squash(self):
+        self.git("switch", "-qc", "feature")
+        self.write("feature.md", "feature work\n")
+        self.commit("feature work")
+        self.git("switch", "-q", "main")
+        self.write_thoth_release(version="2.7.0")
+        self.commit("release 2.7.0", env={"THOTH_PLUGIN_RELEASE": "1"})
+        self.git("switch", "-q", "feature")
+        self.git("merge", "--no-ff", "--no-edit", "main")
+        self.git("switch", "-q", "main")
+        self.write_thoth_release(version="2.7.1", source_commit="b" * 40)
+        self.commit("release 2.7.1", env={"THOTH_PLUGIN_RELEASE": "1"})
+        self.git("switch", "-q", "feature")
+        self.git("merge", "--no-ff", "--no-commit", "main")
+        self.write("plugins/thoth/README.md", "edited during merge\n")
+        self.git("add", "plugins/thoth/README.md")
+        failed = self.git("commit", "-qm", "edited merge", ok=False)
+        self.assertIn("read-only Thoth paths", failed.stderr)
+        self.git("merge", "--abort")
+        self.git("merge", "--no-ff", "--no-commit", "main")
+        self.git("commit", "-qm", "verbatim no-commit merge")
+        self.git("reset", "--hard", "-q", "HEAD^1")
+        self.git("merge", "--squash", "main")
+        squash_failed = self.git("commit", "-qm", "squashed thoth", ok=False)
+        self.assertIn("read-only Thoth paths", squash_failed.stderr)
+
+    def test_thoth_plugin_fingerprint_matches_reference_vector(self):
+        sample = Path(self.temp.name) / "fp-sample"
+        (sample / ".claude-plugin").mkdir(parents=True)
+        (sample / "skills/translate").mkdir(parents=True)
+        (sample / ".claude-plugin/plugin.json").write_text(
+            '{"name":"thoth","version":"1.0.0"}\n', encoding="utf-8"
+        )
+        (sample / ".mcp.json").write_text('{"mcpServers":{}}\n', encoding="utf-8")
+        (sample / "README.md").write_text("Thoth\n", encoding="utf-8")
+        (sample / "skills/translate/SKILL.md").write_text(
+            "---\nname: translate\ndescription: Translate.\n---\n", encoding="utf-8"
+        )
+        rel_files = [
+            "skills/translate/SKILL.md",
+            "README.md",
+            ".mcp.json",
+            ".claude-plugin/plugin.json",
+        ]
+        self.assertEqual(
+            thoth_provenance.plugin_fingerprint(sample, rel_files),
+            "sha256:31339c96c67c144c3657093bf22e6a2a92c44133e0fce38d3e736b74c996a0ab",
+        )
+
+    def test_thoth_provenance_schema_and_manifest_validations(self):
+        provenance = self.write_thoth_release(version="2.7.0")
+        self.check("--baseline", self.base)
+
+        bad_schemas = [
+            (provenance | {"schemaVersion": True}, "schemaVersion must be integer 1"),
+            (provenance | {"repository": "https://github.com/other/thoth"}, "repository="),
+            (provenance | {"sourceCommit": "not-a-sha"}, "sourceCommit="),
+            (
+                provenance | {"targets": [
+                    provenance["targets"][0],
+                    provenance["targets"][0] | {"host": "claude"},
+                ]},
+                "target hosts",
+            ),
+        ]
+        for mutated, expected in bad_schemas:
+            with self.subTest(expected=expected):
+                self.json(thoth_provenance.PROVENANCE_FILE, mutated)
+                result = self.check(ok=False)
+                self.assertIn(expected, result.stderr)
+        self.json(thoth_provenance.PROVENANCE_FILE, provenance)
+
+        self.json(
+            thoth_provenance.PROVENANCE_FILE,
+            provenance | {"targets": [provenance["targets"][0] | {"fingerprint": "sha256:" + "0" * 64}]},
+        )
+        self.assertIn("fingerprint mismatch", self.check(ok=False).stderr)
+        self.json(thoth_provenance.PROVENANCE_FILE, provenance)
+
+        manifest_path = "plugins/thoth/.claude-plugin/plugin.json"
+        original_manifest = (self.root / manifest_path).read_text()
+        self.json(manifest_path, {"name": "thoth", "version": "9.9.9"})
+        self.assertIn("declares version='9.9.9'", self.check(ok=False).stderr)
+        self.write(manifest_path, original_manifest)
+
+    def test_thoth_zip_and_http_catalog_validations(self):
+        provenance = self.write_thoth_release(version="2.7.0")
+        target = provenance["targets"][0]
+        archive_path = self.root / target["archive"]
+        original_zip = archive_path.read_bytes()
+
+        archive_path.write_bytes(b"corrupt zip bytes")
+        self.assertIn("invalid ZIP archive", self.check(ok=False).stderr)
+
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("extra.txt", b"extra")
+            for rel in (".claude-plugin/plugin.json", ".mcp.json", "README.md", "plugin.json",
+                        "skills/translate/SKILL.md"):
+                archive.writestr(rel, (self.root / "plugins/thoth" / rel).read_bytes())
+        self.assertIn("unexpected entries", self.check(ok=False).stderr)
+
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            for rel in (".claude-plugin/plugin.json", ".mcp.json", "plugin.json",
+                        "skills/translate/SKILL.md"):
+                archive.writestr(rel, (self.root / "plugins/thoth" / rel).read_bytes())
+        self.assertIn("missing plugin files", self.check(ok=False).stderr)
+
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            archive.writestr("skills/", b"")
+            for rel in (".claude-plugin/plugin.json", ".mcp.json", "README.md", "plugin.json",
+                        "skills/translate/SKILL.md"):
+                archive.writestr(rel, (self.root / "plugins/thoth" / rel).read_bytes())
+        self.assertIn("directory entry", self.check(ok=False).stderr)
+
+        with zipfile.ZipFile(archive_path, "w") as archive:
+            for rel in (".claude-plugin/plugin.json", ".mcp.json", "README.md", "plugin.json",
+                        "skills/translate/SKILL.md"):
+                data = b"tampered" if rel == "README.md" else (self.root / "plugins/thoth" / rel).read_bytes()
+                archive.writestr(rel, data)
+        self.assertIn("differs from plugin file", self.check(ok=False).stderr)
+
+        archive_path.write_bytes(original_zip)
+        self.json(
+            thoth_provenance.PROVENANCE_FILE,
+            provenance | {"targets": [target | {"archiveSha256": "0" * 64}]},
+        )
+        self.assertIn("SHA-256 mismatch", self.check(ok=False).stderr)
+
+        self.json(
+            thoth_provenance.PROVENANCE_FILE,
+            provenance | {"targets": [target | {"archive": "archives/thoth-2.7.0-000000000000.zip"}]},
+        )
+        self.assertIn("expected 'archives/thoth-2.7.0-", self.check(ok=False).stderr)
+        self.json(thoth_provenance.PROVENANCE_FILE, provenance)
+
+        catalog_path = target["httpCatalog"]
+        original_catalog = json.loads((self.root / catalog_path).read_text())
+        self.json(catalog_path, original_catalog | {
+            "plugins": [original_catalog["plugins"][0] | {
+                "source": original_catalog["plugins"][0]["source"] | {"url": "https://example.invalid/x.zip"},
+            }]
+        })
+        self.assertIn("source.url=", self.check(ok=False).stderr)
+
+        self.json(catalog_path, original_catalog | {
+            "plugins": [original_catalog["plugins"][0] | {
+                "source": original_catalog["plugins"][0]["source"] | {"sha256": "0" * 64},
+            }]
+        })
+        self.assertIn("source.sha256=", self.check(ok=False).stderr)
+
+        self.json(catalog_path, original_catalog | {
+            "plugins": [original_catalog["plugins"][0], {"name": "other", "source": {}}]
+        })
+        self.assertIn("must list exactly one plugin", self.check(ok=False).stderr)
+        self.json(catalog_path, original_catalog)
+        self.check()
+
+    def test_thoth_baseline_immutability_and_fingerprint_bypass_guards(self):
+        self.write(".gitignore", "__pycache__/\n.DS_Store\nplugins/*/.claude-plugin/types/\n")
+        self.commit("update gitignore")
+        first = self.write_thoth_release(version="2.7.0", source_commit="1" * 40)
+        self.commit("release 2.7.0", env={"THOTH_PLUGIN_RELEASE": "1"})
+        release_base = self.git("rev-parse", "HEAD").stdout.strip()
+        first_archive = first["targets"][0]["archive"]
+
+        (self.root / thoth_provenance.PROVENANCE_FILE).unlink()
+        self.assertIn("cannot be deleted", self.check("--baseline", release_base, ok=False).stderr)
+        self.git("checkout", "--", thoth_provenance.PROVENANCE_FILE)
+
+        self.write("plugins/thoth/README.md", "changed without provenance bump\n")
+        self.assertIn(
+            "without updating thoth-release-provenance.json",
+            self.check("--baseline", release_base, ok=False).stderr,
+        )
+        self.git("checkout", "--", "plugins/thoth/README.md")
+
+        self.write_thoth_release(version="2.6.0", source_commit="2" * 40)
+        self.assertIn("must not downgrade", self.check("--baseline", release_base, ok=False).stderr)
+        self.git("reset", "--hard", "-q", release_base)
+        self.git("clean", "-fdq")
+
+        self.write_thoth_release(version="2.7.1", source_commit="3" * 40)
+        (self.root / first_archive).write_bytes(b"rewritten historical archive")
+        self.assertIn("cannot be modified or deleted", self.check("--baseline", release_base, ok=False).stderr)
+        self.git("checkout", "--", first_archive)
+        (self.root / first_archive).unlink()
+        self.assertIn("cannot be modified or deleted", self.check("--baseline", release_base, ok=False).stderr)
+        self.git("checkout", "--", first_archive)
+
+        extra_bytes = b"second archive payload"
+        extra_sha12 = hashlib.sha256(extra_bytes).hexdigest()[:12]
+        extra_archive = f"archives/thoth-2.7.2-{extra_sha12}.zip"
+        (self.root / extra_archive).write_bytes(extra_bytes)
+        self.check("--baseline", release_base)
+        (self.root / extra_archive).unlink()
+
+        forged_archive = "archives/thoth-2.7.2-000000000000.zip"
+        (self.root / forged_archive).write_bytes(extra_bytes)
+        self.assertIn("sha12 mismatch", self.check("--baseline", release_base, ok=False).stderr)
+        (self.root / forged_archive).unlink()
+
+        self.write("plugins/thoth/.claude-plugin/types/generated.d.ts", "export {};\n")
+        self.check("--baseline", release_base)
+
+        symlink_path = self.root / "plugins/thoth/link.txt"
+        symlink_path.symlink_to("README.md")
+        self.assertIn("non-regular entry", self.check("--baseline", release_base, ok=False).stderr)
+        symlink_path.unlink()
+
+        self.write("plugins/thoth/.extra", "hidden bypass\n")
+        self.assertIn("fingerprint-ignored entry", self.check("--baseline", release_base, ok=False).stderr)
+        (self.root / "plugins/thoth/.extra").unlink()
+
+        self.write("plugins/thoth/.DS_Store", "junk\n")
+        self.git("add", "-f", "plugins/thoth/.DS_Store")
+        self.assertIn("fingerprint-ignored entry", self.check("--baseline", release_base, ok=False).stderr)
+        self.git("rm", "-fq", "plugins/thoth/.DS_Store")
+
+    def test_thoth_multi_target_claude_and_antigravity_release(self):
+        self.write_thoth_release(version="3.0.0", source_commit="c" * 40, multi_target=True)
+        self.check("--baseline", self.base, "--require-release")
+        self.commit("multi-target release 3.0.0", env={"THOTH_PLUGIN_RELEASE": "1"})
+        multi_base = self.git("rev-parse", "HEAD").stdout.strip()
+
+        self.json(
+            "plugins/thoth-antigravity/.antigravity-plugin/plugin.json",
+            {"name": "thoth", "version": "3.0.0"},
+        )
+        result = self.check(ok=False)
+        self.assertIn(".antigravity-plugin/plugin.json is forbidden", result.stderr)
+        shutil.rmtree(self.root / "plugins/thoth-antigravity/.antigravity-plugin")
+
+        self.write("plugins/thoth-antigravity/note.txt", "Call nestor here.\n")
+        self.assertIn(
+            "standalone plugin must not reference Nestor or version_hash",
+            self.check(ok=False).stderr,
+        )
+        (self.root / "plugins/thoth-antigravity/note.txt").unlink()
+
+        single_prov = self.write_thoth_release(version="3.0.1", source_commit="d" * 40, multi_target=False)
+        result = self.check("--baseline", multi_base, ok=False)
+        self.assertIn("must match existing Thoth plugin directories", result.stderr)
+        self.assertIn("host 'all' forbids antigravity/marketplace-http.json", result.stderr)
+
+        shutil.rmtree(self.root / "plugins/thoth-antigravity")
+        self.json(thoth_provenance.PROVENANCE_FILE, single_prov)
+        result = self.check("--baseline", multi_base, ok=False)
+        self.assertIn("host 'all' forbids antigravity/marketplace-http.json", result.stderr)
 
 
 class SkillFrontmatter(unittest.TestCase):
