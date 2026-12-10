@@ -1,46 +1,61 @@
 ---
 name: deliver-task
-description: Deliver one existing Nestor Task that belongs to no Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request, by chaining the spec, audit, build and audit skills. Use when the user or an agent asks to deliver a Task given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Plan or a Task attached to one, for only one of these steps, or to merge a pull request.
-argument-hint: "<task-id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]"
+description: Deliver one existing Nestor Task outside any Plan or one root Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request, by chaining the spec, audit, build and audit skills. If specification reorganises a standalone Task into a root Plan, continue the chain on that Plan. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request.
+argument-hint: "<plan-or-task-id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]"
 ---
 
 # Nestor Deliver Task
 
-Take one Task to an open, audited pull request by running the `spec`, `audit` and `build`
-skills of this plugin. Each keeps its own rules; this file only chains them.
+Take one Task outside any Plan or one root Plan to an open, audited pull request by running
+the `spec`, `audit` and `build` skills of this plugin. Each keeps its own rules; this file
+only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b14133448c1749f6" }` on every Nestor MCP call.
+Pass `{ "version_hash": "20b57d91b08f2c2c8" }` on every Nestor MCP call.
 
 ## Invocation
 
 `/nestor-beta:deliver-task <id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]`;
 in Codex, `$nestor-beta:deliver-task` with the same arguments. An agent can also invoke it
-when this process is asked of it; "the user" below is then whoever asked. A Task merely
+when this process is asked of it; "the user" below is then whoever asked. An item merely
 mentioned in conversation is not enough. The invocation authorises the specification, its
-approval, the build, the commits, the push and the pull request of this Task, never a merge.
+approval, the build, the commits, the push and the pull request of this item (including a root
+Plan created from it during specification), never a merge.
 
 The first argument is the reference; without one, ask for it in one line and stop: a free-text
 idea goes through `spec` first. Sort the other words by what they are, not by position: `prod`,
 `target:<branch>` and `--worktree` are for the build; all others go unchanged to both audits,
 such as `cli codex astra high`. Without any, `audit` applies its own default.
 
-The reference must be a Task, code or ordinary, outside any Plan. Before any write, refuse a
-Plan, a Task attached to one or any other item, in one sentence that points to `spec`, `audit`
-and `build`.
+The reference must be a Task, code or ordinary, outside any Plan, or a root Plan (a Plan with
+no `parentPlanId`). Before any write, refuse a Task attached to a Plan, a sub-plan or any other
+item, in one sentence that points to `spec`, `audit` and `build` (or to the root Plan).
 
 ## Find the starting point
 
-Read the Task in Nestor and its pull request on GitHub; this skill keeps no state of its own.
-From then on, the reference is the slug this read returns: `audit` takes digits for a pull
-request number.
+Read the item in Nestor (for a root Plan, also read its full tree with `get_tree` and its
+members) and its pull request on GitHub; this skill keeps no state of its own. From then on,
+the reference is the slug this read returns: `audit` takes digits for a pull request number.
+
+For a standalone Task:
 
 - Not started, not reserved, with no work branch or pull request recorded: step 1 if it is an
   ordinary Task or its specification is not approved, else step 2, even if already audited.
 - Completed, with its pull request open: step 4.
-- Any other state, such as building, blocked, in review or cancelled: say so and stop. Never
-  take over another execution's reservation.
+- Any other state, such as building, blocked, in review or cancelled: say so and stop.
+
+For a root Plan:
+
+- Not reserved, with no work branch or pull request recorded, and no member started, completed,
+  blocked, in review, cancelled, archived or trashed: step 1 if the Plan or any member is not
+  approved, or if it has no code Tasks yet, else step 2, even if already audited.
+- With at least one code Task, all of its code Tasks completed, not reserved, and its pull
+  request open: step 4.
+- Any other state, such as partially completed, building, blocked, in review, cancelled or
+  reserved: say so and stop.
+
+Never take over another execution's reservation.
 
 Before the first step, settle in the conversation what would stop the chain later:
 
@@ -49,7 +64,7 @@ Before the first step, settle in the conversation what would stop the chain late
   one, ask which to keep before any work.
 - Audit words: check them with the mode file of the `audit` skill. An agent that cannot launch
   a subagent needs the word `cli`: ask for it when it is missing.
-- Checkout: it must be that of the repository the Task records; without one, `spec` resolves it.
+- Checkout: it must be that of the repository the item records; without one, `spec` resolves it.
   When launched from a linked worktree (`git rev-parse --git-dir` differs from
   `git rev-parse --git-common-dir`) and not starting at step 4, fetch `origin/main` and check
   that `origin/main` is an ancestor of `HEAD`; if not, fast-forward with
@@ -62,22 +77,26 @@ This skill asked for each step: the closing message of `spec`, `audit` or `build
 it and does not end the chain. Go on to the next step without waiting for an answer, except for
 a question to the user or a stop given here.
 
-1. **Specification**, in this conversation: check the Task's business intent against the
+1. **Specification**, in this conversation: check the item's business intent against the
    repository (its docs, glossary, ADRs and code), then run `spec` on the reference and answer
    its interview questions yourself using the repository and a **specification advisor**
    (below). Do not pause to ask the user routine questions; escalate to the user only on a
-   major blockage (an unsettled business, product, risk or cost decision that neither the Task,
-   the repository nor the advisor can settle). Continue only if this same Task is now a code
-   Task outside any Plan, approved and ready to build. Otherwise (requested draft or later
-   approval, refusal, Task reorganised into a Plan), say where it stands and stop; a Plan
-   continues with `audit` and `build`.
+   major blockage (an unsettled business, product, risk or cost decision that neither the item,
+   the repository nor the advisor can settle). If `spec` reorganises a standalone Task into a
+   new root Plan, replace the reference with the slug of that new root Plan (returned when
+   creating it) for all following steps. Continue only if the current reference is now an
+   approved code Task outside any Plan or an approved root Plan, ready to build. Otherwise
+   (requested draft or later approval, refusal, unapproved or incomplete work), say where it
+   stands and stop.
 2. **Specification audit**, in this conversation. First, if `git.targetBranch` is missing or
    differs from the resolved target, record that target with `update_item`, resending the other
    `git` fields, since the patch replaces them all; the approval stands. Then run `audit` with
    the reference and the audit words. Correct the retained defects by running `spec` again on
    the same reference: it reads the linked audit note, saves and approves. Answer its questions
    yourself from the report, the repository and, when needed, the advisor; ask the user only on
-   a major blockage.
+   a major blockage. If a correction `spec` reorganises a standalone Task into a new root Plan,
+   replace the reference with that new root Plan's slug and ensure its `git.targetBranch`
+   matches the resolved target.
 3. **Build**, in a new subagent of the client, which starts from the approved specification
    alone. Its prompt explicitly asks it to run `build` with the reference, the resolved
    `target:<branch>` (`prod` becomes `target:main`) and `--worktree` if given, and to return the
@@ -90,7 +109,7 @@ a question to the user or a stop given here.
    the code by itself, since the pull request is delivered. Sort its points here, then have a
    new subagent correct only the retained defects, given the reference, the pull request link,
    those defects, `--worktree` if given, the worktree path if known, and these rules:
-   - Do not run `build`, which stops on a completed Task, and write nothing in Nestor.
+   - Do not run `build`, which stops on a completed Task or Plan, and write nothing in Nestor.
    - Work on the pull request's branch, where `git worktree list` shows it; else check it out,
      in a linked worktree with `--worktree`, in the checkout without. A dirty tree stops the work.
    - Make ordinary commits within the specification, rerun its checks and the repository's, push
@@ -127,7 +146,8 @@ the user and stop. A failed audit stops the chain: it never counts as an audit w
 
 ## Finish
 
-In a few sentences, say what the delivery changes, cite the Task by Nestor's item citation rule
-and give the pull request link, any audit points set aside and any corrections pushed after the
-last audit. End with the next step: review and merge, with `ship` when the target is `main`, the
-only branch it handles. Never merge, wait for CI, publish or deploy.
+In a few sentences, say what the delivery changes, cite the delivered Task or Plan by Nestor's
+item citation rule and give the pull request link, any audit points set aside and any
+corrections pushed after the last audit. End with the next step: review and merge, with `ship`
+when the target is `main`, the only branch it handles. Never merge, wait for CI, publish or
+deploy.
