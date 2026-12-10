@@ -1,5 +1,5 @@
 {
-  "version": "0.19.0",
-  "version_hash": "b14133448c1749f6",
-  "changelog": "Added native Antigravity plugin manifest (.antigravity-plugin/plugin.json)."
+  "version": "0.20.0",
+  "version_hash": "0b57d91b08f2c2c8",
+  "changelog": "Allow deliver-task to deliver root Plans directly and to continue on a new root Plan created during specification."
 }
