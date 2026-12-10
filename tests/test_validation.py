@@ -28,6 +28,12 @@ class RepositoryValidation(unittest.TestCase):
             'exit "${TEST_CLAUDE_EXIT:-0}"\n'
         )
         self.claude.chmod(0o755)
+        self.agy = self.bin / "agy"
+        self.agy.write_text(
+            '#!/bin/sh\n[ "$1 $2" = "plugin validate" ] || exit 42\n'
+            'exit "${TEST_AGY_EXIT:-0}"\n'
+        )
+        self.agy.chmod(0o755)
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         self.env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
@@ -65,6 +71,9 @@ class RepositoryValidation(unittest.TestCase):
             if ecosystem == "cursor":
                 manifest["rules"] = "./rules/"
             self.json(f"plugins/demo/.{ecosystem}-plugin/plugin.json", manifest)
+        self.json("plugins/demo/.antigravity-plugin/plugin.json", {
+            "name": "demo", "version": "1.0.0", "skills": "./skills/",
+        })
         self.release = "plugins/demo/plugin-release.json"
         self.json(self.release, {"version": "1.0.0", "version_hash": "0123456789abcdef", "changelog": "Initial release"})
         self.skill = "plugins/demo/skills/example/SKILL.md"
@@ -120,7 +129,7 @@ class RepositoryValidation(unittest.TestCase):
                             "version_hash": previous["version_hash"], "commit": source,
                             "validation_run": "https://github.com/massdo/massdo-marketplace/actions/runs/1"})
             self.json("plugin-release-history.json", history)
-        for ecosystem in ("codex", "claude", "cursor", "kimi"):
+        for ecosystem in ("codex", "claude", "cursor", "kimi", "antigravity"):
             path = f"plugins/demo/.{ecosystem}-plugin/plugin.json"
             data = json.loads((self.root / path).read_text())
             data["version"] = version
@@ -222,7 +231,7 @@ class RepositoryValidation(unittest.TestCase):
         self.assertIn("ships a commands/ directory", result.stderr)
 
     def test_command_declaration_is_rejected_in_each_manifest(self):
-        for ecosystem in ("codex", "claude", "cursor", "kimi"):
+        for ecosystem in ("codex", "claude", "cursor", "kimi", "antigravity"):
             with self.subTest(ecosystem=ecosystem):
                 path = f"plugins/demo/.{ecosystem}-plugin/plugin.json"
                 original = (self.root / path).read_text()
@@ -259,6 +268,22 @@ class RepositoryValidation(unittest.TestCase):
         self.json("plugins/demo/.mcp.json", server)
         result = self.check(ok=False)
         self.assertIn(".mcp.json and mcp.json have diverged", result.stderr)
+
+    def test_antigravity_mcp_config_must_match_mcp_json(self):
+        self.json("plugins/demo/mcp.json", {"mcpServers": {"journal": {"type": "http", "url": "https://a.example/mcp"}}})
+        path = "plugins/demo/mcp_config.json"
+        self.json(path, {"mcpServers": {"journal": {"url": "https://a.example/mcp"}}})
+        kimi_path = "plugins/demo/.kimi-plugin/plugin.json"
+        kimi_manifest = json.loads((self.root / kimi_path).read_text())
+        kimi_manifest["mcpServers"] = {"journal": {"url": "https://a.example/mcp"}}
+        self.json(kimi_path, kimi_manifest)
+        self.check()
+        self.json(path, {"mcpServers": {"journal": {"url": "https://b.example/mcp"}}})
+        result = self.check(ok=False)
+        self.assertIn("mcp_config.json mcpServers.journal", result.stderr)
+        self.json(path, {"mcpServers": {"other": {"url": "https://a.example/mcp"}}})
+        result = self.check(ok=False)
+        self.assertIn("mcp_config.json declares servers", result.stderr)
 
     def test_nestor_grouped_read_protection_is_required_in_body(self):
         shutil.copytree(ROOT / "plugins/nestor", self.root / "plugins/nestor")
@@ -615,6 +640,17 @@ class RepositoryValidation(unittest.TestCase):
     def test_claude_nonzero_exit_fails_check(self):
         self.check(ok=False, env={"TEST_CLAUDE_EXIT": "1"})
         self.check(ok=False, env={"TEST_CLAUDE_EXIT": "2"})
+
+    def test_agy_validation_is_optional_and_propagates_failure(self):
+        self.check(ok=False, env={"TEST_AGY_EXIT": "1"})
+        git_path = shutil.which("git")
+        (self.bin / "git").symlink_to(git_path)
+        self.agy.unlink()
+        env = {"PATH": str(self.bin)}
+        local = self.check(env=env)
+        self.assertIn("skipped the Antigravity manifest check", local.stdout)
+        ci = self.check(env=env | {"CI": "true"})
+        self.assertIn("skipped the Antigravity manifest check", ci.stdout)
 
     def test_invalid_yaml_fails_common_entry_point(self):
         self.write_skill(description="Broken: YAML")

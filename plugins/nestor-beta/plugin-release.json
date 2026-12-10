@@ -1,5 +1,5 @@
 {
-  "version": "0.18.0",
-  "version_hash": "c86625f440b4445a",
-  "changelog": "deliver-task now conducts specification with a client-native advisor (Antigravity swarm on Claude Fable if available else claude-opus-5-5-high, with Codex CLI gpt-6.2-astra high as second opinion) and escalates to the user only on major blockages."
+  "version": "0.19.0",
+  "version_hash": "b14133448c1749f6",
+  "changelog": "Added native Antigravity plugin manifest (.antigravity-plugin/plugin.json)."
 }
