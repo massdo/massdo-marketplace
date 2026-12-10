@@ -1,6 +1,14 @@
 #!/bin/sh
 set -eu
 
+if [ -n "${GIT_INDEX_FILE:-}" ]; then
+    case "$GIT_INDEX_FILE" in
+        /*) ;;
+        *) GIT_INDEX_FILE="$(pwd)/$GIT_INDEX_FILE" ;;
+    esac
+    export GIT_INDEX_FILE
+fi
+
 root=$(git rev-parse --show-toplevel)
 git_dir=$(git rev-parse --absolute-git-dir)
 cd "$root"
@@ -18,7 +26,12 @@ trap 'rm -rf -- "$snapshot"' EXIT
 trap 'exit 1' HUP INT TERM
 git checkout-index --all --prefix="$snapshot/"
 
-unset GIT_INDEX_FILE
+if [ ! -f "$snapshot/scripts/thoth_provenance.py" ]; then
+    echo 'FAIL missing scripts/thoth_provenance.py in staged index.' >&2
+    exit 1
+fi
+"$VALIDATION_PYTHON" "$snapshot/scripts/thoth_provenance.py" lock --repo "$root"
+
 export GIT_DIR="$git_dir" GIT_WORK_TREE="$snapshot"
 cd "$snapshot"
 if baseline=$(git rev-parse --verify HEAD 2>/dev/null); then
