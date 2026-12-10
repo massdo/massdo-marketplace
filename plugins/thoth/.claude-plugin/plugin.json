@@ -1,6 +1,6 @@
 {
   "name": "thoth",
-  "version": "2.6.2",
+  "version": "2.7.0",
   "description": "Pilote les traductions de Thoth depuis Claude Code : connexion au serveur de l'agence, identité de session, restriction des outils par étape et relevés de consommation.",
   "author": {
     "name": "Dorian Massoulier"

@@ -92,7 +92,7 @@ export function succeeded(response) {
 
 /**
  * The dated marks of the flows of a session, in flows.jsonl, in the order they were written: each says on which flow
- * the session works from its date, none after a delivery or an abandonment.
+ * the session works from its date (and optional Antigravity stepIdx), none after a delivery or an abandonment.
  */
 export function flowMarks(folder) {
   try {
@@ -101,7 +101,15 @@ export function flowMarks(folder) {
       .flatMap((line) => {
         try {
           const mark = JSON.parse(line);
-          return typeof mark?.at === "string" ? [{ at: Date.parse(mark.at), flowId: mark.flowId }] : [];
+          return typeof mark?.at === "string"
+            ? [
+                {
+                  at: Date.parse(mark.at),
+                  flowId: mark.flowId,
+                  stepIdx: Number.isInteger(mark.stepIdx) ? mark.stepIdx : null,
+                },
+              ]
+            : [];
         } catch {
           return [];
         }
@@ -111,15 +119,24 @@ export function flowMarks(folder) {
   }
 }
 
-/** Dates the flow of the session from now on: a flow, or none (null). */
-export function markFlow(folder, flowId) {
+/** Dates the flow of the session from a timestamp (now by default), optionally anchored to a transcript stepIdx. */
+export function markFlow(folder, flowId, at = new Date().toISOString(), stepIdx = null) {
   mkdirSync(folder, { recursive: true });
-  appendFileSync(path.join(folder, "flows.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), flowId })}\n`);
+  const entry = { at, flowId, ...(Number.isInteger(stepIdx) ? { stepIdx } : {}) };
+  appendFileSync(path.join(folder, "flows.jsonl"), `${JSON.stringify(entry)}\n`);
 }
 
-/** The flow the session works on now, from its last mark, or null. */
+/** Compares two flow marks in chronological order, breaking ties (and same-second events) by stepIdx when present. */
+export function compareFlowMarks(left, right) {
+  if (left.stepIdx !== null && right.stepIdx !== null) return left.stepIdx - right.stepIdx;
+  return left.at - right.at;
+}
+
+/** The flow the session works on now, from its latest mark, or null. */
 export function currentFlow(folder) {
-  const flowId = flowMarks(folder).at(-1)?.flowId;
+  const marks = flowMarks(folder);
+  const latest = marks.some((mark) => mark.stepIdx !== null) ? [...marks].sort(compareFlowMarks).at(-1) : marks.at(-1);
+  const flowId = latest?.flowId;
   return typeof flowId === "string" ? flowId : null;
 }
 
