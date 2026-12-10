@@ -32,6 +32,10 @@ if (input.host === "antigravity" && !isThothTool(input)) {
   }
   const fingerprint = typeof known?.fingerprint === "string" ? known.fingerprint : pluginFingerprint();
   process.stdout.write(
-    formatPreToolAllowWithInjected(input, { sessionId: input.sessionId, pluginFingerprint: fingerprint }),
+    formatPreToolAllowWithInjected(input, {
+      sessionId: input.sessionId,
+      pluginFingerprint: fingerprint,
+      clientHost: input.host,
+    }),
   );
 }
