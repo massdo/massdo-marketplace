@@ -26,8 +26,6 @@ tools:
     mcp__plugin_thoth_thoth__thoth_search_style_rules,
     WebSearch,
     WebFetch,
-    search_web,
-    call_mcp_tool,
   ]
 omitClaudeMd: true
 ---

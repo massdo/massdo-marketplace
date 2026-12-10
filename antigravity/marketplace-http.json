@@ -1,0 +1,23 @@
+{
+  "name": "massdo-marketplace",
+  "owner": {
+    "name": "Dorian Massoulier"
+  },
+  "description": "Nestor journal integrations for Claude Code.",
+  "plugins": [
+    {
+      "name": "thoth",
+      "source": {
+        "source": "archive",
+        "url": "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/archives/thoth-antigravity-2.8.0-f12f2d8f875e.zip",
+        "sha256": "f12f2d8f875e7f2d8b1e1ec1eb7fd0e8049e5aac89ca4d0461222954703db17e"
+      },
+      "description": "Pilote les traductions de Thoth : connexion au serveur de l'agence, identité de session, garde-fous et relevés de consommation.",
+      "category": "productivity",
+      "tags": [
+        "traduction",
+        "mcp"
+      ]
+    }
+  ]
+}
