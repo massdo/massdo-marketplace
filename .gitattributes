@@ -1,1 +1,3 @@
 plugins/thoth/** text eol=lf
+plugins/thoth-antigravity/** text eol=lf
+archives/*.zip binary

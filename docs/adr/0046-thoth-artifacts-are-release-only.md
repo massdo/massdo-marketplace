@@ -1,0 +1,22 @@
+# Thoth artifacts are release-only
+
+Direct edits to `plugins/thoth/` inside `massdo-marketplace` caused drift against the canonical source repository `https://github.com/massdo/thoth` and shipped releases whose version bumps were never committed upstream. Because `massdo-marketplace` is a distribution repository with no `package.json` or npm tooling, every Thoth release artifact is treated as read-only here: `plugins/thoth/**`, `plugins/thoth-antigravity/**`, `archives/thoth-*.zip`, `.claude-plugin/marketplace-http.json`, `antigravity/marketplace-http.json`, and `thoth-release-provenance.json`. Changes to Thoth must happen in `massdo/thoth` and be published exclusively via `npm run plugin:release -- --commit`.
+
+The release command in `massdo/thoth` writes a provenance attestation at the repository root, `thoth-release-provenance.json`, outside the plugin directory so `pluginFingerprint` stays unchanged. Schema version 1 records `schemaVersion`, `repository` (`https://github.com/massdo/thoth`), `version`, `sourceCommit` (the 40-character lowercase SHA of `thoth`), and `targets[]`, where each target binds `host`, `pluginDir`, `fingerprint`, `archive`, `archiveSha256`, and `httpCatalog`. The schema supports both the single-target layout (`host: "all"` targeting `plugins/thoth`) and the split multi-host layout (`host: "claude"` for `plugins/thoth` and `host: "antigravity"` for `plugins/thoth-antigravity`).
+
+To stop direct edits locally without adding a new GitHub Actions workflow, `scripts/check-commit.sh` (invoked by `.githooks/pre-commit` and `.githooks/pre-merge-commit`) resolves `GIT_INDEX_FILE` to an absolute path, keeps it exported into the snapshot, and delegates to `scripts/thoth_provenance.py lock --repo "$root"` before running `scripts/check.sh`. Any commit touching a protected path is rejected unless `THOTH_PLUGIN_RELEASE=1` is set by `npm run plugin:release -- --commit`, or `MERGE_HEAD` is present and every modified protected path in the index matches the exact mode and object ID of at least one `MERGE_HEAD` commit. Non-merge operations such as `git merge --squash`, `git cherry-pick`, and `git revert` have no `MERGE_HEAD` and remain blocked. Even when `THOTH_PLUGIN_RELEASE=1` is present, `scripts/check.sh` and `scripts/validate.py` always run afterwards.
+
+`scripts/validate.py` enforces provenance and artifact integrity in both local checks and the existing `validate` CI job via `validate_thoth_provenance(ROOT, BASELINE)`. While `thoth-release-provenance.json` is absent and no protected path changes relative to `--baseline`, validation passes to keep the existing baseline green. As soon as a protected path changes without a valid attestation, or an existing attestation is removed, validation fails. When `thoth-release-provenance.json` is present, validation checks the strict JSON schema, recomputes `pluginFingerprint` with the exact algorithm of `massdo/thoth/plugin/hooks/fingerprint.mjs`, rejects fingerprint bypasses (symlinks, submodules, hidden entries outside `.claude-plugin` and `.mcp.json`, OS junk files, and non-ASCII relative paths), verifies manifest consistency, checks ZIP archives byte-for-byte against the Git-visible plugin tree, validates each HTTP catalog entry, requires historical `archives/thoth-*.zip` files to be append-only and self-certified by their 12-character SHA prefix, and rejects version downgrades or protected changes that leave the attestation untouched.
+
+To stay ready for the split Antigravity target without breaking `ROOT_HIDDEN_KEPT` in `fingerprint.mjs`, `plugins/thoth-antigravity` uses a root `plugin.json` manifest declaring `"name": "thoth"` (never `.antigravity-plugin/plugin.json`). `scripts/validate.py` allows this alias explicitly through `MANIFEST_NAME_ALIASES` and includes `thoth-antigravity` in the standalone non-Nestor plugin check. `.gitattributes` enforces LF line endings on `plugins/thoth-antigravity/**` alongside `plugins/thoth/**` and marks `archives/*.zip` binary.
+
+Because pull-request CI runs the validation scripts from the pull request branch itself, these checks are complemented by branch protection and `CODEOWNERS` over `scripts/`, `.githooks/`, `.github/`, and the protected Thoth paths. `CLAUDE.md` remains untracked and ignored by `.gitignore`; versioned agent instructions live in `AGENTS.md`.
+
+Code:
+
+- `AGENTS.md`
+- `.gitattributes`
+- `scripts/thoth_provenance.py`
+- `scripts/check-commit.sh`
+- `scripts/validate.py`
+- `tests/test_validation.py`

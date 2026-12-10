@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from plugin_release_history import load_history
+from thoth_provenance import MANIFEST_NAME_ALIASES, validate_thoth_provenance
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -174,8 +175,9 @@ for plugin in plugin_dirs:
 
     versions: dict[str, object] = {}
     for ecosystem, manifest in manifests.items():
+        expected_manifest_name = MANIFEST_NAME_ALIASES.get(name, name)
         check(
-            manifest.get("name") == name,
+            manifest.get("name") == expected_manifest_name,
             f"{name}: {ecosystem} manifest declares {manifest.get('name')!r}",
         )
         version = manifest.get("version")
@@ -520,7 +522,7 @@ if any(path.is_file() for path in installers):
 plugin_hash_prefixes = {"nestor": "1", "nestor-beta": "2"}
 for plugin in plugin_dirs:
     name = plugin.name
-    if name in ("massdo-skills", "thoth"):
+    if name in ("massdo-skills", "thoth", "thoth-antigravity"):
         for resource in sorted(plugin.rglob("*")):
             if resource.is_file():
                 content = resource.read_text(encoding="utf-8", errors="ignore")
@@ -621,6 +623,8 @@ for path in ROOT.rglob("*"):
         continue
     content = path.read_text(encoding="utf-8", errors="ignore")
     check(bearer_header not in content, f"Secret-like header in {path}")
+
+errors.extend(validate_thoth_provenance(ROOT, BASELINE))
 
 if errors:
     for error in errors:
