@@ -41,6 +41,7 @@ MANIFESTS = {
     "claude": ".claude-plugin/plugin.json",
     "cursor": ".cursor-plugin/plugin.json",
     "kimi": ".kimi-plugin/plugin.json",
+    "antigravity": ".antigravity-plugin/plugin.json",
 }
 
 CODEX_POLICY = {
@@ -167,6 +168,8 @@ for plugin in plugin_dirs:
         for ecosystem, relative in MANIFESTS.items()
         if (plugin / relative).is_file()
     }
+    if "antigravity" not in manifests and (plugin / "plugin.json").is_file():
+        manifests["antigravity"] = read_json(plugin / "plugin.json")
     check(manifests, f"{name}: no ecosystem manifest, the plugin is unreachable")
 
     versions: dict[str, object] = {}
@@ -416,6 +419,23 @@ for plugin in plugin_dirs:
             check(
                 declared.get(server, {}).get("url") == config.get("url"),
                 f"{name}: kimi manifest mcpServers.{server} declares "
+                f"url={declared.get(server, {}).get('url')!r}, "
+                f"mcp.json has {config.get('url')!r}",
+            )
+
+    antigravity_mcp = plugin / "mcp_config.json"
+    if antigravity_mcp.is_file() and plain.is_file():
+        declared = read_json(antigravity_mcp).get("mcpServers") or {}
+        expected = read_json(plain).get("mcpServers") or {}
+        check(
+            set(declared) == set(expected),
+            f"{name}: mcp_config.json declares servers {sorted(declared)}, "
+            f"mcp.json has {sorted(expected)}",
+        )
+        for server, config in expected.items():
+            check(
+                declared.get(server, {}).get("url") == config.get("url"),
+                f"{name}: mcp_config.json mcpServers.{server} declares "
                 f"url={declared.get(server, {}).get('url')!r}, "
                 f"mcp.json has {config.get('url')!r}",
             )

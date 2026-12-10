@@ -1,0 +1,12 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "nestor",
+  "displayName": "Nestor",
+  "version": "0.12.0",
+  "description": "Use the canonical Nestor journal for tasks, notes, reminders, projects, and history.",
+  "author": {
+    "name": "Dorian Massoulier"
+  },
+  "homepage": "https://github.com/massdo/massdo-marketplace",
+  "repository": "https://github.com/massdo/massdo-marketplace"
+}

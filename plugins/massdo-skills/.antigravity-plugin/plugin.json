@@ -1,0 +1,12 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "massdo-skills",
+  "displayName": "Massdo Skills",
+  "version": "0.14.0",
+  "description": "Skills for response style, raw text and code: short ASD-STE100 answers, articulate replies, extract-signal, implicit-state-machines, and delete-comment.",
+  "author": {
+    "name": "Dorian Massoulier"
+  },
+  "homepage": "https://github.com/massdo/massdo-marketplace",
+  "repository": "https://github.com/massdo/massdo-marketplace"
+}
