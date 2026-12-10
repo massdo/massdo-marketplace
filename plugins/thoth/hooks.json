@@ -30,6 +30,15 @@
             "command": "/bin/sh ./hooks/node.sh run remember-step.mjs"
           }
         ]
+      },
+      {
+        "matcher": "call_mcp_tool|mcp__.*thoth.*thoth_(deposit_original|request_resume|flow_status|add_kept_spans|remove_kept_spans|finish_kept_spans|add_template_parts|remove_template_parts|finish_template_parts|add_previous_version|declare_no_previous_version|write_style_instruction)|thoth_(deposit_original|request_resume|flow_status|add_kept_spans|remove_kept_spans|finish_kept_spans|add_template_parts|remove_template_parts|finish_template_parts|add_previous_version|declare_no_previous_version|write_style_instruction)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh ./hooks/node.sh run remember-flow.mjs"
+          }
+        ]
       }
     ],
     "Stop": [

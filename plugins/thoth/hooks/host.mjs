@@ -51,6 +51,8 @@ export function normalizeHookInput(input, env = process.env) {
       toolName: typeof raw.tool_name === "string" ? raw.tool_name : "",
       mcpServerName: null,
       isLazyMcp: false,
+      stepIdx: null,
+      fullyIdle: false,
       toolInput: isRecord(raw.tool_input) ? raw.tool_input : {},
       toolResponse: raw.tool_response,
       toolError: null,
@@ -74,6 +76,8 @@ export function normalizeHookInput(input, env = process.env) {
     toolName,
     mcpServerName,
     isLazyMcp,
+    stepIdx: Number.isInteger(raw.stepIdx) ? raw.stepIdx : null,
+    fullyIdle: raw.fullyIdle !== false,
     toolInput,
     toolResponse: undefined,
     toolError: typeof raw.error === "string" && raw.error.length > 0 ? raw.error : null,
@@ -82,16 +86,19 @@ export function normalizeHookInput(input, env = process.env) {
 
 /** Whether the normalized tool call targets a Thoth MCP tool. */
 export function isThothTool(normalized) {
-  if (normalized.host === "claude") return normalized.toolName.startsWith(CLAUDE_THOTH_PREFIX);
-  if (normalized.isLazyMcp) {
-    if (normalized.mcpServerName !== null) return isThothServerName(normalized.mcpServerName);
-    return normalized.toolName.startsWith("thoth_");
+  const toolName = typeof normalized?.toolName === "string" ? normalized.toolName : "";
+  if (normalized?.host === "claude") return toolName.startsWith(CLAUDE_THOTH_PREFIX);
+  if (normalized?.isLazyMcp) {
+    if (normalized.mcpServerName !== null && normalized.mcpServerName !== undefined) {
+      return isThothServerName(normalized.mcpServerName);
+    }
+    return toolName.startsWith("thoth_");
   }
   return (
-    normalized.toolName.startsWith(CLAUDE_THOTH_PREFIX) ||
-    GENERIC_THOTH_PREFIX.test(normalized.toolName) ||
-    normalized.toolName.startsWith("thoth_") ||
-    normalized.toolName === "ping"
+    toolName.startsWith(CLAUDE_THOTH_PREFIX) ||
+    GENERIC_THOTH_PREFIX.test(toolName) ||
+    toolName.startsWith("thoth_") ||
+    toolName === "ping"
   );
 }
 
@@ -117,9 +124,13 @@ export function formatPreToolAllowWithInjected(normalized, injected) {
   });
 }
 
-/** Formats a PreToolUse pass-through (`{"decision":"allow"}` on Antigravity, empty on Claude Code). */
+/**
+ * Formats a PreToolUse pass-through: empty on Claude Code; on Antigravity, `allow` for Thoth tools so guard hooks do
+ * not trigger redundant prompts, and `ask` for third-party or non-Thoth tools so normal permissions apply.
+ */
 export function formatPreToolPass(normalized) {
-  return normalized.host === "antigravity" ? JSON.stringify({ decision: "allow" }) : "";
+  if (normalized.host !== "antigravity") return "";
+  return JSON.stringify({ decision: isThothTool(normalized) ? "allow" : "ask" });
 }
 
 /** Formats a PreToolUse denial. */

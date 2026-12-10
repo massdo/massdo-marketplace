@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/massdo/thoth",
+  "version": "2.7.0",
+  "sourceCommit": "e7e0fc71282eb9c06934b61e08dc61ebf148c3be",
+  "targets": [
+    {
+      "host": "all",
+      "pluginDir": "plugins/thoth",
+      "fingerprint": "sha256:9b4f737647a4ba58b1a4b8ed8ab908d7bc5c2816a7ac254a71047efdb3e21107",
+      "archive": "archives/thoth-2.7.0-b946a9fd84dd.zip",
+      "archiveSha256": "b946a9fd84dd1a235eb333c1b60d9bee13b0c54c6780d68fd9a31ceb82b5e7a1",
+      "httpCatalog": ".claude-plugin/marketplace-http.json"
+    }
+  ]
+}

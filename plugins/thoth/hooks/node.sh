@@ -236,7 +236,7 @@ guard() {
   if is_antigravity; then
     thoth_input=$(cat)
     if is_third_party_mcp_call "$thoth_input"; then
-      printf '{"decision":"allow"}\n'
+      printf '{"decision":"ask"}\n'
       exit 0
     fi
   fi
@@ -272,12 +272,17 @@ case "${1:-} ${2:+script}" in
   "run script")
     [ -x "$thoth_node" ] && exec "$thoth_node" "$thoth_hooks/$2"
     if is_antigravity; then
-      thoth_input=$(cat 2>/dev/null) || thoth_input=""
-      if printf '%s' "$thoth_input" | grep -Eq '"hookEventName"[[:space:]]*:[[:space:]]*"PreToolUse"'; then
-        printf '{"decision":"allow"}\n'
-      else
-        printf '{}\n'
-      fi
+      thoth_input=$(cat)
+      case "$2" in
+        refuse-claude-md.mjs | restrict-tools.mjs) printf '{"decision":"ask"}\n' ;;
+        *)
+          if printf '%s' "$thoth_input" | grep -Eq '"hookEventName"[[:space:]]*:[[:space:]]*"PreToolUse"'; then
+            printf '{"decision":"ask"}\n'
+          else
+            printf '{}\n'
+          fi
+          ;;
+      esac
     else
       drain
     fi
