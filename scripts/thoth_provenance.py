@@ -57,6 +57,7 @@ SEMVER_RE = re.compile(r"\d+\.\d+\.\d+")
 SHA40_RE = re.compile(r"[0-9a-f]{40}")
 SHA64_RE = re.compile(r"[0-9a-f]{64}")
 FINGERPRINT_RE = re.compile(r"sha256:[0-9a-f]{64}")
+GITHEAD_ENV_RE = re.compile(r"^GITHEAD_([0-9a-f]{40})$")
 ARCHIVE_CANONICAL_RE = re.compile(
     r"^archives/thoth(?:-antigravity)?-\d+\.\d+\.\d+-([0-9a-f]{12})\.zip$"
 )
@@ -648,6 +649,33 @@ def read_tree_entries(
     return entries
 
 
+def collect_merge_commits(repo_dir: Path) -> list[str]:
+    merge_head_raw = run_git_text(["rev-parse", "--git-path", "MERGE_HEAD"], cwd=repo_dir).stdout.strip()
+    merge_head_path = Path(merge_head_raw)
+    if not merge_head_path.is_absolute():
+        merge_head_path = repo_dir / merge_head_path
+    if merge_head_path.is_file():
+        return [
+            line.strip()
+            for line in merge_head_path.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+    commits: list[str] = []
+    for key in sorted(os.environ):
+        match = GITHEAD_ENV_RE.fullmatch(key)
+        if match is None:
+            continue
+        sha = match.group(1)
+        verified = run_git_text(
+            ["rev-parse", "--verify", "--end-of-options", f"{sha}^{{commit}}"],
+            cwd=repo_dir,
+            check=False,
+        )
+        if verified.returncode == 0:
+            commits.append(verified.stdout.strip())
+    return commits
+
+
 def check_commit_lock(repo_dir: Path) -> int:
     if os.environ.get("THOTH_PLUGIN_RELEASE") == "1":
         return 0
@@ -668,25 +696,15 @@ def check_commit_lock(repo_dir: Path) -> int:
     if not protected:
         return 0
 
-    merge_head_raw = run_git_text(["rev-parse", "--git-path", "MERGE_HEAD"], cwd=repo_dir).stdout.strip()
-    merge_head_path = Path(merge_head_raw)
-    if not merge_head_path.is_absolute():
-        merge_head_path = repo_dir / merge_head_path
-
-    if merge_head_path.is_file():
-        merge_commits = [
-            line.strip()
-            for line in merge_head_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
-        if merge_commits:
-            index_entries, unmerged = read_index_entries(repo_dir, protected)
-            tree_maps = [read_tree_entries(repo_dir, commit, protected) for commit in merge_commits]
-            if not unmerged and all(
-                any(tree_map.get(path) == index_entries.get(path) for tree_map in tree_maps)
-                for path in protected
-            ):
-                return 0
+    merge_commits = collect_merge_commits(repo_dir)
+    if merge_commits:
+        index_entries, unmerged = read_index_entries(repo_dir, protected)
+        tree_maps = [read_tree_entries(repo_dir, commit, protected) for commit in merge_commits]
+        if not unmerged and all(
+            any(tree_map.get(path) == index_entries.get(path) for tree_map in tree_maps)
+            for path in protected
+        ):
+            return 0
 
     print("FAIL direct modification of read-only Thoth paths is blocked:", file=sys.stderr)
     for path in protected:
