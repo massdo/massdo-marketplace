@@ -19,7 +19,7 @@ import type {
 } from '../types'
 
 /** This plugin's release hash, prefix 2, for a call no captured read lends one to; validate.py keeps it equal to plugin-release.json. */
-const VERSION_HASH = '2b14133448c1749f6'
+const VERSION_HASH = '20b57d91b08f2c2c8'
 const PANE = 'nestor-taches'
 const COMMAND = 'nestor-taches'
 const NESTOR_TOOL =
