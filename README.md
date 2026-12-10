@@ -15,7 +15,7 @@
 Antigravity, or any other app that takes plugins, skills or MCP servers.
 
 ```text
-Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Nestor in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 Your agent reads [setup.md](setup.md) and finds how to install Nestor in its own app.
@@ -35,7 +35,7 @@ Nestor Beta adds the skills that go from an idea to a merged pull request. This 
 installs Nestor too, if you do not have it yet. Your agent reads [setup-beta.md](setup-beta.md).
 
 ```text
-Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Nestor Beta in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 </details>
@@ -47,7 +47,7 @@ Massdo Skills changes how your agent responds. It works without Nestor, and ther
 to sign in to. Your agent reads [setup-skills.md](setup-skills.md).
 
 ```text
-Install Massdo Skills in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Massdo Skills in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 </details>

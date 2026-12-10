@@ -8,19 +8,19 @@ the setup wizard.
 For Nestor:
 
 ```text
-Install Nestor in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Nestor in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 For Nestor Beta, which also installs Nestor because its skills use Nestor's server:
 
 ```text
-Install Nestor Beta in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Nestor Beta in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-beta.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 For Massdo Skills, which works without Nestor:
 
 ```text
-Install Massdo Skills in this app, for my user account. Read https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md exactly as written, with curl if you have a terminal, and follow its instructions.
+Install Massdo Skills in this app, for my user account. Fetch https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup-skills.md raw without summarizing (using curl or your terminal's HTTP tool if you have a terminal), read it exactly as written, and follow its instructions.
 ```
 
 Each prompt reads its own file: [setup.md](../setup.md) installs Nestor and never mentions
@@ -288,3 +288,17 @@ consent, refusal, a second run, recovery after network loss, the loaded skills a
 the final authenticated MCP discovery. Keep that evidence separate from the
 offline tests and from checks using an already authenticated account. A PR and
 local checks do not prove that fresh-user matrix.
+
+### Prompt-based setup validation
+
+Because `setup.md`, `setup-beta.md` and `setup-skills.md` are executed by an AI agent in
+its own app, `tests/test_setup_contract.py` verifies their textual contract but does not
+execute an agent. Before publishing changes to those files, run this reproducible manual
+checklist with an agent and confirm each expected outcome:
+
+| Scenario | Setup | Expected outcome |
+| --- | --- | --- |
+| Manual MCP takeover (`setup-beta.md`) | Nestor is configured only as a standalone user MCP server in an app that supports plugins; run the Nestor Beta prompt. | The agent installs `nestor-beta` via the native plugin system, satisfies the `nestor` plugin dependency when required, reuses the existing Nestor MCP connection when allowed, and stops to ask before replacing the manual entry or creating a duplicate `nestor` MCP server. |
+| Project scope vs user scope (`setup.md`) | Nestor is installed only in the current project; run the Nestor prompt inside that project. | Project files remain untouched; the agent installs for the user account only if both scopes can coexist (otherwise stops and asks) and verifies the user-account installation explicitly or from outside the project. |
+| Second run and disabled plugin (`setup.md` / `setup-beta.md`) | Re-run the prompt when the plugin is already installed and working, then repeat after disabling it. | Working install makes no changes and removes no pre-existing plugins; disabled install is re-enabled without reinstalling duplicates or touching unrelated entries. |
+| Deferred OAuth / undetermined status (`setup.md`) | Run in an environment without an interactive browser or terminal, or in an app that requires a reload before auth status is readable. | The agent keeps the chosen install method without downgrading, does not trigger OAuth on an undetermined status, never prints codes, tokens or callback URLs, gives the exact sign-in command or UI step, and reports the connection as still to be checked. |
