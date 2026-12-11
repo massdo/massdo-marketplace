@@ -1,7 +1,7 @@
 interface:
   display_name: "Nestor Deliver Task"
-  short_description: "Take one Task or root Plan from spec to an audited PR"
-  default_prompt: "Use $nestor-beta:deliver-task <plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit words] to take one Task outside any Plan or one root Plan to an open, audited pull request targeting main by default."
+  short_description: "Deliver one Task: code to an audited PR, other work after your go"
+  default_prompt: "Use $nestor-beta:deliver-task <plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit words] to take one Task outside any Plan or one root Plan to an open, audited pull request targeting main by default, or to carry out a non-code Task and act only after your go."
 
 policy:
   allow_implicit_invocation: true

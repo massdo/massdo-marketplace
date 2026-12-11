@@ -1,5 +1,5 @@
 {
-  "version": "0.20.1",
-  "version_hash": "d5526ae137ed1ddf",
-  "changelog": "Default deliver-task to main and fast-forward clean worktrees from the target branch without asking."
+  "version": "0.21.0",
+  "version_hash": "5a8ceeebb7a7a3f2",
+  "changelog": "Route deliver-task to a non-code rail when a Task's deliverable is not a pull request: drafts first, irreversible actions only after a human's go."
 }
