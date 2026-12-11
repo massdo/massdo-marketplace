@@ -33,10 +33,9 @@ const spent = (request) =>
     request.errors >
   0;
 
-const isThothServer = (name) =>
-  typeof name === "string" && (name === "thoth" || name === "thoth_thoth" || name.endsWith("_thoth"));
+const isThothServer = (name) => typeof name === "string" && (name === "thoth" || name === "thoth_thoth");
 
-const GENERIC_THOTH_PREFIX = /^mcp__.*thoth.*__/u;
+const GENERIC_THOTH_PREFIX = /^mcp__(?:plugin_thoth_)?thoth(?:_thoth)?__/u;
 
 /** Decodes a protojson-stringified field from Antigravity transcript `tool_calls[].args`. */
 function decodeArg(value) {

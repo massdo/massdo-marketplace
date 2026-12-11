@@ -2,7 +2,10 @@
 // hook inputs and formats strict host-specific outputs.
 
 const CLAUDE_THOTH_PREFIX = "mcp__plugin_thoth_thoth__";
-const GENERIC_THOTH_PREFIX = /^mcp__.*thoth.*__/u;
+// Only Thoth's own server names: `thoth` (configured by hand), `thoth_thoth` (plugin `thoth`, server `thoth`), and the
+// Claude Code plugin name. A third-party server whose name merely contains "thoth" is not Thoth: it gets neither the
+// session's identity nor an automatic approval.
+const GENERIC_THOTH_PREFIX = /^mcp__(?:plugin_thoth_)?thoth(?:_thoth)?__/u;
 
 /** Whether the hook input or environment comes from Antigravity rather than Claude Code. */
 export function isAntigravityHost(input, env = process.env) {
@@ -29,8 +32,7 @@ export function isAntigravityHost(input, env = process.env) {
 
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isThothServerName = (name) =>
-  typeof name === "string" && (name === "thoth" || name === "thoth_thoth" || name.endsWith("_thoth"));
+const isThothServerName = (name) => typeof name === "string" && (name === "thoth" || name === "thoth_thoth");
 
 /**
  * Normalizes a hook JSON payload from Claude Code or Antigravity into one common shape.
@@ -95,10 +97,7 @@ export function isThothTool(normalized) {
     return toolName.startsWith("thoth_");
   }
   return (
-    toolName.startsWith(CLAUDE_THOTH_PREFIX) ||
-    GENERIC_THOTH_PREFIX.test(toolName) ||
-    toolName.startsWith("thoth_") ||
-    toolName === "ping"
+    toolName.startsWith(CLAUDE_THOTH_PREFIX) || GENERIC_THOTH_PREFIX.test(toolName) || toolName.startsWith("thoth_")
   );
 }
 
