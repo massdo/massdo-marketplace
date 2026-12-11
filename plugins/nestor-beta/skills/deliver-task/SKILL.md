@@ -27,8 +27,10 @@ item (including a root Plan created from it during specification), never merging
 request. On the non-code rail, the invocation authorises reading, preparing drafts and
 recording the result in Nestor; each irreversible action waits for a human's go.
 
-The first argument is the reference; without one, ask for it in one line and stop: a free-text
-idea goes through `spec` first. Read the rest by meaning, not by position: `target:<branch>`,
+The first argument is the reference; without one, ask for it in one line and stop. A free-text
+idea goes through `spec` first only when its final deliverable is a pull request; otherwise it
+is first recorded as an ordinary Task in Nestor, then delivered with its reference.
+Read the rest by meaning, not by position: `target:<branch>`,
 `prod` (an alias for `main`), or a target branch stated in plain words in the request (for
 example asking to target another branch instead of `main`) sets the target branch;
 `--worktree` is for the build; audit words such as `cli codex astra high` go unchanged to
