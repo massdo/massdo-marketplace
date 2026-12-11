@@ -3,7 +3,7 @@ name: thoth-lot-worker
 description: Traite un seul lot d'une étape agent de Thoth, lancé par le skill translate avec le bloc {flowId, lotRef, attributionId} du lot.
 mainAgent: false
 subagent: true
-tools: [search_web]
+tools: [search_web, read_file]
 inheritMcp: true
 inheritCustomizations: true
 ---
