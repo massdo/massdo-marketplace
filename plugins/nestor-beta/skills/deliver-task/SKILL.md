@@ -1,7 +1,7 @@
 ---
 name: deliver-task
-description: Deliver one existing Nestor Task outside any Plan or one root Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request, by chaining the spec, audit, build and audit skills. If specification reorganises a standalone Task into a root Plan, continue the chain on that Plan. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request.
-argument-hint: "<plan-or-task-id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]"
+description: Deliver one existing Nestor Task outside any Plan or one root Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request targeting main by default, by chaining the spec, audit, build and audit skills. If specification reorganises a standalone Task into a root Plan, continue the chain on that Plan. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request.
+argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit words]"
 ---
 
 # Nestor Deliver Task
@@ -12,21 +12,26 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "20b57d91b08f2c2c8" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d5526ae137ed1ddf" }` on every Nestor MCP call.
 
 ## Invocation
 
-`/nestor-beta:deliver-task <id-or-slug> [prod] [target:<branch>] [--worktree] [audit words]`;
+`/nestor-beta:deliver-task <id-or-slug> [target:<branch>] [--worktree] [audit words]`;
 in Codex, `$nestor-beta:deliver-task` with the same arguments. An agent can also invoke it
 when this process is asked of it; "the user" below is then whoever asked. An item merely
-mentioned in conversation is not enough. The invocation authorises the specification, its
-approval, the build, the commits, the push and the pull request of this item (including a root
-Plan created from it during specification), never a merge.
+mentioned in conversation is not enough. The invocation authorises targeting `main` by
+default, fast-forwarding a clean worktree from `origin/<target>` (`origin/main` by default)
+without asking, the specification, its approval, the build, the commits, the push and the
+pull request of this item (including a root Plan created from it during specification),
+never merging the pull request.
 
 The first argument is the reference; without one, ask for it in one line and stop: a free-text
-idea goes through `spec` first. Sort the other words by what they are, not by position: `prod`,
-`target:<branch>` and `--worktree` are for the build; all others go unchanged to both audits,
-such as `cli codex astra high`. Without any, `audit` applies its own default.
+idea goes through `spec` first. Read the rest by meaning, not by position: `target:<branch>`,
+`prod` (an alias for `main`), or a target branch stated in plain words in the request (for
+example asking to target another branch instead of `main`) sets the target branch;
+`--worktree` is for the build; audit words such as `cli codex astra high` go unchanged to
+both audits (never pass plain-language target instructions to `audit`). Without audit words,
+`audit` applies its own default.
 
 The reference must be a Task, code or ordinary, outside any Plan, or a root Plan (a Plan with
 no `parentPlanId`). Before any write, refuse a Task attached to a Plan, a sub-plan or any other
@@ -57,19 +62,25 @@ For a root Plan:
 
 Never take over another execution's reservation.
 
-Before the first step, settle in the conversation what would stop the chain later:
+Before the first step, resolve what the chain needs and proceed directly without asking the
+user unless blocked:
 
-- Target branch, unless starting at step 4: `target:<branch>`, else `main` with `prod`, else
-  the recorded `git.targetBranch`, else ask. If the requested target differs from the recorded
-  one, ask which to keep before any work.
+- Target branch, unless starting at step 4: `main` by default — never ask to confirm `main`.
+  Use an explicit target from the user (`target:<branch>`, `prod` for `main`, or a branch
+  stated in plain words in the request), else the recorded `git.targetBranch`, else `main`.
+  Only if an explicit target differs from a different recorded `git.targetBranch` that the
+  request did not explicitly override, ask which to keep before any work.
 - Audit words: check them with the mode file of the `audit` skill. An agent that cannot launch
   a subagent needs the word `cli`: ask for it when it is missing.
 - Checkout: it must be that of the repository the item records; without one, `spec` resolves it.
-  When launched from a linked worktree (`git rev-parse --git-dir` differs from
-  `git rev-parse --git-common-dir`) and not starting at step 4, fetch `origin/main` and check
-  that `origin/main` is an ancestor of `HEAD`; if not, fast-forward with
-  `git merge --ff-only origin/main` when the worktree is clean, else (dirty tree, diverged
-  branch or fetch failure) stop and ask the user.
+  When not starting at step 4, if launched from a linked worktree
+  (`git rev-parse --path-format=absolute --git-dir` differs from
+  `git rev-parse --path-format=absolute --git-common-dir`), or from a checkout currently on
+  the resolved target branch without `--worktree`, fetch `origin/<target>` with
+  `git fetch origin <target>` (`main` by default) and check that `origin/<target>` is an
+  ancestor of `HEAD`. If not, fast-forward directly with `git merge --ff-only origin/<target>`
+  without asking when the working tree is clean; stop and ask the user only on a real
+  blockage (dirty tree, diverged branch that cannot fast-forward, or fetch failure).
 
 ## Run the chain
 
@@ -99,7 +110,7 @@ a question to the user or a stop given here.
    matches the resolved target.
 3. **Build**, in a new subagent of the client, which starts from the approved specification
    alone. Its prompt explicitly asks it to run `build` with the reference, the resolved
-   `target:<branch>` (`prod` becomes `target:main`) and `--worktree` if given, and to return the
+   `target:<branch>` (`target:main` by default) and `--worktree` if given, and to return the
    pull request and the worktree path. Add nothing else: what the build lacks belongs in the
    specification. If it returns anything but a delivery (refusal, blockage, requested review,
    question), relay it to the user and stop there. After the answer, continue that same
