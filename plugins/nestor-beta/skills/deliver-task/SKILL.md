@@ -1,6 +1,6 @@
 ---
 name: deliver-task
-description: Deliver one existing Nestor Task outside any Plan or one root Plan, from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request targeting main by default, by chaining the spec, audit, build and audit skills. If specification reorganises a standalone Task into a root Plan, continue the chain on that Plan. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request.
+description: "Deliver one existing Nestor Task outside any Plan or one root Plan. A code Task, a root Plan or an ordinary Task whose deliverable is a pull request goes from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request targeting main by default, by chaining the spec, audit, build and audit skills; if specification reorganises a standalone Task into a root Plan, the chain continues on that Plan. Any other ordinary Task takes the non-code rail: frame it, prepare drafts with a source for each element, show the result and act only after a human's go. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request."
 argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit words]"
 ---
 
@@ -18,12 +18,14 @@ Pass `{ "version_hash": "2d5526ae137ed1ddf" }` on every Nestor MCP call.
 
 `/nestor-beta:deliver-task <id-or-slug> [target:<branch>] [--worktree] [audit words]`;
 in Codex, `$nestor-beta:deliver-task` with the same arguments. An agent can also invoke it
-when this process is asked of it; "the user" below is then whoever asked. An item merely
-mentioned in conversation is not enough. The invocation authorises targeting `main` by
-default, fast-forwarding a clean worktree from `origin/<target>` (`origin/main` by default)
-without asking, the specification, its approval, the build, the commits, the push and the
-pull request of this item (including a root Plan created from it during specification),
-never merging the pull request.
+when this process is asked of it; "the user" below is then whoever asked, except for the go
+of the non-code rail, which only a human gives. An item merely mentioned in conversation is
+not enough. The invocation authorises targeting `main` by default, fast-forwarding a clean
+worktree from `origin/<target>` (`origin/main` by default) without asking, the
+specification, its approval, the build, the commits, the push and the pull request of this
+item (including a root Plan created from it during specification), never merging the pull
+request. On the non-code rail, the invocation authorises reading, preparing drafts and
+recording the result in Nestor; each irreversible action waits for a human's go.
 
 The first argument is the reference; without one, ask for it in one line and stop: a free-text
 idea goes through `spec` first. Read the rest by meaning, not by position: `target:<branch>`,
@@ -37,11 +39,26 @@ The reference must be a Task, code or ordinary, outside any Plan, or a root Plan
 no `parentPlanId`). Before any write, refuse a Task attached to a Plan, a sub-plan or any other
 item, in one sentence that points to `spec`, `audit` and `build` (or to the root Plan).
 
+## Choose the rail
+
+Read the item in Nestor with `get_item`, then choose its rail by one criterion: Is the
+final deliverable a change in a Git repository, delivered by a pull request? If so, the item
+takes the code rail, the rest of this file; otherwise, it takes the non-code rail.
+
+A code Task or a root Plan takes the code rail without a question. Classify an ordinary Task
+from its title and body; `target:<branch>`, `prod`, `--worktree` or a target branch named in
+the request signal the code rail. Below 95% certainty, ask the user a single question before
+any write, since the conversion to a code Task cannot be undone.
+
+On the non-code rail, follow [references/non-code.md](references/non-code.md) instead of the
+rest of this file. A Task on the non-code rail stays an ordinary Task: never convert it to a
+code Task.
+
 ## Find the starting point
 
-Read the item in Nestor (for a root Plan, also read its full tree with `get_tree` and its
-members) and its pull request on GitHub; this skill keeps no state of its own. From then on,
-the reference is the slug this read returns: `audit` takes digits for a pull request number.
+On the code rail, also read a root Plan's full tree with `get_tree` and its members, and the
+item's pull request on GitHub; this skill keeps no state of its own. From then on, the
+reference is the slug this read returns: `audit` takes digits for a pull request number.
 
 For a standalone Task:
 
@@ -162,3 +179,5 @@ item citation rule and give the pull request link, any audit points set aside an
 corrections pushed after the last audit. End with the next step: review and merge, with `ship`
 when the target is `main`, the only branch it handles. Never merge, wait for CI, publish or
 deploy.
+
+On the non-code rail, finish as [references/non-code.md](references/non-code.md) says.
