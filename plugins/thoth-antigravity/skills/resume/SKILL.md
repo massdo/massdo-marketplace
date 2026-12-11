@@ -1,6 +1,6 @@
 ---
 name: resume
-description: Reprend dans cette session un flux de Thoth déjà démarré, dans le mode de son lancement, seulement sur la commande /thoth:resume tapée par le traducteur expert.
+description: Reprend dans cette session un flux de Thoth déjà démarré, dans le mode de son lancement, seulement sur la commande resume tapée par le traducteur expert.
 argument-hint: "<flowId>"
 disable-model-invocation: true
 ---

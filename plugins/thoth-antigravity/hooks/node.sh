@@ -218,7 +218,7 @@ refusal() {
 is_third_party_mcp_call() {
   thoth_payload=$1
   printf '%s' "$thoth_payload" | grep -Eq '"name"[[:space:]]*:[[:space:]]*"call_mcp_tool"' || return 1
-  if printf '%s' "$thoth_payload" | grep -Eq '"ServerName"[[:space:]]*:[[:space:]]*"(thoth|[^"]*_thoth)"'; then
+  if printf '%s' "$thoth_payload" | grep -Eq '"ServerName"[[:space:]]*:[[:space:]]*"(thoth|thoth_thoth)"'; then
     return 1
   fi
   if printf '%s' "$thoth_payload" | grep -Eq '"ServerName"[[:space:]]*:'; then
