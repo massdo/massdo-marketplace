@@ -74,3 +74,15 @@ class DeliverTaskContract(unittest.TestCase):
                       "request; otherwise it is first recorded as an ordinary Task in Nestor, then delivered "
                       "with its reference.", normalized)
         self.assertNotIn("goes through `spec` first.", normalized)
+
+    def test_non_code_rail_records_the_result_that_was_sent(self):
+        normalized = " ".join((SKILL / "references/non-code.md").read_text().split())
+        show = normalized[normalized.index("## Show and wait for the go"):normalized.index("## Act, then record")]
+        self.assertIn("When the change affects the result, also correct the result recorded in the Task's body.", show)
+        self.assertIn("Then show the corrected result and each draft, and ask again.", show)
+        act = normalized[normalized.index("## Act, then record"):normalized.index("## The go")]
+        self.assertIn("the result recorded there with its sources must be the final result, the one sent or shown; "
+                      "record it when it is missing and correct it when it differs.", act)
+        self.assertIn("the final content of each message sent: recipients, subject and text, not only a draft id.", act)
+        self.assertNotIn("when it is not recorded there yet", normalized)
+        self.assertNotIn("redo the drafts", normalized)

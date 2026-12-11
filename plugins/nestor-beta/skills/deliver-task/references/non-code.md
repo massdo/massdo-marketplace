@@ -49,16 +49,20 @@ draft's full text. Show the result and each draft in full: recipients, subject a
 Then ask a single question that names each irreversible action and its target. On a
 refusal or a requested change, correct the recorded draft instead of creating another one:
 update a connector draft in place, or replace the text of a text draft recorded in the
-body. Then ask again. Without a go, nothing is sent and the Task stays `in_progress`.
+body. When the change affects the result, also correct the result recorded in the Task's
+body. Then show the corrected result and each draft, and ask again. Without a go, nothing
+is sent and the Task stays `in_progress`.
 
 A Task without an irreversible action, such as a plain list or a report, skips this wait:
 show the result, then record it.
 
 ## Act, then record
 
-Carry out each approved action exactly once. Append to the Task's body, with
-`append_body`, the result with its sources when it is not recorded there yet, and each
-action taken with its target and date. Then set the Task to `completed`.
+Carry out each approved action exactly once. Then bring the Task's body up to date: the
+result recorded there with its sources must be the final result, the one sent or shown;
+record it when it is missing and correct it when it differs. Append, with `append_body`,
+each action taken with its target and date, and the final content of each message sent:
+recipients, subject and text, not only a draft id. Then set the Task to `completed`.
 
 ## The go
 
