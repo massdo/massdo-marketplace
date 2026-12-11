@@ -211,7 +211,7 @@ and install it. In a new conversation, type `@` and pick Nestor.
 ## Three plugins
 
 <p align="center">
-  <img src=".github/assets/menu.svg" width="100%" alt="nestor is for everyone: tasks, notes, projects and hours, no code needed. nestor-beta is for coders: from an idea to tasks, pull requests and merges. massdo-skills is for style: it changes how your agent talks to you and works on its own.">
+  <img src=".github/assets/menu.svg" width="100%" alt="nestor is for everyone: tasks, notes and projects, no code needed. nestor-beta is for coders: from an idea to tasks, pull requests and merges. massdo-skills is for style: it changes how your agent talks to you and works on its own.">
 </p>
 
 Start with **nestor** to manage your tasks, notes and projects. No coding needed.
