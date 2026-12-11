@@ -16,8 +16,10 @@ Then go by the Task's status:
 
 - `todo`: set the Task to `in_progress` with `update_item` (operation `patch`, field
   `status`), then start at framing.
-- `in_progress`: resume. Reread the Task's body, resume at the first step whose result is
-  not recorded there, redo the drafts that were not sent and ask for the go again.
+- `in_progress`: resume. Reread the Task's body and resume at the first step whose result is
+  not recorded there. Reuse the drafts recorded in the body: update a recorded connector
+  draft in place when a change is asked, and delete a connector draft that a new draft
+  replaces. Never create a second draft for the same message. Then ask for the go again.
 - `need_review`, `completed` or `cancelled`: say so and stop.
 
 ## Frame
@@ -41,10 +43,13 @@ action.
 
 ## Show and wait for the go
 
-Show the result and each draft in full: recipients, subject and text. Then ask a single
-question that names each irreversible action and its target. On a refusal or a requested
-change, correct and ask again. Without a go, nothing is sent and the Task stays
-`in_progress`.
+Before asking for the go, append to the Task's body with `append_body` the result with its
+sources and each draft: the mail connector's draft id when there is one, otherwise the
+draft's full text. Show the result and each draft in full: recipients, subject and text.
+Then ask a single question that names each irreversible action and its target. On a
+refusal or a requested change, correct the recorded draft instead of creating another one:
+update a connector draft in place, or replace the text of a text draft recorded in the
+body. Then ask again. Without a go, nothing is sent and the Task stays `in_progress`.
 
 A Task without an irreversible action, such as a plain list or a report, skips this wait:
 show the result, then record it.
@@ -52,8 +57,8 @@ show the result, then record it.
 ## Act, then record
 
 Carry out each approved action exactly once. Append to the Task's body, with
-`append_body`, the result with its sources and each action taken with its target and date.
-Then set the Task to `completed`.
+`append_body`, the result with its sources when it is not recorded there yet, and each
+action taken with its target and date. Then set the Task to `completed`.
 
 ## The go
 
