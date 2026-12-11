@@ -51,3 +51,26 @@ class DeliverTaskContract(unittest.TestCase):
             "Without a go, nothing is sent and the Task stays `in_progress`.",
         ):
             self.assertIn(sentence, normalized)
+
+    def test_non_code_rail_records_drafts_and_never_duplicates_them_on_resume(self):
+        normalized = " ".join((SKILL / "references/non-code.md").read_text().split())
+        record = ("Before asking for the go, append to the Task's body with `append_body` the result with its "
+                  "sources and each draft: the mail connector's draft id when there is one, otherwise the "
+                  "draft's full text.")
+        self.assertIn(record, normalized)
+        self.assertLess(normalized.index(record),
+                        normalized.index("Then ask a single question that names each irreversible action"))
+        resume = normalized[normalized.index("- `in_progress`: resume."):normalized.index("- `need_review`")]
+        self.assertIn("Reread the Task's body and resume at the first step whose result is not recorded there.", resume)
+        self.assertIn("Reuse the drafts recorded in the body: update a recorded connector draft in place when a "
+                      "change is asked, and delete a connector draft that a new draft replaces.", resume)
+        self.assertIn("Never create a second draft for the same message.", resume)
+        self.assertIn("Then ask for the go again.", resume)
+        self.assertNotIn("redo the drafts", normalized)
+
+    def test_free_text_idea_goes_to_spec_only_for_a_pull_request(self):
+        normalized = " ".join((SKILL / "SKILL.md").read_text().split())
+        self.assertIn("A free-text idea goes through `spec` first only when its final deliverable is a pull "
+                      "request; otherwise it is first recorded as an ordinary Task in Nestor, then delivered "
+                      "with its reference.", normalized)
+        self.assertNotIn("goes through `spec` first.", normalized)
