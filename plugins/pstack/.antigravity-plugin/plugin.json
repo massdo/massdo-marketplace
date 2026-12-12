@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pstack",
+  "displayName": "pstack",
+  "version": "1.0.0",
+  "description": "if you want to go fast, go deep first. pstack helps you write less, but higher quality code. rigorous agent workflows you can parallelize with confidence.",
+  "author": {
+    "name": "Lauren Tan"
+  },
+  "homepage": "https://github.com/massdo/massdo-marketplace/tree/main/plugins/pstack",
+  "repository": "https://github.com/massdo/massdo-marketplace",
+  "license": "MIT",
+  "logo": "assets/logo.png",
+  "keywords": [
+    "pstack",
+    "poteto-mode",
+    "workflow",
+    "principles",
+    "agent-style",
+    "subagents",
+    "unslop"
+  ],
+  "category": "developer-tools",
+  "skills": "./skills/",
+  "suggestedPrompts": [
+    "/setup-pstack",
+    "/poteto-help",
+    "/poteto-mode"
+  ]
+}

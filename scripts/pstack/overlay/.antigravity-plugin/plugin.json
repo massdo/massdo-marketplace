@@ -21,20 +21,10 @@
     "unslop"
   ],
   "category": "developer-tools",
-  "tags": [
-    "workflow",
-    "principles",
-    "review",
-    "planning"
-  ],
   "skills": "./skills/",
-  "agents": "./agents/",
   "suggestedPrompts": [
     "/setup-pstack",
     "/poteto-help",
-    "/poteto-mode",
-    "/no-comments",
-    "/interrogate",
-    "/arena"
+    "/poteto-mode"
   ]
 }

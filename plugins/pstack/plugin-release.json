@@ -1,0 +1,4 @@
+{
+  "version": "1.0.0",
+  "changelog": "Initial Antigravity port of upstream pstack 0.15.51 (59 skills, 2 subagents, Antigravity harness adapter)."
+}
