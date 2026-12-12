@@ -1,0 +1,35 @@
+name: Watch pstack upstream
+
+on:
+  schedule:
+    - cron: "17 8 * * 1"
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: watch-pstack-upstream
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            scripts/pstack/upstream.json
+            scripts/check_pstack_upstream.py
+          sparse-checkout-cone-mode: false
+      - name: Check upstream pstack version
+        run: python3 scripts/check_pstack_upstream.py --sync-issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
