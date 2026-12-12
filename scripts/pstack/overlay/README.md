@@ -61,27 +61,27 @@ Antigravity shares a 20,000-token customization budget across active rules, skil
 | Upstream skill | Antigravity status | Notes |
 | --- | --- | --- |
 | `architect` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
-| `arena` | Kept + adapter | Cross-vendor panel authorized to use native `swarm` tool |
-| `automate-me` | Adapted | Paths rewritten to `.agents/skills/` and Antigravity transcripts |
+| `arena` | Adapted + adapter | Model config path rewritten to `~/.gemini/config/rules/pstack-models.md`; cross-vendor panel authorized to use native `swarm` tool |
+| `automate-me` | Adapted + adapter | Paths rewritten to `.agents/skills/` and Antigravity transcripts; reads `docs/harness/antigravity.md` on demand |
 | `benchmark-checklist` | Kept | Portable |
-| `blast-radius` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
+| `blast-radius` | Kept | Portable |
 | `bro` | Kept | Portable |
-| `correct` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
+| `correct` | Kept | Portable |
 | `create-formal-verification-skill` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
-| `create-verification-skill` | Adapted | Target paths rewritten to `.agents/skills/verify-<app>/` |
+| `create-verification-skill` | Adapted + adapter | Target paths rewritten to `.agents/skills/verify-<app>/`; reads `docs/harness/antigravity.md` on demand |
 | `figure-it-out` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
 | `how` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
 | `in-your-own-words` | Kept | Portable |
 | `interrogate` | Kept + adapter | Cross-vendor panel authorized to use native `swarm` tool |
-| `ketchup` | Kept + adapter | Terminal media rendering depends on client |
-| `ketchup-video` | Kept + adapter | Terminal video rendering depends on client |
+| `ketchup` | Kept | Terminal media rendering depends on client |
+| `ketchup-video` | Kept | Terminal video rendering depends on client |
 | `maintain-formal-verification-skill` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
-| `maintain-verification-skill` | Adapted | Target paths rewritten to `.agents/skills/verify-<app>/` |
+| `maintain-verification-skill` | Adapted + adapter | Target paths rewritten to `.agents/skills/verify-<app>/`; reads `docs/harness/antigravity.md` on demand |
 | `make-bot-ui` | **Excluded** | Targets Cursor Automations webhooks and contains a bearer auth header example forbidden by repository validation |
 | `no-comments` | Kept + adapter | Delegates to `comment-sicko` subagent |
-| `no-prose` | Adapted | Paths rewritten; cross-vendor evaluation authorized to use native `swarm` tool |
-| `poteto-help` | Adapted | Patched to remove `/make-bot-ui`, rewrite `/swarm` to `/pstack-swarm`, and pin excluded links |
-| `poteto-mode` | Adapted | Cursor-only frontmatter (`icon`, `color`) removed; `worktree-audit.sh` patched; `playbooks/eval.md` authorized to use native `swarm` tool |
+| `no-prose` | Adapted + adapter | Paths rewritten; cross-vendor evaluation authorized to use native `swarm` tool |
+| `poteto-help` | Adapted + adapter | Patched to remove `/make-bot-ui`, rewrite `/swarm` to `/pstack-swarm`, and pin excluded links |
+| `poteto-mode` | Adapted + adapter | Cursor-only frontmatter (`icon`, `color`) removed; `worktree-audit.sh` patched; `playbooks/eval.md` authorized to use native `swarm` tool |
 | `principle-attack-the-premise` | Kept | Portable principle |
 | `principle-boundary-discipline` | Kept | Portable principle |
 | `principle-build-the-lever` | Kept | Portable principle |
@@ -105,18 +105,18 @@ Antigravity shares a 20,000-token customization budget across active rules, skil
 | `principle-sequence-verifiable-units` | Kept | Portable principle |
 | `principle-subtract-before-you-add` | Kept | Portable principle |
 | `principle-test-behavior-not-implementation` | Kept | Portable principle |
-| `principle-type-system-discipline` | Kept | Portable principle |
-| `recall` | Adapted | Transcript paths rewritten to Antigravity brain transcripts |
+| `principle-type-system-discipline` | Kept + adapter | Portable principle; reads `docs/harness/antigravity.md` on demand |
+| `recall` | Adapted + adapter | Transcript paths rewritten to Antigravity brain transcripts; reads `docs/harness/antigravity.md` on demand |
 | `reflect` | Adapted | Skill destination paths rewritten to `.agents/skills/` and `~/.gemini/config/skills/` |
-| `reframe` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
-| `setup-pstack` | Adapted | Writes `~/.gemini/config/rules/pstack-models.md` with `trigger: always_on`, detects via `swarm(action="models", all=true)` / `agy models` |
-| `sharpen` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
-| `show-me-your-work` | Adapted | Transcript paths rewritten; authorized to use native `swarm` tool |
-| `statechart` | Kept + adapter | Requires `bun` for helper scripts |
-| `swarm` | **Renamed to `pstack-swarm`** | Avoids collision with Antigravity built-in `/swarm`; authorized to use native `swarm` tool |
-| `tdd` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
+| `reframe` | Kept | Portable |
+| `setup-pstack` | Adapted + adapter | Writes `~/.gemini/config/rules/pstack-models.md` with `trigger: always_on`, detects via `swarm(action="models", all=true)` / `agy models` |
+| `sharpen` | Kept | Portable |
+| `show-me-your-work` | Adapted + adapter | Transcript paths rewritten; authorized to use native `swarm` tool |
+| `statechart` | Kept | Requires `bun` for helper scripts |
+| `swarm` | **Renamed to `pstack-swarm`** + adapter | Avoids collision with Antigravity built-in `/swarm`; authorized to use native `swarm` tool |
+| `tdd` | Kept | Portable |
 | `teach` | Kept + adapter | Maps image generation to `image-generator` subagent |
-| `technical-writing` | Kept | Portable |
+| `technical-writing` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
 | `typescript-best-practices` | Adapted | Cursor-only frontmatter (`paths`) removed |
 | `unslop` | Kept | Portable |
-| `why` | Kept + adapter | Reads `docs/harness/antigravity.md` on demand |
+| `why` | Kept | Portable |

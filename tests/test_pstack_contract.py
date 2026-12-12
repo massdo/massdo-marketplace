@@ -150,6 +150,86 @@ class PstackContractTest(unittest.TestCase):
             self.assertIn(f"`{skill_name}`", adapter_text)
         self.assertEqual(len(config["swarmAuthorizedSkills"]), 7)
 
+    def test_setup_pstack_has_no_normative_fast_suffix(self):
+        text = (PSTACK / "skills" / "setup-pstack" / "SKILL.md").read_text(encoding="utf-8")
+        forbidden_patterns = (
+            r"\bclaude-opus-5-5-[a-z0-9-]*-fast\b",
+            r"\bclaude-[a-z0-9-]+-fast\b",
+            r"always runs its `-fast` slug",
+            r"ends in `-fast`",
+            r"before a trailing `fast`",
+        )
+        for pattern in forbidden_patterns:
+            self.assertNotRegex(text, re.compile(pattern, re.IGNORECASE))
+        for expected in (
+            "claude-opus-5-5-high",
+            "claude-opus-5-5-medium",
+            "claude-opus-5-5-low",
+            "gemini-4-neon-xhigh",
+            "gemini-4-neon-high",
+            "gemini-4-neon-medium",
+        ):
+            self.assertIn(expected, text)
+
+    def test_readme_triage_table_matches_generated_skills_and_adapter_lines(self):
+        readme = (PSTACK / "README.md").read_text(encoding="utf-8")
+        section_marker = "## Skill triage table (60 upstream skills)"
+        self.assertIn(section_marker, readme)
+        section = readme.split(section_marker, 1)[1]
+
+        rows = {}
+        for line in section.splitlines():
+            match = re.match(r"^\| `([^`]+)` \| ([^|]+) \| ([^|]+) \|$", line)
+            if match is None:
+                continue
+            upstream_name = match.group(1)
+            self.assertNotIn(upstream_name, rows)
+            rows[upstream_name] = match.group(2).strip()
+
+        self.assertEqual(len(rows), 60)
+
+        config = json.loads(UPSTREAM_CONFIG.read_text(encoding="utf-8"))
+        excluded_skills = {
+            rel.split("/", 1)[1]
+            for rel in config.get("exclude", [])
+            if rel.startswith("skills/") and len(rel.split("/")) == 2
+        }
+        renames = dict(config.get("skillRenames", {}))
+
+        expected_installed = set()
+        for upstream_name, status in rows.items():
+            if upstream_name in excluded_skills:
+                self.assertEqual(status, "**Excluded**")
+                self.assertFalse((PSTACK / "skills" / upstream_name).exists())
+                continue
+
+            actual_name = renames.get(upstream_name, upstream_name)
+            expected_installed.add(actual_name)
+            if upstream_name in renames:
+                self.assertTrue(
+                    status.startswith(f"**Renamed to `{actual_name}`**"),
+                    f"Unexpected rename status for {upstream_name}: {status}",
+                )
+            else:
+                self.assertIn(
+                    status,
+                    {"Kept", "Kept + adapter", "Adapted", "Adapted + adapter"},
+                    f"Unexpected status for {upstream_name}: {status}",
+                )
+
+            skill_md = PSTACK / "skills" / actual_name / "SKILL.md"
+            self.assertTrue(skill_md.is_file(), f"Missing generated skill {actual_name}")
+            has_adapter = generate_pstack.ADAPTER_LINE in skill_md.read_text(encoding="utf-8")
+            status_has_adapter = "+ adapter" in status
+            self.assertEqual(
+                status_has_adapter,
+                has_adapter,
+                f"Adapter mismatch in README for {upstream_name} (status={status!r}, has_adapter={has_adapter})",
+            )
+
+        actual_installed = {p.parent.name for p in (PSTACK / "skills").glob("*/SKILL.md")}
+        self.assertEqual(expected_installed, actual_installed)
+
     def test_token_footprint_and_readme_provenance(self):
         self.assertFalse((PSTACK / "rules").exists())
         total_fm_chars = 0
