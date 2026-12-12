@@ -1,0 +1,48 @@
+diff --git a/skills/poteto-mode/scripts/worktree-audit.sh b/skills/poteto-mode/scripts/worktree-audit.sh
+index 47e0891..c72c33f 100755
+--- a/skills/poteto-mode/scripts/worktree-audit.sh
++++ b/skills/poteto-mode/scripts/worktree-audit.sh
+@@ -69,9 +69,17 @@ elif raw=$(gh pr list --author "@me" --state all --limit 1000 \
+ fi
+ [ -s "$prs" ] || echo "[]" > "$prs"
+ 
+-# Transcripts dir: ~/.cursor/projects/<slugified-repo-path>/agent-transcripts.
+-slug=$(printf '%s' "$main_wt" | sed 's#^/##; s#/#-#g')
+-transcripts="$HOME/.cursor/projects/$slug/agent-transcripts"
++# Transcripts dirs: PSTACK_TRANSCRIPTS_DIR override, or Antigravity brain dirs.
++transcript_dirs=()
++if [ -n "${PSTACK_TRANSCRIPTS_DIR:-}" ]; then
++	[ -d "$PSTACK_TRANSCRIPTS_DIR" ] && transcript_dirs+=("$PSTACK_TRANSCRIPTS_DIR")
++else
++	for cand in "$HOME/.gemini/antigravity-cli/brain" "$HOME/.gemini/antigravity/brain"; do
++		[ -d "$cand" ] && transcript_dirs+=("$cand")
++	done
++fi
++transcript_available=no
++[ "${#transcript_dirs[@]}" -gt 0 ] && transcript_available=yes
+ now=$(date +%s)
+ 
+ echo "# base: $base"
+@@ -111,17 +119,19 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
+ 	# Most recent chat whose transcript operated in this worktree. Match path
+ 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
+ 	last="-"; last_ts=0
+-	if [ -d "$transcripts" ]; then
+-		f=$(rg -l -e "${wt}/" -e "${wt}\"" "$transcripts" 2>/dev/null \
++	if [ "$transcript_available" = yes ]; then
++		f=$(rg -l -e "${wt}/" -e "${wt}\"" "${transcript_dirs[@]}" 2>/dev/null \
+ 			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
+ 		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
+ 			last=$(fmt_day "$last_ts" 2>/dev/null); fi
++	else
++		last="unknown"
+ 	fi
+ 	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
+ 
+ 	case "$dirty" in wip:*) bucket=hold-wip ;; *)
+ 		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; *)
+-			if [ "$recent" = yes ]; then bucket=verify-recent-chat
++			if [ "$recent" = yes ] || [ "$transcript_available" = no ]; then bucket=verify-recent-chat
+ 			elif [ "$merged" = YES ] || [ "$pr" != "-" ]; then bucket=safe
+ 			else bucket=review; fi ;;
+ 		esac ;;
