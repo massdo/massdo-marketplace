@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -347,6 +348,46 @@ class PstackContractTest(unittest.TestCase):
             repo.mkdir()
             env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
             env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull)
+            rg_env = dict(env)
+            if shutil.which("rg", path=env.get("PATH")) is None:
+                fake_rg_bin = base / "fake-rg-bin"
+                fake_rg_bin.mkdir()
+                fake_rg = fake_rg_bin / "rg"
+                fake_rg.write_text(
+                    f"#!{sys.executable}\n"
+                    "import fnmatch, os, sys\n"
+                    "args = sys.argv[1:]\n"
+                    "patterns, globs, dirs = [], [], []\n"
+                    "fixed = null_sep = False\n"
+                    "i = 0\n"
+                    "while i < len(args):\n"
+                    "    a = args[i]\n"
+                    "    if a == '-F': fixed = True\n"
+                    "    elif a == '--null': null_sep = True\n"
+                    "    elif a in ('--hidden', '--no-ignore', '-l'): pass\n"
+                    "    elif a == '-g': i += 1; globs.append(args[i])\n"
+                    "    elif a == '-e': i += 1; patterns.append(args[i])\n"
+                    "    else: dirs.append(a)\n"
+                    "    i += 1\n"
+                    "matched = []\n"
+                    "for d in dirs:\n"
+                    "    for r, _, files in os.walk(d):\n"
+                    "        for fn in files:\n"
+                    "            if globs and not any(fnmatch.fnmatch(fn, g) for g in globs):\n"
+                    "                continue\n"
+                    "            p = os.path.join(r, fn)\n"
+                    "            data = open(p, encoding='utf-8', errors='ignore').read()\n"
+                    "            if any((pat in data) if fixed else False for pat in patterns):\n"
+                    "                matched.append(p)\n"
+                    "sep = '\\0' if null_sep else '\\n'\n"
+                    "if matched:\n"
+                    "    sys.stdout.write(sep.join(matched) + sep)\n"
+                    "    raise SystemExit(0)\n"
+                    "raise SystemExit(1)\n",
+                    encoding="utf-8",
+                )
+                os.chmod(fake_rg, 0o755)
+                rg_env["PATH"] = f"{fake_rg_bin}{os.pathsep}{env.get('PATH', '')}"
 
             def git(*args, cwd=repo):
                 return subprocess.check_output(
@@ -365,7 +406,7 @@ class PstackContractTest(unittest.TestCase):
             git("worktree", "add", "-q", "-b", "merged-branch", str(wt), "main")
 
             def run_audit(transcripts_dir: Path) -> list[str]:
-                run_env = dict(env)
+                run_env = dict(rg_env)
                 run_env["PSTACK_TRANSCRIPTS_DIR"] = str(transcripts_dir)
                 out = subprocess.check_output(
                     ["bash", str(script), "-b", "origin/main", str(repo)],
@@ -394,11 +435,13 @@ class PstackContractTest(unittest.TestCase):
                 json.dumps({"cwd": f"{real_wt}/file.txt"}) + "\n", encoding="utf-8"
             )
             row_active = run_audit(active_dir)
+            self.assertRegex(row_active[6], r"^\d{4}-\d{2}-\d{2}$")
             self.assertEqual(row_active[7], "verify-recent-chat")
 
             empty_dir = base / "transcripts-empty"
             empty_dir.mkdir()
             row_empty = run_audit(empty_dir)
+            self.assertEqual(row_empty[6], "-")
             self.assertEqual(row_empty[7], "safe")
 
             spaced_dir = base / "transcripts with spaces"
@@ -408,12 +451,13 @@ class PstackContractTest(unittest.TestCase):
                 json.dumps({"cwd": f"{real_wt}/a.txt"}) + "\n", encoding="utf-8"
             )
             row_spaced = run_audit(spaced_dir)
+            self.assertRegex(row_spaced[6], r"^\d{4}-\d{2}-\d{2}$")
             self.assertEqual(row_spaced[7], "verify-recent-chat")
 
             no_rg_bin = base / "no-rg-bin"
             no_rg_bin.mkdir()
             for tool in ("bash", "git", "awk", "sed", "grep", "du", "date", "stat", "sort", "head", "mktemp", "rm", "xargs"):
-                found = subprocess.run(["which", tool], capture_output=True, text=True).stdout.strip()
+                found = shutil.which(tool, path=env.get("PATH"))
                 if found:
                     (no_rg_bin / tool).symlink_to(found)
             no_rg_env = dict(env)
@@ -443,7 +487,7 @@ class PstackContractTest(unittest.TestCase):
             (meta_conv / "transcript.jsonl").write_text(
                 json.dumps({"cwd": f"{real_wt_meta}/file.txt"}) + "\n", encoding="utf-8"
             )
-            run_env = dict(env)
+            run_env = dict(rg_env)
             run_env["PSTACK_TRANSCRIPTS_DIR"] = str(meta_dir)
             out_meta = subprocess.check_output(
                 ["bash", str(script), "-b", "origin/main", str(repo)],
@@ -457,6 +501,7 @@ class PstackContractTest(unittest.TestCase):
                 if line and line.endswith(real_wt_meta)
             ]
             self.assertEqual(len(meta_rows), 1)
+            self.assertRegex(meta_rows[0][6], r"^\d{4}-\d{2}-\d{2}$")
             self.assertEqual(meta_rows[0][7], "verify-recent-chat")
 
     def test_generator_check_determinism_on_minimal_fixture(self):
