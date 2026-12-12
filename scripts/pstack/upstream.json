@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/cursor/plugins",
+  "subpath": "pstack",
+  "commit": "c6a1d764ee9eb0308ee099e17c04e566c76128b9",
+  "upstreamVersion": "0.15.51",
+  "pluginVersion": "1.0.0",
+  "license": "MIT",
+  "author": "Lauren Tan",
+  "exclude": [
+    ".cursor-plugin",
+    "automations",
+    "docs/guide/images",
+    "docs/harness",
+    "plugin.json",
+    "README.md",
+    "skills/make-bot-ui"
+  ],
+  "skillRenames": {
+    "swarm": "pstack-swarm"
+  },
+  "patches": [
+    "agents-poteto-agent.patch",
+    "agents-comment-sicko.patch",
+    "skills-setup-pstack.patch",
+    "skills-poteto-mode-worktree-audit.patch",
+    "skills-poteto-help.patch",
+    "skills-poteto-mode-frontmatter.patch",
+    "skills-typescript-best-practices-frontmatter.patch",
+    "skills-recall-transcripts.patch",
+    "skills-automate-me-antigravity.patch",
+    "skills-transcript-wording.patch"
+  ],
+  "swarmAuthorizedSkills": [
+    "setup-pstack",
+    "arena",
+    "interrogate",
+    "show-me-your-work",
+    "no-prose",
+    "pstack-swarm",
+    "poteto-mode"
+  ]
+}

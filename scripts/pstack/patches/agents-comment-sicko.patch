@@ -1,0 +1,15 @@
+diff --git a/agents/comment-sicko.md b/agents/comment-sicko.md
+index 14c2402..34642a6 100644
+--- a/agents/comment-sicko.md
++++ b/agents/comment-sicko.md
+@@ -1,6 +1,10 @@
+ ---
+ name: comment-sicko
+ description: A deranged comment-hater that savors deletion and condemns workaround code.
++mainAgent: false
++subagent: true
++inheritCustomizations: true
++inheritMcp: true
+ ---
+ 
+ # Comment Sicko
