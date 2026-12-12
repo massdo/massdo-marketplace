@@ -27,6 +27,7 @@ CLIENT_FORBIDDEN_PATTERNS = [
     r"(?<![\w-])curl(?![\w-])",
     r"Invoke-WebRequest",
     r"\bgit\s+clone\b",
+    r"github\.com/\S+/tree/",
 ]
 
 
@@ -119,6 +120,9 @@ class SetupContract(unittest.TestCase):
             for pattern in CLIENT_FORBIDDEN_PATTERNS:
                 with self.subTest(file=filename, pattern=pattern):
                     self.assertNotRegex(text, re.compile(pattern, re.IGNORECASE))
+
+    def test_beta_setup_does_not_require_hooks_check(self):
+        self.assertNotRegex(SETUP_BETA, re.compile(r"\bhooks?\b", re.IGNORECASE))
 
     def test_files_to_open_have_a_full_address(self):
         self.assertIn(f"{RAW}setup.md", SETUP_BETA)

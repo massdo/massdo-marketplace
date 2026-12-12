@@ -24,9 +24,10 @@ content.
 
 ## Choose how
 
-Before making any change, inventory the plugins already present in your app, noting each
-entry's identity, source and scope (user account or current project), so you know which
-plugins from `massdo/massdo-marketplace` were already installed before this run.
+Before making any change, inventory every plugin already present in your app, noting its
+identity, scope (user account or current project) and source when shown. Treat anything
+present after this run that was absent before as added by this run, regardless of the
+source label your app displays.
 
 Look for Nestor for the user's account:
 
@@ -35,6 +36,11 @@ Look for Nestor for the user's account:
 - If it is already installed for the user's account but disabled, enable it.
 - If it is already there for the user's account but incomplete, keep it and add only what
   is missing.
+- If your app lists a cloud-synced Nestor entry that coexists with (or is shadowed by) a
+  local user-account installation, do not treat that synced entry as a working local
+  user-account installation, an incomplete local installation, or a collision; proceed
+  with the local user-account installation and check the local entry you installed rather
+  than the synced one.
 - If Nestor is installed only for the current project, do not treat that as a working
   user-account installation and never edit project files. Proceed with the user-account
   installation only if your app allows both scopes to coexist without replacing or breaking
@@ -43,9 +49,13 @@ Look for Nestor for the user's account:
 Otherwise take the first way your app supports:
 
 1. Its own plugin system, when it reads one of these manifests or catalogs or can import
-   the plugin format of another app. If the plugin system installs only part of the plugin
-   (for instance the skills without registering the MCP server), keep the plugin and add
-   only the missing part the way your app expects.
+   the plugin format of another app. The repository root is a catalog of several plugins,
+   not a plugin: registering it as a catalog and installing Nestor from it is fine, but
+   never hand the root to a command that installs what it finds. Give that command the
+   `plugins/nestor` folder alone, by its address inside the repository if your app accepts
+   one, otherwise from a copy made as the rules below allow. If the plugin system installs
+   only part of the plugin (for instance the skills without registering the MCP server),
+   keep the plugin and add only the missing part the way your app expects.
 2. The skills and the MCP server, each added the way your app expects.
 3. The MCP server alone, when your app has no skills.
 
@@ -67,9 +77,11 @@ the steps to follow in its settings, with the server URL to paste.
 - Keep everything already configured. If something else uses the name `nestor`, if a
   marketplace named `massdo-marketplace` points to another source, if an existing
   third-party skill already uses the name of a skill you are about to install in a shared
-  space, or if a step would replace or remove an existing entry, stop and ask the user.
-- Follow the permissions of this session. When a step needs the user's approval, ask for it
-  the way your app does. Do not change the permission settings to continue.
+  space, or if a step would replace or remove an existing entry, stop and ask the user
+  (ignoring cloud-synced entries that coexist with a local user-account installation).
+- Follow the permissions of this session. When a step needs the user's approval,
+  including network access, ask for it the way your app does. Do not change the permission
+  settings to continue.
 - Install the skills without running them, and do not read or modify the user's journal to
   verify the connection.
 - Never ask for a password, a code or a token in the conversation, never read or copy the
@@ -80,19 +92,25 @@ the steps to follow in its settings, with the server URL to paste.
 
 Check the Nestor server's authentication status first:
 
-- If Nestor is already signed in, skip sign-in.
-- Start sign-in only when your app explicitly reports that Nestor is not signed in or needs
+- If Nestor is explicitly reported as signed in, skip sign-in. A static configuration
+  label that only says the server uses OAuth, without confirming an active signed-in
+  session, does not prove Nestor is signed in.
+- Start sign-in when your app explicitly reports that Nestor is not signed in or needs
   authentication. Tell the user before opening their browser, run your app's sign-in
   command if it has one, and wait for it to finish; otherwise tell the user exactly where
   to click in the app.
+- If your app reports the server as configured and enabled with OAuth, but does not tell
+  you whether a session is active, offer to run sign-in (or tell the user where to sign
+  in) and start it only if the user accepts; if they decline or there is no interactive
+  session, report the connection as still to be checked.
 - If sign-in fails because there is no interactive terminal or local browser, because it
   times out, or because the app requires a reload first, do not fall back to another
   install method: tell the user the exact command to run or where to click, and report the
   connection as still to be checked.
-- If the status is undetermined (for instance because the app must reload first, the server
-  is unreachable, or the status cannot be read), do not trigger OAuth automatically and do
-  not fall back to another install method: tell the user what step is needed and report the
-  connection as still to be checked.
+- If the status is otherwise undetermined (for instance because the app must reload first,
+  the server is unreachable, or the status cannot be read), do not trigger OAuth
+  automatically and do not fall back to another install method: tell the user what step is
+  needed and report the connection as still to be checked.
 
 ## Check
 
@@ -100,13 +118,14 @@ Ask the app itself, not only the files you wrote, without reading or modifying t
 journal:
 
 - it lists the Nestor skills for the user's account, if you installed them;
-- it reaches the Nestor server for the user's account and reports it as signed in (when a
-  project-level installation also exists, verify the user-account scope explicitly or from
-  outside the project so the project entry cannot mask it);
-- comparing your before-and-after inventories by plugin identity, source and scope, no
-  other plugin from `massdo/massdo-marketplace` was added at user scope. Remove only
-  additions introduced by this installation; never remove pre-existing plugins,
-  project-scoped entries, or entries from another source.
+- it reaches the Nestor server for the user's account and confirms an active signed-in
+  session on the local user-account installation (not a cloud-synced or project-level
+  entry; when a project-level installation also exists, verify the user-account scope
+  explicitly or from outside the project so the project entry cannot mask it);
+- comparing your before-and-after inventories by plugin identity and scope, no other
+  plugin was added at user scope, regardless of the source label your app displays. Remove
+  only additions introduced by this installation; never remove pre-existing plugins,
+  project-scoped entries, or unrelated entries.
 
 Some apps load a new plugin only in a new conversation or after a reload. Say what you
 could not check, and do not report it as working.

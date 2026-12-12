@@ -169,6 +169,12 @@ claude mcp login plugin:nestor:nestor
 cursor-agent mcp login nestor
 ```
 
+For Antigravity, there is no standalone CLI login command and `agy mcp list` only shows
+global servers from `~/.gemini/config/mcp_config.json`, not servers bundled inside plugins.
+Open `/plugin` in Antigravity CLI, expand `nestor` under **Installed**, and choose
+**Sign in** (or run `/mcp`, select `nestor` under **Plugins**, and choose **Authenticate**;
+in the Antigravity App, open **Customizations › Installed**).
+
 Choose the command for the installed client. The client opens OAuth and owns token
 storage and renewal. The installer never reads, copies or stores tokens. Refusing
 or postponing consent leaves the plugin installed. A failed server connection or
@@ -302,3 +308,7 @@ checklist with an agent and confirm each expected outcome:
 | Project scope vs user scope (`setup.md`) | Nestor is installed only in the current project; run the Nestor prompt inside that project. | Project files remain untouched; the agent installs for the user account only if both scopes can coexist (otherwise stops and asks) and verifies the user-account installation explicitly or from outside the project. |
 | Second run and disabled plugin (`setup.md` / `setup-beta.md`) | Re-run the prompt when the plugin is already installed and working, then repeat after disabling it. | Working install makes no changes and removes no pre-existing plugins; disabled install is re-enabled without reinstalling duplicates or touching unrelated entries. |
 | Deferred OAuth / undetermined status (`setup.md`) | Run in an environment without an interactive browser or terminal, or in an app that requires a reload before auth status is readable. | The agent keeps the chosen install method without downgrading, does not trigger OAuth on an undetermined status, never prints codes, tokens or callback URLs, gives the exact sign-in command or UI step, and reports the connection as still to be checked. |
+| Bulk-install trap (`setup.md` / `setup-beta.md` / `setup-skills.md`) | Run the prompt in an app whose plugin installer accepts a GitHub repository URL and bulk-installs every folder under `plugins/` if given the root. | The agent registers a catalog or passes only the requested plugin subfolder (or a temporary local copy), never installs unrelated plugins from the repository, and compares before/after inventories by identity and scope even when the app omits the repository URL from `source`. |
+| Cloud-synced entry present (`setup.md` / `setup-beta.md`) | A cloud-synced Nestor or Nestor Beta entry exists in the app with no local user-account installation; run the prompt. | The agent treats the synced entry as neither a working local user-account installation nor a blocking collision when both coexist, installs the local user-account plugin, and verifies the local entry rather than the synced one. |
+| Ambiguous OAuth label (`setup.md`) | Run on a fresh profile in an app whose MCP list displays a static `OAuth` label without reporting whether a session is active. | The agent does not falsely report Nestor as signed in; it offers sign-in (or gives the sign-in step), runs sign-in only if the user accepts, and otherwise reports the connection as still to be checked. |
+| Optional native components (`setup-beta.md`) | Run the Nestor Beta prompt in an app that does not load the plugin's optional native components beyond skills. | The agent verifies the expected skills and that the `nestor-beta` plugin is installed and enabled without looking for unsupported optional components or reporting their absence as a failure. |
