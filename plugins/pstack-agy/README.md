@@ -40,7 +40,7 @@ Some skills and helper scripts invoke external CLIs:
 
 ## Context budget footprint
 
-Antigravity shares a 20,000-token customization budget across active rules, skills, and agents:
+Antigravity enforces separate 20,000-token budgets for always-on rules and for customizations (skills, agents, workflows):
 
 - **Always-on rules shipped by this plugin:** 0 (`docs/harness/antigravity.md` is loaded on demand only when a skill that needs Cursor-to-Antigravity mapping runs; never injected via `rules/AGENTS.md`).
 - **Skills:** 59 total — 58 set `disable-model-invocation: true` (invoked explicitly via slash command or read on demand) and 1 (`setup-pstack`) is model-invocable.

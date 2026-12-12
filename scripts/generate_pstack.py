@@ -6,7 +6,6 @@ import os
 import posixpath
 import re
 import shutil
-import stat
 import subprocess
 import sys
 import tempfile
@@ -26,7 +25,7 @@ ADAPTER_LINE = (
 )
 ROUTE_KEY = "Run another pstack skill"
 SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-LINK_RE = re.compile(r"\]\(([^)\s]+)\)")
+LINK_RE = re.compile(r"(!?)\[[^\]]*\]\(([^)\s]+)\)")
 URL_RE = re.compile(r"https?://[^\s)>\"']+")
 
 TERMS = (
@@ -75,7 +74,7 @@ PATH_REWRITES = (
     (".cursor/projects", "<appDataDir>/brain"),
     (
         "`agent-transcripts/`",
-        "`<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`",
+        "`<appDataDir>/brain/`",
     ),
     ("agent-transcripts/", "<appDataDir>/brain/"),
     ("agent-transcripts", "transcript.jsonl"),
@@ -149,6 +148,15 @@ def verify_source(source: Path, config: dict, allow_unverified: bool) -> Path:
             raise SystemExit(
                 f"FAIL source HEAD {actual} does not match pinned commit {expected}"
             )
+        dirty = subprocess.run(
+            ["git", "-C", str(source), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+        )
+        if dirty.returncode != 0 or dirty.stdout.strip():
+            raise SystemExit(
+                f"FAIL source repository {source} has uncommitted changes"
+            )
     subpath = config.get("subpath", "")
     candidate = source / subpath if subpath else source
     if candidate.is_dir():
@@ -212,7 +220,7 @@ def has_rendered_path(files: dict[str, tuple[bytes, bool]], target: str) -> bool
     return any(key.startswith(prefix) for key in files)
 
 
-def resolve_relative_link(from_path: str, href: str, upstream_root: Path) -> str | None:
+def resolve_relative_link(from_path: str, href: str) -> str | None:
     target = re.split(r"[#?]", href, maxsplit=1)[0]
     if not target or target.startswith("/") or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE):
         return None
@@ -334,16 +342,19 @@ def render_tree(
         if not SKILL_NAME_RE.fullmatch(skill) or len(skill) > 64:
             problems.append(f"{skill_path}: invalid skill name {skill!r}")
         if used:
-            if not re.search(r"^# ", text, re.MULTILINE):
+            fm_match = re.match(r"\A(---\n.*?\n---\n)", text, re.DOTALL)
+            prefix_fm = fm_match.group(1) if fm_match else ""
+            body = text[len(prefix_fm):]
+            if not re.search(r"^# ", body, re.MULTILINE):
                 problems.append(f"{skill_path}: uses Cursor terms but has no H1")
             else:
-                updated = re.sub(
+                updated_body = re.sub(
                     r"(?m)^(# .*)\n+",
                     rf"\1\n\n{ADAPTER_LINE}\n\n",
-                    text,
+                    body,
                     count=1,
                 )
-                files[skill_path] = (updated.encode("utf-8"), files[skill_path][1])
+                files[skill_path] = ((prefix_fm + updated_body).encode("utf-8"), files[skill_path][1])
             for key in used:
                 users.setdefault(key, []).append(skill)
 
@@ -358,6 +369,12 @@ def render_tree(
                 )
 
     repo_url = config["repository"].rstrip("/")
+    raw_repo_match = re.match(r"^https://github\.com/([^/]+/[^/]+)$", repo_url)
+    raw_base = (
+        f"https://raw.githubusercontent.com/{raw_repo_match.group(1)}"
+        if raw_repo_match
+        else None
+    )
     commit = config["commit"]
     subpath = config.get("subpath", "pstack").strip("/")
 
@@ -368,24 +385,29 @@ def render_tree(
         text = raw.decode("utf-8")
 
         def rewrite_link(match: re.Match) -> str:
-            href = match.group(1)
-            target = resolve_relative_link(rel, href, upstream_root)
+            full = match.group(0)
+            is_image = match.group(1) == "!"
+            href = match.group(2)
+            target = resolve_relative_link(rel, href)
             if target is None:
-                return match.group(0)
+                return full
             if has_rendered_path(files, target):
-                return match.group(0)
+                return full
             if target.startswith(".."):
                 problems.append(f"{rel}: link escapes plugin root: {href}")
-                return match.group(0)
+                return full
             upstream_target = upstream_root / target
             if upstream_target.exists():
-                kind = "tree" if upstream_target.is_dir() else "blob"
                 suffix = href[len(re.split(r"[#?]", href, maxsplit=1)[0]):]
                 prefix = f"{subpath}/" if subpath else ""
-                return f"]({repo_url}/{kind}/{commit}/{prefix}{target}{suffix})"
-            if target.endswith(".md"):
-                problems.append(f"{rel}: dangling relative link: {href}")
-            return match.group(0)
+                if is_image and upstream_target.is_file() and raw_base is not None:
+                    new_url = f"{raw_base}/{commit}/{prefix}{target}{suffix}"
+                else:
+                    kind = "tree" if upstream_target.is_dir() else "blob"
+                    new_url = f"{repo_url}/{kind}/{commit}/{prefix}{target}{suffix}"
+                return full[: full.rfind("(") + 1] + new_url + ")"
+            problems.append(f"{rel}: dangling relative link: {href}")
+            return full
 
         new_text = LINK_RE.sub(rewrite_link, text)
         files[rel] = (new_text.encode("utf-8"), executable)

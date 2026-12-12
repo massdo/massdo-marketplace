@@ -74,12 +74,14 @@ transcript_dirs=()
 if [ -n "${PSTACK_TRANSCRIPTS_DIR:-}" ]; then
 	[ -d "$PSTACK_TRANSCRIPTS_DIR" ] && transcript_dirs+=("$PSTACK_TRANSCRIPTS_DIR")
 else
-	for cand in "$HOME/.gemini/antigravity-cli/brain" "$HOME/.gemini/antigravity/brain"; do
+	for cand in "$HOME/.gemini/antigravity-cli/brain" "$HOME/.gemini/antigravity/brain" "$HOME/.gemini/antigravity-ide/brain"; do
 		[ -d "$cand" ] && transcript_dirs+=("$cand")
 	done
 fi
 transcript_available=no
-[ "${#transcript_dirs[@]}" -gt 0 ] && transcript_available=yes
+if [ "${#transcript_dirs[@]}" -gt 0 ] && command -v rg >/dev/null 2>&1; then
+	transcript_available=yes
+fi
 now=$(date +%s)
 
 echo "# base: $base"
@@ -118,20 +120,27 @@ git worktree list --porcelain | awk '/^worktree /{print $2}' | while read -r wt;
 
 	# Most recent chat whose transcript operated in this worktree. Match path
 	# followed by "/" or a quote so glint-482 does not match glint-482-r37.
-	last="-"; last_ts=0
+	last="-"; last_ts=0; scan_unknown=no
 	if [ "$transcript_available" = yes ]; then
-		f=$(rg --hidden --no-ignore -l -e "${wt}/" -e "${wt}\"" "${transcript_dirs[@]}" 2>/dev/null \
-			| xargs stat "${stat_fmt[@]}" 2>/dev/null | sort -rn | head -1)
-		if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
-			last=$(fmt_day "$last_ts" 2>/dev/null); fi
+		matches=$(mktemp)
+		rg --hidden --no-ignore -F --null -l -g 'transcript*.jsonl' -e "${wt}/" -e "${wt}\"" "${transcript_dirs[@]}" > "$matches" 2>/dev/null
+		rg_rc=$?
+		if [ "$rg_rc" -ge 2 ]; then
+			last="unknown"; scan_unknown=yes
+		elif [ -s "$matches" ]; then
+			f=$(xargs -0 stat "${stat_fmt[@]}" < "$matches" 2>/dev/null | sort -rn | head -1)
+			if [ -n "$f" ]; then last_ts=$(echo "$f" | awk '{print $1}')
+				last=$(fmt_day "$last_ts" 2>/dev/null); fi
+		fi
+		rm -f "$matches"
 	else
-		last="unknown"
+		last="unknown"; scan_unknown=yes
 	fi
 	recent=$([ "$last_ts" -gt 0 ] 2>/dev/null && [ $(( (now - last_ts) / 86400 )) -le 4 ] && echo yes || echo no)
 
 	case "$dirty" in wip:*) bucket=hold-wip ;; *)
 		case "$pr" in */open|*/draft) bucket=hold-open-pr ;; *)
-			if [ "$recent" = yes ] || [ "$transcript_available" = no ]; then bucket=verify-recent-chat
+			if [ "$recent" = yes ] || [ "$scan_unknown" = yes ]; then bucket=verify-recent-chat
 			elif [ "$merged" = YES ] || [ "$pr" != "-" ]; then bucket=safe
 			else bucket=review; fi ;;
 		esac ;;

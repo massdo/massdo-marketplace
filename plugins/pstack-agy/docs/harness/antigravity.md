@@ -9,7 +9,7 @@ pstack skills use Cursor names. In Antigravity (`agy`), read this file once per 
 | `Task` | `invoke_subagent` |
 | `AskQuestion` | `ask_question` (`is_multi_select` instead of `allow_multiple`; put the recommended choice first prefixed with `(Recommended)`; ask trivial yes/no questions in plain text; in `-p` mode ask in plain text). |
 | Open a todolist, or copy steps into the todolist tool | `update_steps`. Keep the checklist updated at each phase. |
-| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation: true`, so read their `SKILL.md` directly. When you tell the user to type a command, write `/pstack-agy:<name>`. Note that upstream `/swarm` is renamed to `/pstack-swarm` to avoid colliding with Antigravity's built-in `/swarm`. |
+| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation: true`, so read their `SKILL.md` directly. When you tell the user to type a command, write `/<name>` (Antigravity exposes plugin skills in a flat `/` namespace, filterable by `pstack-agy`). Note that upstream `/swarm` is renamed to `/pstack-swarm` to avoid colliding with Antigravity's built-in `/swarm`. |
 | `/loop` | `/goal` for long-running autonomous execution, and the `schedule` tool for recurring or timed checks. |
 | `create-skill` | Built-in `agy-customizations` skill or `/learn`. |
 | `Plan Mode` | `/plan`. |
@@ -51,6 +51,11 @@ This adapter explicitly authorizes calling the native `swarm` tool (`swarm(actio
 7. `poteto-mode` (specifically when running `playbooks/eval.md`)
 
 No other pstack skill may call `swarm` unprompted. If `swarm` is unavailable or fails in a session, fall back to `invoke_subagent` with Track 1 tiers (`inherit`, `flash_lite`, `flash`, `pro`) and explicitly announce the degraded single-tier / same-vendor fallback in your reply.
+
+### `swarm` protocol and blinding rules
+
+- **Spawn and collect:** Call `swarm(action="add", name="<worker>", model="<slug>", workspace="inherit"|"share"|"branch", brief="...")`. Communicate via `post_message`, read results via `read_board`, sleep via `swarm_wait`, and collect or commit all changes before calling `swarm(action="kill", name="<worker>")` (killing a worker permanently deletes its `share`/`branch` workspace).
+- **Public board — preserve blinding:** Every `brief`, message, and `swarm(action="status")` entry (including exact model names) is visible to all members of the same swarm. Never co-locate blind candidates with each other or a blind judge with candidates on the same swarm board. For blind evaluation (`playbooks/eval.md`, `no-prose`, and the cross-judge in `arena`), kill candidate workers and pass only sanitized outputs/labels to a fresh isolated judge (via `invoke_subagent` or a separate isolated `agy -p --model <slug>` run when available).
 
 ### Model mapping
 

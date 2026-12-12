@@ -21,8 +21,6 @@
     "subagents",
     "unslop"
   ],
-  "category": "developer-tools",
-  "skills": "./skills/",
   "suggestedPrompts": [
     "/setup-pstack",
     "/poteto-help",
