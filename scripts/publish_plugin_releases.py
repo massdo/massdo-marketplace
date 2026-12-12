@@ -12,7 +12,7 @@ from plugin_release_history import load_history
 
 
 ROOT = Path(__file__).resolve().parent.parent
-EXCLUDED_RELEASES = {"massdo-skills", "pstack"}
+EXCLUDED_RELEASES = {"massdo-skills", "pstack-agy"}
 RELEASE_NAMES = tuple(
     sorted(path.parent.name for path in (ROOT / "plugins").glob("*/plugin-release.json")
            if path.parent.name not in EXCLUDED_RELEASES)

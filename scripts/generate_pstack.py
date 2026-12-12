@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = ROOT / "scripts" / "pstack" / "upstream.json"
 DEFAULT_OVERLAY = ROOT / "scripts" / "pstack" / "overlay"
 DEFAULT_PATCHES = ROOT / "scripts" / "pstack" / "patches"
-DEFAULT_OUTPUT = ROOT / "plugins" / "pstack"
+DEFAULT_OUTPUT = ROOT / "plugins" / "pstack-agy"
 
 ADAPTER_REL = "docs/harness/antigravity.md"
 ADAPTER_LINE = (

@@ -50,7 +50,7 @@ CODEX_POLICY = {
     "authentication": {"ON_INSTALL", "ON_USE"},
 }
 
-NO_HASH_RELEASES = {"massdo-skills", "pstack"}
+NO_HASH_RELEASES = {"massdo-skills", "pstack-agy"}
 
 errors: list[str] = []
 
@@ -524,7 +524,7 @@ if any(path.is_file() for path in installers):
 plugin_hash_prefixes = {"nestor": "1", "nestor-beta": "2"}
 for plugin in plugin_dirs:
     name = plugin.name
-    if name in ("massdo-skills", "pstack", "thoth", "thoth-antigravity"):
+    if name in ("massdo-skills", "pstack-agy", "thoth", "thoth-antigravity"):
         for resource in sorted(plugin.rglob("*")):
             if resource.is_file():
                 content = resource.read_text(encoding="utf-8", errors="ignore")

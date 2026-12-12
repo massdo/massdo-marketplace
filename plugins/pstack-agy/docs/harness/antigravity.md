@@ -9,7 +9,7 @@ pstack skills use Cursor names. In Antigravity (`agy`), read this file once per 
 | `Task` | `invoke_subagent` |
 | `AskQuestion` | `ask_question` (`is_multi_select` instead of `allow_multiple`; put the recommended choice first prefixed with `(Recommended)`; ask trivial yes/no questions in plain text; in `-p` mode ask in plain text). |
 | Open a todolist, or copy steps into the todolist tool | `update_steps`. Keep the checklist updated at each phase. |
-| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation: true`, so read their `SKILL.md` directly. When you tell the user to type a command, write `/pstack:<name>`. Note that upstream `/swarm` is renamed to `/pstack-swarm` to avoid colliding with Antigravity's built-in `/swarm`. |
+| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. Most pstack skills set `disable-model-invocation: true`, so read their `SKILL.md` directly. When you tell the user to type a command, write `/pstack-agy:<name>`. Note that upstream `/swarm` is renamed to `/pstack-swarm` to avoid colliding with Antigravity's built-in `/swarm`. |
 | `/loop` | `/goal` for long-running autonomous execution, and the `schedule` tool for recurring or timed checks. |
 | `create-skill` | Built-in `agy-customizations` skill or `/learn`. |
 | `Plan Mode` | `/plan`. |
@@ -67,7 +67,7 @@ No other pstack skill may call `swarm` unprompted. If `swarm` is unavailable or 
 | Concept | Antigravity |
 | --- | --- |
 | Project and user skills | `.agents/skills/` and `~/.gemini/config/skills/`. Antigravity scans only 1 directory level deep under each skills directory, so place skills directly at `.agents/skills/<skill-name>/SKILL.md` (not nested under a handle subdirectory). |
-| Installed plugins and manifest | `.agents/plugins/pstack/`, `~/.gemini/config/plugins/pstack/`, and `.antigravity-plugin/plugin.json`. |
+| Installed plugins and manifest | `.agents/plugins/pstack-agy/`, `~/.gemini/config/plugins/pstack-agy/`, and `.antigravity-plugin/plugin.json`. |
 | Model configuration rule | `~/.gemini/config/rules/pstack-models.md` with `trigger: always_on` in YAML frontmatter. |
 | Session transcripts | `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` (where `<appDataDir>` is `~/.gemini/antigravity-cli` or `~/.gemini/antigravity`). Use `agy conversations list` to inspect conversations; note that Antigravity does not group transcript directories by workspace path. |
 | Upstream GitHub links | When a skill links to `https://github.com/cursor/plugins/blob/.../pstack/<path>` and `<pstack>/<path>` exists locally, read the local copy instead of fetching it. |

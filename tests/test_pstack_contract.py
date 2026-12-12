@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import generate_pstack
 import publish_plugin_releases
 
-PSTACK = ROOT / "plugins" / "pstack"
+PSTACK = ROOT / "plugins" / "pstack-agy"
 UPSTREAM_CONFIG = ROOT / "scripts" / "pstack" / "upstream.json"
 VALID_AGENT_MODELS = {"inherit", "flash_lite", "flash", "pro"}
 URL_RE = re.compile(r"https?://[^\s)>\"']+")
@@ -39,8 +39,8 @@ class PstackContractTest(unittest.TestCase):
 
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         self.assertEqual(manifest.get("$schema"), "https://antigravity.google/schemas/v1/plugin.json")
-        self.assertEqual(manifest.get("name"), "pstack")
-        self.assertEqual(manifest.get("displayName"), "pstack")
+        self.assertEqual(manifest.get("name"), "pstack-agy")
+        self.assertEqual(manifest.get("displayName"), "PStack-agy")
         self.assertEqual(manifest.get("version"), "1.0.0")
         self.assertEqual(manifest.get("logo"), "assets/logo.png")
         self.assertTrue((PSTACK / "assets" / "logo.png").is_file())
@@ -51,7 +51,7 @@ class PstackContractTest(unittest.TestCase):
         release = json.loads((PSTACK / "plugin-release.json").read_text(encoding="utf-8"))
         self.assertEqual(set(release.keys()), {"version", "changelog"})
         self.assertEqual(release["version"], "1.0.0")
-        self.assertNotIn("pstack", publish_plugin_releases.RELEASE_NAMES)
+        self.assertNotIn("pstack-agy", publish_plugin_releases.RELEASE_NAMES)
 
     def test_skill_and_agent_inventory(self):
         skills = sorted(p.parent.name for p in (PSTACK / "skills").glob("*/SKILL.md"))
@@ -254,7 +254,7 @@ class PstackContractTest(unittest.TestCase):
             config["upstreamVersion"],
             "MIT",
             "Lauren Tan",
-            "agy plugin install ./massdo-marketplace/plugins/pstack",
+            "agy plugin install ./massdo-marketplace/plugins/pstack-agy",
             "`bun`",
             "`gh`",
             "`jq`",

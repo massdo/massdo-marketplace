@@ -1,4 +1,4 @@
-# pstack for Antigravity (`agy`)
+# PStack-agy (`pstack` for Antigravity)
 
 Portable Antigravity port of [pstack](https://github.com/cursor/plugins/tree/main/pstack), generated reproducibly from the pinned upstream commit.
 
@@ -14,11 +14,11 @@ Portable Antigravity port of [pstack](https://github.com/cursor/plugins/tree/mai
 
 ## Installation
 
-`agy plugin install` requires a local folder or a catalog entry rather than a GitHub subdirectory URL. Clone `massdo/massdo-marketplace` locally and install `plugins/pstack`:
+`agy plugin install` requires a local folder or a catalog entry rather than a GitHub subdirectory URL. Clone `massdo/massdo-marketplace` locally and install `plugins/pstack-agy`:
 
 ```bash
 git clone https://github.com/massdo/massdo-marketplace.git
-agy plugin install ./massdo-marketplace/plugins/pstack
+agy plugin install ./massdo-marketplace/plugins/pstack-agy
 ```
 
 Verify the installation:
