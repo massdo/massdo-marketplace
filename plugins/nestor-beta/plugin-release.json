@@ -1,5 +1,5 @@
 {
-  "version": "0.21.0",
-  "version_hash": "5a8ceeebb7a7a3f2",
-  "changelog": "Route deliver-task to a non-code rail when a Task's deliverable is not a pull request: drafts first, irreversible actions only after a human's go."
+  "version": "0.21.1",
+  "version_hash": "b8990fa4286e04b9",
+  "changelog": "Use gpt-6.3-astra (astra 6.3) as the latest Astra model in audit CLI mode and as the Codex CLI second-opinion advisor in deliver-task."
 }
