@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25a8ceeebb7a7a3f2" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2b8990fa4286e04b9" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -163,7 +163,7 @@ works:
 - In another client with native subagents, consult a read-only subagent of that client.
 - **Second opinion or inconclusive answer**: if the primary advisor is unavailable, gives an
   inconclusive answer, or a second opinion is needed before deciding or escalating, consult
-  Codex CLI with `gpt-6.2-astra` at `high` (read-only and isolated, using the Codex command in
+  Codex CLI with `gpt-6.3-astra` at `high` (read-only and isolated, using the Codex command in
   the CLI mode file of the `audit` skill, when `codex` is on `PATH`). If that still leaves a
   major blockage unsettled, ask the user that single decision and stop for their answer.
 
