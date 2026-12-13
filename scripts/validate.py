@@ -50,6 +50,8 @@ CODEX_POLICY = {
     "authentication": {"ON_INSTALL", "ON_USE"},
 }
 
+NO_HASH_RELEASES = {"massdo-skills", "pstack-agy"}
+
 errors: list[str] = []
 
 
@@ -197,7 +199,7 @@ for plugin in plugin_dirs:
     release_path = plugin / "plugin-release.json"
     release: dict | None = None
     check(
-        release_path.is_file() or (name != "massdo-skills" and not namesake_skill.is_file()),
+        release_path.is_file() or (name not in NO_HASH_RELEASES and not namesake_skill.is_file()),
         f"{name}: missing plugin-release.json",
     )
     if release_path.is_file():
@@ -212,7 +214,7 @@ for plugin in plugin_dirs:
             release = None
         if isinstance(release, dict):
             release_keys = {"version", "changelog"}
-            if name != "massdo-skills":
+            if name not in NO_HASH_RELEASES:
                 release_keys.add("version_hash")
             check(
                 set(release) == release_keys,
@@ -224,7 +226,7 @@ for plugin in plugin_dirs:
                 f"{name}: plugin-release.json version={release.get('version')!r}, "
                 f"expected {agreed!r}",
             )
-            if name != "massdo-skills":
+            if name not in NO_HASH_RELEASES:
                 version_hash = release.get("version_hash")
                 check(
                     isinstance(version_hash, str)
@@ -277,7 +279,7 @@ for plugin in plugin_dirs:
                     f"{release.get('version')!r} but the changelog is unchanged",
                 )
                 check(
-                    name == "massdo-skills"
+                    name in NO_HASH_RELEASES
                     or published.get("version") == release.get("version")
                     or published.get("version_hash") != release.get("version_hash"),
                     f"{name}: version {published.get('version')!r} becomes "
@@ -522,7 +524,7 @@ if any(path.is_file() for path in installers):
 plugin_hash_prefixes = {"nestor": "1", "nestor-beta": "2"}
 for plugin in plugin_dirs:
     name = plugin.name
-    if name in ("massdo-skills", "thoth", "thoth-antigravity"):
+    if name in ("massdo-skills", "pstack-agy", "thoth", "thoth-antigravity"):
         for resource in sorted(plugin.rglob("*")):
             if resource.is_file():
                 content = resource.read_text(encoding="utf-8", errors="ignore")
