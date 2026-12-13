@@ -12,7 +12,7 @@ agent that audits, its model and its effort:
 
 | Agent | Families | Latest model, for `best` or no version | Efforts |
 | --- | --- | --- | --- |
-| `codex`, the Codex CLI | `sol`, `astra` | `gpt-6.2-sol` (sol6.2), `gpt-6.2-astra` (astra 6.2) | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
+| `codex`, the Codex CLI | `sol`, `astra` | `gpt-6.2-sol` (sol6.2), `gpt-6.3-astra` (astra 6.3) | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | `claude`, Claude Code | `opus`, `fable`, `sonnet`, `haiku` | the family name, which Claude Code resolves | `low`, `medium`, `high`, `xhigh`, `max` |
 | `agy` or `antigravity`, the Antigravity CLI | `neon`, `carbon`, `hydrogen` | `gemini-4-neon` (neon 4), `gemini-4-carbon` (carbon 4), `gemini-4-hydrogen` (hydrogen 4) | `low`, `medium`, `high`, and `xhigh` except for carbon |
 
@@ -25,7 +25,7 @@ runs at `xhigh`, or at `high` for carbon.
 | --- | --- |
 | `cli codex sol best max` | sol6.2 at max |
 | `cli claude op best max` | the latest Opus at max |
-| `cli codex astra` | astra 6.2 at xhigh |
+| `cli codex astra` | astra 6.3 at xhigh |
 | `cli claude fable best` | the latest Fable at xhigh |
 | `cli agy high` | neon 4 at high |
 
@@ -48,7 +48,7 @@ there.
 Run the agent's command from the repository root, with the brief's directory as `<dir>` and
 the effort read above as `<effort>`.
 
-For Codex, `<model>` is the model read above, such as `gpt-6.2-sol` or `gpt-6.2-astra`,
+For Codex, `<model>` is the model read above, such as `gpt-6.2-sol` or `gpt-6.3-astra`,
 `<repo-root>` is the repository root, and `<skills-off>` holds one
 `{path="<file>",enabled=false}` entry, comma separated, for each file that
 `find -L ~/.codex/skills ~/.agents/skills -name SKILL.md` returns:
