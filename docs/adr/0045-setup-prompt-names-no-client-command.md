@@ -6,7 +6,7 @@ The README gives three prompts to paste in an agent, one for Nestor, one for Nes
 
 `setup-skills.md` repeats the rules of `setup.md` instead of starting from it, because `massdo-skills` is independent of Nestor (ADR 0004): an agent that reads `setup.md` installs Nestor and asks for a sign-in.
 
-The wizard knows a closed list of apps, and each one needs its own code. The prompt also serves an app this repository has never seen, such as Antigravity, whose plugin command converts the Claude Code plugin. A table of commands would go stale with each client release, and an agent would follow it over its own app's help. With no copied value, validation has nothing to compare, unlike the installers of ADR 0015.
+The wizard knows a closed list of apps, and each one needs its own code. The prompt also serves apps this repository has never seen, as well as apps whose CLI flags or install syntax change between releases. A table of commands in the setup prompts would go stale with each client release, and an agent would follow it over its own app's help. With no copied value, validation has nothing to compare, unlike the installers of ADR 0015.
 
 The wizard stays as the second way: its commands are published outside this repository.
 

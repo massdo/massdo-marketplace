@@ -115,6 +115,7 @@ Show my tasks.
 <summary>Setup did not finish?</summary>
 
 - **With the prompt**: paste it again. Your agent keeps what is already there and adds what is missing.
+- **Agent blocked from fetching the setup file**: if your agent runs in a sandbox without network access, approve network access when prompted, or use the setup wizard or manual commands below.
 - **`Nestor is installed — finish connecting your account`**: the line above it says why. Follow the message, or paste the setup command again to continue.
 - **Cursor** does not show Nestor yet: reload the app or start a new Agent session.
 - **Connection lost**: reconnect to the internet, then paste the setup command again.
@@ -147,7 +148,7 @@ page where you added it.
 <summary>Install by hand, with the optional plugins</summary>
 
 These commands replace the setup above and include all three plugins.
-For Nestor alone, keep the marketplace command and the `nestor` line.
+For Nestor alone, keep the marketplace command (when shown) and the `nestor` line.
 Connection and recovery instructions are in the [setup reference](docs/installation.md).
 
 **Claude Code**
@@ -190,6 +191,19 @@ git clone https://github.com/massdo/massdo-marketplace.git "$HOME/massdo-marketp
 /plugins install ~/massdo-marketplace/plugins/massdo-skills
 /reload
 ```
+
+**Antigravity**, then sign in to Nestor from `/plugin` or `/mcp`
+
+Pass each plugin subfolder URL — never the repository root URL, which installs every plugin in the repository:
+
+```bash
+agy plugin install https://github.com/massdo/massdo-marketplace/tree/main/plugins/nestor
+agy plugin install https://github.com/massdo/massdo-marketplace/tree/main/plugins/nestor-beta
+agy plugin install https://github.com/massdo/massdo-marketplace/tree/main/plugins/massdo-skills
+```
+
+After installing, open `/plugin` in Antigravity CLI, expand `nestor` under **Installed**,
+and choose **Sign in** (or use **Customizations › Installed** in the Antigravity App).
 
 **claude.ai**, from [Customize › Connectors](https://claude.ai/customize/connectors)
 

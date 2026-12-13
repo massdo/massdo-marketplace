@@ -20,13 +20,22 @@ content.
 
 ## Choose how
 
+Before making any change, inventory every plugin already present in your app, noting its
+identity, scope (user account or current project) and source when shown. Treat anything
+present after this run that was absent before as added by this run, regardless of the
+source label your app displays.
+
 First look for Massdo Skills in your app. If it is already there and comes from this
 repository, keep it and add only what is missing. If it works, change nothing.
 
 Otherwise take the first way your app supports:
 
 1. Its own plugin system, when it reads one of these manifests or catalogs or can import
-   the plugin format of another app.
+   the plugin format of another app. The repository root is a catalog of several plugins,
+   not a plugin: registering it as a catalog and installing Massdo Skills from it is fine,
+   but never hand the root to a command that installs what it finds. Give that command the
+   `plugins/massdo-skills` folder alone, by its address inside the repository if your app
+   accepts one, otherwise from a copy made as the rules below allow.
 2. The skills alone, each added the way your app expects.
 
 Find the exact commands, files and formats in your app's built-in help and official
@@ -39,13 +48,18 @@ app, give the user the steps to follow in its settings.
 
 ## Rules
 
-- Install for the user's account, not for the current project.
+- Install for the user's account, not for the current project. Do not clone, create or
+  leave files in the current working directory or project. If you need a temporary download
+  or clone, use a temporary folder and delete it after copying. If your app requires a
+  persistent local folder, place it inside your app's user configuration area, never in a
+  temporary folder or the current project.
 - Install Massdo Skills only, not the other plugins of the repository.
 - Keep everything already configured. If something else uses the name `massdo-skills` or the
   name of one of its skills, or if a step would replace or remove an existing entry, stop
   and ask the user.
-- Follow the permissions of this session. When a step needs the user's approval, ask for it
-  the way your app does. Do not change the permission settings to continue.
+- Follow the permissions of this session. When a step needs the user's approval,
+  including network access, ask for it the way your app does. Do not change the permission
+  settings to continue.
 - Install the skills without running them. Most of them run only when the user asks.
 
 ## Check
@@ -53,8 +67,10 @@ app, give the user the steps to follow in its settings.
 Ask the app itself, not only the files you wrote:
 
 - it lists every skill of `plugins/massdo-skills/skills`;
-- it has no other plugin of this repository that was not there before. If one was added,
-  remove it.
+- comparing your before-and-after inventories by plugin identity and scope, no other plugin
+  was added at user scope, regardless of the source label your app displays. Remove only
+  additions introduced by this installation; never remove pre-existing plugins,
+  project-scoped entries, or unrelated entries.
 
 Some apps load a new plugin only in a new conversation. Say what you could not check, and
 do not report it as working.
