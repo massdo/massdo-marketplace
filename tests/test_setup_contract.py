@@ -121,8 +121,24 @@ class SetupContract(unittest.TestCase):
                 with self.subTest(file=filename, pattern=pattern):
                     self.assertNotRegex(text, re.compile(pattern, re.IGNORECASE))
 
-    def test_beta_setup_does_not_require_hooks_check(self):
+    def test_beta_setup_does_not_require_optional_component_checks(self):
         self.assertNotRegex(SETUP_BETA, re.compile(r"\bhooks?\b", re.IGNORECASE))
+        finish = re.sub(r"\s+", " ", SETUP_BETA.split("\n## Finish\n", 1)[1])
+        self.assertNotRegex(
+            finish,
+            re.compile(
+                r"\b(?:native|other|optional)\s+components?\b[^.]*\b(?:are|be)\s+(?:enabled|loaded|verified)\b",
+                re.IGNORECASE,
+            ),
+        )
+        self.assertRegex(
+            finish,
+            re.compile(r"optional[^.]*do not (?:look for|check)", re.IGNORECASE),
+        )
+        self.assertRegex(
+            finish,
+            re.compile(r"not report their absence as a failure", re.IGNORECASE),
+        )
 
     def test_files_to_open_have_a_full_address(self):
         self.assertIn(f"{RAW}setup.md", SETUP_BETA)

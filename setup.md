@@ -27,7 +27,12 @@ content.
 Before making any change, inventory every plugin already present in your app, noting its
 identity, scope (user account or current project) and source when shown. Treat anything
 present after this run that was absent before as added by this run, regardless of the
-source label your app displays.
+source label your app displays. When your app allows cloud-synced entries to coexist with
+(or be shadowed by) a local user-account installation, exclude cloud-synced entries from
+installation-status and collision checks right from this inventory—even when no local
+installation exists yet: do not treat a synced entry as already installed, incomplete, or
+conflicting, never remove it, and verify the local user-account entry you installed rather
+than the synced one.
 
 Look for Nestor for the user's account:
 
@@ -36,11 +41,6 @@ Look for Nestor for the user's account:
 - If it is already installed for the user's account but disabled, enable it.
 - If it is already there for the user's account but incomplete, keep it and add only what
   is missing.
-- If your app lists a cloud-synced Nestor entry that coexists with (or is shadowed by) a
-  local user-account installation, do not treat that synced entry as a working local
-  user-account installation, an incomplete local installation, or a collision; proceed
-  with the local user-account installation and check the local entry you installed rather
-  than the synced one.
 - If Nestor is installed only for the current project, do not treat that as a working
   user-account installation and never edit project files. Proceed with the user-account
   installation only if your app allows both scopes to coexist without replacing or breaking
@@ -78,7 +78,8 @@ the steps to follow in its settings, with the server URL to paste.
   marketplace named `massdo-marketplace` points to another source, if an existing
   third-party skill already uses the name of a skill you are about to install in a shared
   space, or if a step would replace or remove an existing entry, stop and ask the user
-  (ignoring cloud-synced entries that coexist with a local user-account installation).
+  (ignoring cloud-synced entries when your app allows them to coexist with a local
+  user-account installation).
 - Follow the permissions of this session. When a step needs the user's approval,
   including network access, ask for it the way your app does. Do not change the permission
   settings to continue.

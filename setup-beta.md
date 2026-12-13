@@ -10,8 +10,11 @@ Read `setup.md`, which is next to this page, fetched raw and verbatim (in the sa
 un-summarized way as this page) from:
 https://raw.githubusercontent.com/massdo/massdo-marketplace/main/setup.md
 Follow it as written. Take the before-change inventory of every plugin already present in
-your app (identity, scope, and source when shown) before modifying anything. If Nestor is
-already installed for the user's account and works, keep it as it is.
+your app (identity, scope, and source when shown) before modifying anything, applying
+`setup.md`'s initial-inventory exclusion for cloud-synced entries whenever your app allows
+them to coexist with a local user-account installation (even when no local installation
+exists yet). If Nestor is already installed for the user's account and works, keep it as
+it is.
 
 Its rules and its checks also apply to Nestor Beta, with one exception: Nestor Beta is the
 one other plugin of the repository that you install and keep. Do its sign-in, check and
@@ -27,16 +30,14 @@ whenever it supports it. As in `setup.md`, never hand the repository root to a c
 that installs what it finds: register the root as a catalog if your app uses catalogs, or
 pass `plugins/nestor-beta` alone.
 
-First check whether `nestor-beta` is already present for the user's account:
+First check whether `nestor-beta` is already present for the user's account (excluding any
+cloud-synced entry when your app allows it to coexist with a local user-account
+installation):
 
 - If it is already installed for the user's account from this repository and works, change
   nothing.
 - If it is already installed for the user's account but disabled, enable it.
 - If it is incomplete, keep it and add only what is missing.
-- Apply the same rule as `setup.md` for cloud-synced entries: when a cloud-synced
-  `nestor-beta` entry coexists with (or is shadowed by) a local user-account installation,
-  treat it as neither a working local installation nor a collision, and check the local
-  entry you installed.
 - If `nestor-beta` is installed only for the current project, do not edit project files and
   install for the user's account only if both scopes can coexist without conflict;
   otherwise stop and ask the user.
@@ -59,8 +60,8 @@ Otherwise choose how to install Nestor Beta:
   (such as `check-for-updates`), keep the one from Nestor and tell the user.
 - If something else uses the name `nestor-beta`, if an existing third-party skill already
   uses the name of a Nestor Beta skill in a shared space, or if a step would replace or
-  remove an existing entry, stop and ask the user (ignoring cloud-synced entries that
-  coexist with a local user-account installation, as in `setup.md`).
+  remove an existing entry, stop and ask the user (ignoring cloud-synced entries when your
+  app allows them to coexist with a local user-account installation, as in `setup.md`).
 
 ## Finish
 
