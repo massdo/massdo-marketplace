@@ -1,5 +1,5 @@
 {
-  "version": "0.21.1",
-  "version_hash": "b8990fa4286e04b9",
-  "changelog": "Use gpt-6.3-astra (astra 6.3) as the latest Astra model in audit CLI mode and as the Codex CLI second-opinion advisor in deliver-task."
+  "version": "0.22.0",
+  "version_hash": "06af17fa9f78197e",
+  "changelog": "Allow deliver-task audit round counts and per-round models to be configured in plain words, with automatic CLI promotion for cross-client models and distinct-auditor early-stop rules."
 }

@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b8990fa4286e04b9" }` on every Nestor MCP call.
+Pass `{ "version_hash": "206af17fa9f78197e" }` on every Nestor MCP call.
 
 ## Invocation
 
