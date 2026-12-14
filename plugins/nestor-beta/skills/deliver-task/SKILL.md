@@ -162,6 +162,9 @@ request). Each schedule is either the default schedule (1 round, plus at most 1 
 corrections changed the approach or behavior) or an explicit list of 0 to N rounds. Each round
 holds only the clean `audit` words for that run, or nothing for `audit`'s default.
 
+- **Default versus explicit.** Raw `audit` words or a single model given without a round count
+  or sequence keep the default schedule. Only an explicit count (`0`, `1`, `2 audits`, `up to 3
+  audits`) or a sequence of models (`opus then codex astra`) creates an explicit schedule.
 - **Scope.** Instructions naming a phase (`spec` or specification versus `PR`, code, or pull
   request) configure only that phase. The unmentioned phase keeps the default schedule, using
   any global audit words given alongside. Instructions naming no phase, such as raw `audit`
@@ -191,17 +194,20 @@ against the repository. Retain only real defects of normal operation (wrong resu
 inconsistent state, regression, unmet criterion, decision left to the build) and set the others
 aside with their reason.
 
-- **Default schedule.** Run round 1. Repeat once with the same words only when corrections
-  changed the approach or behavior, not for a local touch-up.
-- **Explicit schedule (N rounds, N >= 1).** Run rounds 1 to N in order. After round `i < N`:
-  - If defects were retained, correct them and run round `i + 1`. Skip round `i + 1` only when
-    the user stated a cap such as "up to 3 audits", round `i + 1` uses the same auditor, model,
-    and effort, and the correction was a local touch-up.
+- **Default schedule.** Run round 1 and correct its retained defects. Repeat once with the same
+  words only when corrections changed the approach or behavior, not for a local touch-up. After
+  that second audit, correct a remaining real defect if a local touch-up is enough; otherwise
+  give it to the user and stop.
+- **Explicit schedule (N rounds, N >= 1).** Run rounds 1 to N in order, correcting every
+  round's retained defects (including on round N, unless a defect cannot be resolved within the
+  specification, in which case give it to the user and stop). After round `i < N`:
+  - If defects were retained and corrected, run round `i + 1`. When the user stated a cap such
+    as "up to 3 audits" and the correction was a local touch-up, skip any immediately following
+    round that uses the same auditor, model, and effort (stopping early when no remaining round
+    uses a different one).
   - If no defect was retained, skip any immediately following round that uses the same auditor,
     model, and effort (stopping early when no remaining round uses a different one), and run
     the next round that uses a different auditor, model, or effort.
-- **After the last round of either schedule.** Correct a remaining real defect if a local
-  touch-up is enough. Otherwise give it to the user and stop.
 
 ### Specification advisor
 
