@@ -86,3 +86,51 @@ class DeliverTaskContract(unittest.TestCase):
         self.assertIn("the final content of each message sent: recipients, subject and text, not only a draft id.", act)
         self.assertNotIn("when it is not recorded there yet", normalized)
         self.assertNotIn("redo the drafts", normalized)
+
+    def test_audit_cycles_and_models_are_configurable_in_plain_words(self):
+        text = (SKILL / "SKILL.md").read_text()
+        normalized = " ".join(text.split())
+        frontmatter = re.match(r"---\n(.*?)\n---", text, re.DOTALL)
+        metadata = yaml.safe_load(frontmatter.group(1))
+        self.assertIn("[audit instructions]", metadata["argument-hint"])
+        interface = yaml.safe_load((SKILL / "agents/openai.yaml").read_text())["interface"]
+        self.assertIn("[audit instructions]", interface["default_prompt"])
+
+        self.assertIn("### Audit plan and cycles", normalized)
+        self.assertLess(
+            normalized.index("### Audit plan and cycles"),
+            normalized.index("### Specification advisor"),
+        )
+        advisor = normalized[normalized.index("### Specification advisor"):normalized.index("## Finish")]
+        self.assertNotIn("For both audits", advisor)
+
+        audits = normalized[normalized.index("### Audit plan and cycles"):normalized.index("### Specification advisor")]
+        for phrase in (
+            "two ordered schedules, `spec` and `code` (pull request)",
+            "explicit list of 0 to N rounds",
+            "configure only that phase",
+            "apply to both phases",
+            "validate every round that can run against `audit`'s mode files",
+            "prepend `cli` for that round automatically instead of asking",
+            "ask for `cli` before any work",
+            "skip any immediately following round that uses the same auditor, model, and effort",
+            "run the next round that uses a different auditor, model, or effort",
+            "A failed audit stops the chain: it never counts as an audit without defects.",
+        ):
+            self.assertIn(phrase, audits)
+
+    def test_zero_audits_sync_target_branch_and_stop_at_step_4(self):
+        normalized = " ".join((SKILL / "SKILL.md").read_text().split())
+        self.assertIn(
+            "even when the spec audit schedule has 0 rounds, if `git.targetBranch` is missing or differs from the resolved target",
+            normalized,
+        )
+        self.assertIn(
+            "fix only the defects retained from that round (do not reopen points already set aside in an earlier round)",
+            normalized,
+        )
+        self.assertIn(
+            "step 4 (when the code audit schedule has 0 rounds, say nothing remains to run and stop)",
+            normalized,
+        )
+        self.assertIn("or explicit audit instructions signal the code rail", normalized)

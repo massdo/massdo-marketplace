@@ -1,7 +1,7 @@
 ---
 name: deliver-task
-description: "Deliver one existing Nestor Task outside any Plan or one root Plan. A code Task, a root Plan or an ordinary Task whose deliverable is a pull request goes from its specification (conducted with an advisor, escalating to the user only on a major blockage) to an open, audited pull request targeting main by default, by chaining the spec, audit, build and audit skills; if specification reorganises a standalone Task into a root Plan, the chain continues on that Plan. Any other ordinary Task takes the non-code rail: frame it, prepare drafts with a source for each element, show the result and act only after a human's go. Use when the user or an agent asks to deliver a Task or root Plan given by its id or slug, or to take it through spec, build and audits in one go; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one of these steps, or to merge a pull request."
-argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit words]"
+description: "Deliver one existing Nestor Task outside any Plan or one root Plan. A code Task, a root Plan or an ordinary Task whose deliverable is a pull request goes from specification (with an advisor, escalating only on a major blockage) to an open, audited pull request targeting main by default, chaining spec, audit and build with audit rounds and per-round models configurable in plain words; if specification reorganises a standalone Task into a root Plan, the chain continues on that Plan. Any other ordinary Task takes the non-code rail: frame it, prepare drafts with a source for each element, show the result and act only after a human's go. Use when the user or an agent asks to deliver a Task or root Plan by id or slug; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one step, or to merge a pull request."
+argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit instructions]"
 ---
 
 # Nestor Deliver Task
@@ -16,7 +16,7 @@ Pass `{ "version_hash": "2b8990fa4286e04b9" }` on every Nestor MCP call.
 
 ## Invocation
 
-`/nestor-beta:deliver-task <id-or-slug> [target:<branch>] [--worktree] [audit words]`;
+`/nestor-beta:deliver-task <id-or-slug> [target:<branch>] [--worktree] [audit instructions]`;
 in Codex, `$nestor-beta:deliver-task` with the same arguments. An agent can also invoke it
 when this process is asked of it; "the user" below is then whoever asked, except for the go
 of the non-code rail, which only a human gives. An item merely mentioned in conversation is
@@ -30,12 +30,14 @@ recording the result in Nestor; each irreversible action waits for a human's go.
 The first argument is the reference; without one, ask for it in one line and stop. A free-text
 idea goes through `spec` first only when its final deliverable is a pull request; otherwise it
 is first recorded as an ordinary Task in Nestor, then delivered with its reference.
-Read the rest by meaning, not by position: `target:<branch>`,
-`prod` (an alias for `main`), or a target branch stated in plain words in the request (for
-example asking to target another branch instead of `main`) sets the target branch;
-`--worktree` is for the build; audit words such as `cli codex astra high` go unchanged to
-both audits (never pass plain-language target instructions to `audit`). Without audit words,
-`audit` applies its own default.
+Read the rest by meaning, not by position, once:
+
+- Target branch: `target:<branch>`, `prod` (an alias for `main`), or a target branch stated in
+  plain words in the request (for example asking to target another branch instead of `main`).
+- `--worktree`: build and code-audit fixes run in a linked Git worktree.
+- Audit instructions: plain-language audit counts, phases and per-round models, or raw `audit`
+  words such as `cli codex astra high`, parsed into an audit plan as `### Audit plan and cycles`
+  describes. Never pass target instructions or raw prose to `audit`.
 
 The reference must be a Task, code or ordinary, outside any Plan, or a root Plan (a Plan with
 no `parentPlanId`). Before any write, refuse a Task attached to a Plan, a sub-plan or any other
@@ -48,9 +50,9 @@ final deliverable a change in a Git repository, delivered by a pull request? If 
 takes the code rail, the rest of this file; otherwise, it takes the non-code rail.
 
 A code Task or a root Plan takes the code rail without a question. Classify an ordinary Task
-from its title and body; `target:<branch>`, `prod`, `--worktree` or a target branch named in
-the request signal the code rail. Below 95% certainty, ask the user a single question before
-any write, since the conversion to a code Task cannot be undone.
+from its title and body; `target:<branch>`, `prod`, `--worktree`, a target branch named in
+the request, or explicit audit instructions signal the code rail. Below 95% certainty, ask the
+user a single question before any write, since the conversion to a code Task cannot be undone.
 
 On the non-code rail, follow [references/non-code.md](references/non-code.md) instead of the
 rest of this file. A Task on the non-code rail stays an ordinary Task: never convert it to a
@@ -66,7 +68,8 @@ For a standalone Task:
 
 - Not started, not reserved, with no work branch or pull request recorded: step 1 if it is an
   ordinary Task or its specification is not approved, else step 2, even if already audited.
-- Completed, with its pull request open: step 4.
+- Completed, with its pull request open: step 4 (when the code audit schedule has 0 rounds, say
+  nothing remains to run and stop).
 - Any other state, such as building, blocked, in review or cancelled: say so and stop.
 
 For a root Plan:
@@ -75,7 +78,8 @@ For a root Plan:
   blocked, in review, cancelled, archived or trashed: step 1 if the Plan or any member is not
   approved, or if it has no code Tasks yet, else step 2, even if already audited.
 - With at least one code Task, all of its code Tasks completed, not reserved, and its pull
-  request open: step 4.
+  request open: step 4 (when the code audit schedule has 0 rounds, say nothing remains to run
+  and stop).
 - Any other state, such as partially completed, building, blocked, in review, cancelled or
   reserved: say so and stop.
 
@@ -85,12 +89,11 @@ Before the first step, resolve what the chain needs and proceed directly without
 user unless blocked:
 
 - Target branch, unless starting at step 4: `main` by default — never ask to confirm `main`.
-  Use an explicit target from the user (`target:<branch>`, `prod` for `main`, or a branch
-  stated in plain words in the request), else the recorded `git.targetBranch`, else `main`.
-  Only if an explicit target differs from a different recorded `git.targetBranch` that the
-  request did not explicitly override, ask which to keep before any work.
-- Audit words: check them with the mode file of the `audit` skill. An agent that cannot launch
-  a subagent needs the word `cli`: ask for it when it is missing.
+  Use the explicit target parsed in `## Invocation`, else the recorded `git.targetBranch`,
+  else `main`. Only if an explicit target differs from a different recorded `git.targetBranch`
+  that the request did not explicitly override, ask which to keep before any work.
+- Audit plan: parse the audit instructions and validate every round that can run from this
+  starting point before any write, as `### Audit plan and cycles` describes.
 - Checkout: it must be that of the repository the item records; without one, `spec` resolves it.
   When not starting at step 4, if launched from a linked worktree
   (`git rev-parse --path-format=absolute --git-dir` differs from
@@ -118,15 +121,17 @@ a question to the user or a stop given here.
    approved code Task outside any Plan or an approved root Plan, ready to build. Otherwise
    (requested draft or later approval, refusal, unapproved or incomplete work), say where it
    stands and stop.
-2. **Specification audit**, in this conversation. First, if `git.targetBranch` is missing or
-   differs from the resolved target, record that target with `update_item`, resending the other
-   `git` fields, since the patch replaces them all; the approval stands. Then run `audit` with
-   the reference and the audit words. Correct the retained defects by running `spec` again on
-   the same reference: it reads the linked audit note, saves and approves. Answer its questions
-   yourself from the report, the repository and, when needed, the advisor; ask the user only on
-   a major blockage. If a correction `spec` reorganises a standalone Task into a new root Plan,
-   replace the reference with that new root Plan's slug and ensure its `git.targetBranch`
-   matches the resolved target.
+2. **Specification audit**, in this conversation. First, even when the spec audit schedule has
+   0 rounds, if `git.targetBranch` is missing or differs from the resolved target, record that
+   target with `update_item`, resending the other `git` fields, since the patch replaces them
+   all; the approval stands. Then run the spec schedule from `### Audit plan and cycles`. After
+   each round with retained defects that needs correction, run `spec` again on the same
+   reference to fix only the defects retained from that round (do not reopen points already set
+   aside in an earlier round); it saves and approves. Answer its questions yourself from that
+   round's report, the repository and, when needed, the advisor; ask the user only on a major
+   blockage. If a correction `spec` reorganises a standalone Task into a new root Plan, replace
+   the reference with that new root Plan's slug and ensure its `git.targetBranch` matches the
+   resolved target.
 3. **Build**, in a new subagent of the client, which starts from the approved specification
    alone. Its prompt explicitly asks it to run `build` with the reference, the resolved
    `target:<branch>` (`target:main` by default) and `--worktree` if given, and to return the
@@ -135,10 +140,12 @@ a question to the user or a stop given here.
    question), relay it to the user and stop there. After the answer, continue that same
    subagent, the only holder of its reservation's proof; never launch a second build. If it can
    no longer be continued, say so.
-4. **Code audit**, in this conversation: run `audit` with the same reference and words; it reads
-   the code by itself, since the pull request is delivered. Sort its points here, then have a
-   new subagent correct only the retained defects, given the reference, the pull request link,
-   those defects, `--worktree` if given, the worktree path if known, and these rules:
+4. **Code audit**, in this conversation: run the code schedule from `### Audit plan and cycles`
+   (when it has 0 rounds, skip this step). For each round, `audit` reads the code by itself,
+   since the pull request is delivered. Sort its points here, and when corrections are needed
+   have a new subagent correct only the defects retained from that round, given the reference,
+   the pull request link, those defects, `--worktree` if given, the worktree path if known, and
+   these rules:
    - Do not run `build`, which stops on a completed Task or Plan, and write nothing in Nestor.
    - Work on the pull request's branch, where `git worktree list` shows it; else check it out,
      in a linked worktree with `--worktree`, in the checkout without. A dirty tree stops the work.
@@ -147,6 +154,54 @@ a question to the user or a stop given here.
 
 An agent that cannot launch a subagent, because its client has none or it is one itself, does
 the build and the corrections in this conversation.
+
+### Audit plan and cycles
+
+Parse the request's audit instructions once into two ordered schedules, `spec` and `code` (pull
+request). Each schedule is either the default schedule (1 round, plus at most 1 repeat when
+corrections changed the approach or behavior) or an explicit list of 0 to N rounds. Each round
+holds only the clean `audit` words for that run, or nothing for `audit`'s default.
+
+- **Scope.** Instructions naming a phase (`spec` or specification versus `PR`, code, or pull
+  request) configure only that phase. The unmentioned phase keeps the default schedule, using
+  any global audit words given alongside. Instructions naming no phase, such as raw `audit`
+  words (`cli codex astra high`), a count (`2 audits`, `0 audit`, `no audit`), or a model
+  sequence (`2 audits: opus then codex astra`), apply to both phases.
+- **Ambiguity.** If a count contradicts the listed models (such as 2 rounds with 3 models) or
+  two models appear without showing whether they are sequential rounds, ask one short question
+  before any write and stop.
+- **Per-round mode and pre-validation.** Before step 1 (or before step 4 when resuming there),
+  validate every round that can run against `audit`'s mode files (`references/subagent.md` and
+  `references/cli.md`) and verify that each required CLI command is on `PATH`:
+  - With `cli`, validate the round's words against `references/cli.md` alone.
+  - Without `cli`, if the round's words are valid for the current client's subagent
+    (`references/subagent.md`) and this agent can launch subagents, keep them without `cli`.
+  - Without `cli`, if the round names an agent, model, or effort that the current client's
+    subagent cannot run (or this agent cannot launch subagents and the round names a model or
+    agent), and `references/cli.md` accepts those words cleanly, prepend `cli` for that round
+    automatically instead of asking.
+  - Without `cli`, if this agent cannot launch subagents and the round names no model or agent,
+    ask for `cli` before any work.
+  - Otherwise, or when a required CLI command is missing from `PATH`, ask in one line with the
+    accepted values and stop before any write.
+
+For every scheduled round, run `audit` with the reference and that round's words. A failed
+audit stops the chain: it never counts as an audit without defects. Check every reported point
+against the repository. Retain only real defects of normal operation (wrong result, loss,
+inconsistent state, regression, unmet criterion, decision left to the build) and set the others
+aside with their reason.
+
+- **Default schedule.** Run round 1. Repeat once with the same words only when corrections
+  changed the approach or behavior, not for a local touch-up.
+- **Explicit schedule (N rounds, N >= 1).** Run rounds 1 to N in order. After round `i < N`:
+  - If defects were retained, correct them and run round `i + 1`. Skip round `i + 1` only when
+    the user stated a cap such as "up to 3 audits", round `i + 1` uses the same auditor, model,
+    and effort, and the correction was a local touch-up.
+  - If no defect was retained, skip any immediately following round that uses the same auditor,
+    model, and effort (stopping early when no remaining round uses a different one), and run
+    the next round that uses a different auditor, model, or effort.
+- **After the last round of either schedule.** Correct a remaining real defect if a local
+  touch-up is enough. Otherwise give it to the user and stop.
 
 ### Specification advisor
 
@@ -167,19 +222,12 @@ works:
   the CLI mode file of the `audit` skill, when `codex` is on `PATH`). If that still leaves a
   major blockage unsettled, ask the user that single decision and stop for their answer.
 
-For both audits, check every point against the repository. Retain the real defects of normal
-operation (wrong result, loss, inconsistent state, regression, unmet criterion, decision left to
-the build) and set the others aside with their reason. Repeat the audit only once, and only if
-the corrections changed the approach or the behavior, not for a local touch-up. A real defect
-left after this second audit is corrected if a local touch-up is enough; otherwise, give it to
-the user and stop. A failed audit stops the chain: it never counts as an audit without defects.
-
 ## Finish
 
 In a few sentences, say what the delivery changes, cite the delivered Task or Plan by Nestor's
-item citation rule and give the pull request link, any audit points set aside and any
-corrections pushed after the last audit. End with the next step: review and merge, with `ship`
-when the target is `main`, the only branch it handles. Never merge, wait for CI, publish or
-deploy.
+item citation rule and give the pull request link, which audit rounds ran (or were skipped)
+when customized, any audit points set aside and any corrections pushed after the last audit.
+End with the next step: review and merge, with `ship` when the target is `main`, the only
+branch it handles. Never merge, wait for CI, publish or deploy.
 
 On the non-code rail, finish as [references/non-code.md](references/non-code.md) says.
