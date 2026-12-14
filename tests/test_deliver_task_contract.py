@@ -86,3 +86,59 @@ class DeliverTaskContract(unittest.TestCase):
         self.assertIn("the final content of each message sent: recipients, subject and text, not only a draft id.", act)
         self.assertNotIn("when it is not recorded there yet", normalized)
         self.assertNotIn("redo the drafts", normalized)
+
+    def test_audit_cycles_and_models_are_configurable_in_plain_words(self):
+        text = (SKILL / "SKILL.md").read_text()
+        normalized = " ".join(text.split())
+        frontmatter = re.match(r"---\n(.*?)\n---", text, re.DOTALL)
+        metadata = yaml.safe_load(frontmatter.group(1))
+        self.assertIn("[audit instructions]", metadata["argument-hint"])
+        interface = yaml.safe_load((SKILL / "agents/openai.yaml").read_text())["interface"]
+        self.assertIn("[audit instructions]", interface["default_prompt"])
+
+        self.assertIn("### Audit plan and cycles", normalized)
+        self.assertLess(
+            normalized.index("### Audit plan and cycles"),
+            normalized.index("### Specification advisor"),
+        )
+        advisor = normalized[normalized.index("### Specification advisor"):normalized.index("## Finish")]
+        self.assertNotIn("For both audits", advisor)
+
+        audits = normalized[normalized.index("### Audit plan and cycles"):normalized.index("### Specification advisor")]
+        for phrase in (
+            "two ordered schedules, `spec` and `code` (pull request)",
+            "explicit list of 0 to N rounds",
+            "Raw `audit` words or a single model given without a round count or sequence keep the default schedule.",
+            "Only an explicit count (`0`, `1`, `2 audits`, `up to 3 audits`) or a sequence of models (`opus then codex astra`) creates an explicit schedule.",
+            "configure only that phase",
+            "apply to both phases",
+            "ask one short question before any write and stop",
+            "validate every round that can run against `audit`'s mode files",
+            "verify that each required CLI command is on `PATH`",
+            "when a required CLI command is missing from `PATH`, ask in one line with the accepted values and stop before any write",
+            "prepend `cli` for that round automatically instead of asking",
+            "ask for `cli` before any work",
+            "After that second audit, correct a remaining real defect if a local touch-up is enough; otherwise give it to the user and stop.",
+            "correcting every round's retained defects (including on round N",
+            'When the user stated a cap such as "up to 3 audits" and the correction was a local touch-up, skip any immediately following round that uses the same auditor, model, and effort (stopping early when no remaining round uses a different one).',
+            "skip any immediately following round that uses the same auditor, model, and effort",
+            "run the next round that uses a different auditor, model, or effort",
+            "A failed audit stops the chain: it never counts as an audit without defects.",
+        ):
+            self.assertIn(phrase, audits)
+
+    def test_zero_audits_sync_target_branch_and_stop_at_step_4(self):
+        normalized = " ".join((SKILL / "SKILL.md").read_text().split())
+        self.assertIn(
+            "even when the spec audit schedule has 0 rounds, if `git.targetBranch` is missing or differs from the resolved target",
+            normalized,
+        )
+        self.assertIn(
+            "fix only the defects retained from that round (do not reopen points already set aside in an earlier round)",
+            normalized,
+        )
+        self.assertIn(
+            "step 4 (when the code audit schedule has 0 rounds, say nothing remains to run and stop)",
+            normalized,
+        )
+        self.assertIn("or explicit audit instructions signal the code rail", normalized)
