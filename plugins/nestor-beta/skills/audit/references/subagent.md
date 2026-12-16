@@ -29,8 +29,9 @@ and stop there. Read and write nothing before a valid choice comes back.
 
 Launch one subagent through the client's own mechanism, with the whole brief as its prompt.
 The subagent inherits the calling agent's configuration, such as its MCP servers,
-instructions and hooks, without any restriction of its tools: the brief's rules are what
-keep it read-only and out of the journal.
+instructions and hooks, without any restriction of its tools. It may use the client's web
+search and web reading tools; the brief's rules, not its tools, are what keep it read-only
+and out of the journal.
 
 Wait for the subagent to end; its last message is the report. On the user's invocation,
 say meanwhile in one sentence that the audit is running, with the client and, when one was
