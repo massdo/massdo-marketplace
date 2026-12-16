@@ -71,16 +71,17 @@ For Claude, `<model>` is the family name, which Claude Code resolves to its late
 the full name of the version the user named:
 
 ```sh
-claude -p --safe-mode --setting-sources "" --model <model> --effort <effort> --tools Bash --allowedTools "Bash(git ls-tree *)" --permission-mode dontAsk --no-session-persistence < <dir>/brief.md > <dir>/report.md 2> <dir>/audit.log
+claude -p --safe-mode --setting-sources "" --model <model> --effort <effort> --tools Bash,WebSearch,WebFetch --allowedTools "Bash(git ls-tree *),WebSearch,WebFetch" --permission-mode dontAsk --no-session-persistence < <dir>/brief.md > <dir>/report.md 2> <dir>/audit.log
 ```
 
 `--safe-mode` and the empty `--setting-sources` keep the user's CLAUDE.md files, memory,
 settings, plugins, hooks and MCP servers out of the audit: nothing from another session
 enters it, and the auditor cannot write to the journal. Claude Code keeps its own sign-in.
-`--tools Bash` with `--permission-mode dontAsk` leaves the auditor only the commands that
-change nothing: Git reads run, while file writes and network requests are refused without
-waiting for an approval. `--allowedTools` adds `git ls-tree`, a read that Claude Code does
-not count among them. `--no-session-persistence` keeps the audit out of the user's
+`--tools Bash,WebSearch,WebFetch` with `--permission-mode dontAsk` leaves the auditor only
+the commands that change nothing, plus web search and page reads: Git reads run, while file
+writes and network requests from Bash commands are refused without waiting for an approval.
+`--allowedTools` adds `git ls-tree`, a read that Claude Code does not count among them, and
+lets WebSearch and WebFetch read the web without an approval. `--no-session-persistence` keeps the audit out of the user's
 sessions.
 
 For Antigravity, `<model>` is the model read above, such as `gemini-4-neon`. Its sandbox lets
