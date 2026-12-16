@@ -2,8 +2,8 @@
 
 With the word `cli`, a Codex, Claude or Antigravity agent audits in its own process, outside
 this conversation. The calling agent writes the brief to a file, launches the agent's command
-and reads the report back from a file. The auditor only reads the repository and has no
-access to the journal.
+and reads the report back from a file. The auditor only reads the repository and the web,
+and has no access to the journal.
 
 ## Read the words
 
