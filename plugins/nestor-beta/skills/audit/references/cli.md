@@ -81,8 +81,8 @@ enters it, and the auditor cannot write to the journal. Claude Code keeps its ow
 the commands that change nothing, plus web search and page reads: Git reads run, while file
 writes and network requests from Bash commands are refused without waiting for an approval.
 `--allowedTools` adds `git ls-tree`, a read that Claude Code does not count among them, and
-lets WebSearch and WebFetch read the web without an approval. `--no-session-persistence` keeps the audit out of the user's
-sessions.
+lets WebSearch and WebFetch read the web without an approval. `--no-session-persistence`
+keeps the audit out of the user's sessions.
 
 For Antigravity, `<model>` is the model read above, such as `gemini-4-neon`. Its sandbox lets
 commands write in the folder they run in, so the audit runs in a disposable repository that

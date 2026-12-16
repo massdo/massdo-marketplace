@@ -38,4 +38,5 @@ In every mode, the brief gives the auditor these rules:
   first; a single concrete example in two or three sentences; numbered solutions, one
   imperative action per line. No file paths and no detailed evidence, except the source
   URL of an external fact. Keep only the issues that occur in the nominal flow, never one
-  built on an unfavorable scenario that nothing establishes. Without any issue, a single line under the first heading says so.
+  built on an unfavorable scenario that nothing establishes. Without any issue, a single
+  line under the first heading says so.
