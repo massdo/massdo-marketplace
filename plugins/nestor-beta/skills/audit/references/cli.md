@@ -54,7 +54,7 @@ For Codex, `<model>` is the model read above, such as `gpt-6.2-sol` or `gpt-6.3-
 `find -L ~/.codex/skills ~/.agents/skills -name SKILL.md` returns:
 
 ```sh
-codex exec --ignore-user-config -c 'skills.bundled.enabled=false' -c 'skills.config=[<skills-off>]' --model <model> --config 'model_reasoning_effort="<effort>"' --sandbox read-only --cd <repo-root> --output-last-message <dir>/report.md - < <dir>/brief.md > <dir>/audit.log 2>&1
+codex exec --ignore-user-config -c 'skills.bundled.enabled=false' -c 'skills.config=[<skills-off>]' --model <model> --config 'model_reasoning_effort="<effort>"' -c 'web_search="live"' --sandbox read-only --cd <repo-root> --output-last-message <dir>/report.md - < <dir>/brief.md > <dir>/audit.log 2>&1
 ```
 
 `--ignore-user-config` keeps the user's memories, MCP servers, plugins and hooks out of the
@@ -62,8 +62,10 @@ audit: nothing from another session enters it, and the auditor cannot write to t
 Codex keeps its own sign-in. It still loads skills without that configuration, so the two
 `skills` overrides turn off its bundled skills and each of the user's own; a whole skills
 folder cannot be turned off at once. `--sandbox read-only` lets the auditor change nothing
-and gives it no network, which is why the calling agent fetches and pins the commits
-beforehand.
+and gives its commands no network, which is why the calling agent fetches and pins the
+commits beforehand. `web_search="live"` lets it search and read the web live through Codex's
+hosted web search tool, which the sandbox does not cut off; since `--ignore-user-config`
+drops the user's configuration, the override sets it here.
 
 For Claude, `<model>` is the family name, which Claude Code resolves to its latest model, or
 the full name of the version the user named:
