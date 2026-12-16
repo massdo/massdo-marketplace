@@ -89,7 +89,7 @@ commands write in the folder they run in, so the audit runs in a disposable repo
 holds only the pinned commits. Write `<dir>/settings.json`:
 
 ```json
-{"toolPermission": "request-review", "permissions": {"allow": ["command(git show)", "command(git diff)", "command(git grep)", "command(git log)", "command(git ls-tree)"], "deny": ["write_file(*)", "read_url(*)", "execute_url(*)", "mcp(*)"]}}
+{"toolPermission": "request-review", "permissions": {"allow": ["command(git show)", "command(git diff)", "command(git grep)", "command(git log)", "command(git ls-tree)", "read_url(*)"], "deny": ["write_file(*)", "execute_url(*)", "mcp(*)"]}}
 ```
 
 Then, from the repository root, with every SHA of the brief as `<shas>`:
@@ -102,12 +102,17 @@ git -C <dir>/repo fetch -q "$(git rev-parse --path-format=absolute --git-common-
 
 Add to the brief, for this agent only, that the working directory has no checked-out files,
 that it may run only those five Git commands, one per call, without a pipe or a redirection,
-and that `report` holds the whole report. Print mode refuses what would need an approval, and
-a refusal can end the audit early. `--settings` applies to this run only and is never saved.
-`DEVELOPER_DIR` lets the Git of macOS run inside the sandbox; elsewhere it stays empty.
-The sandbox blocks the network and writes outside the disposable repository, and the deny
-rules block file tools, web reads and MCP servers, the journal included. Antigravity still
-loads the user's global instructions and keeps the conversation in its history.
+that it may read web pages with its URL reading tool, and that `report` holds the whole
+report. Under `request-review`, a command outside the five `command(...)` rules needs an
+approval, which print mode refuses, and a refusal can end the audit early. `--settings`
+applies to this run only and is never saved. `DEVELOPER_DIR` lets the Git of macOS run
+inside the sandbox; elsewhere it stays empty. The sandbox keeps writes inside the disposable
+repository. The Antigravity documentation says that the domains `read_url` allows join the
+sandbox's network allowlist, so with `read_url(*)` the sandbox's commands have the network
+too, which changes nothing for the five Git reads of a local disposable repository. The deny
+rules block file writes, the browser and MCP servers, the journal included, and the brief's
+web rule also forbids sending anything. Antigravity still loads the user's global
+instructions and keeps the conversation in its history.
 
 Write the `structured_output.report` value of `result.json` to `<dir>/report.md` as is. When
 it is missing, the audit failed and its cause is in `result.json` or `audit.log`.
