@@ -1,5 +1,5 @@
 {
-  "version": "0.22.0",
-  "version_hash": "06af17fa9f78197e",
-  "changelog": "Allow deliver-task audit round counts and per-round models to be configured in plain words, with automatic CLI promotion for cross-client models and distinct-auditor early-stop rules."
+  "version": "0.23.0",
+  "version_hash": "f32051c5908d4fe9",
+  "changelog": "Give audit auditors read-only web access: live web search for Codex, WebSearch and WebFetch for Claude, read_url for Antigravity, with brief rules against web prompt injection."
 }

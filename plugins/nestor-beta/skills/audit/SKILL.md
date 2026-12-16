@@ -15,7 +15,7 @@ audit: each step lives in the reference files it names.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206af17fa9f78197e" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2f32051c5908d4fe9" }` on every Nestor MCP call.
 
 ## 1. Invocation
 
