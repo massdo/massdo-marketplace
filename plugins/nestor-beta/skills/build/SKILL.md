@@ -114,9 +114,9 @@ language they are written in does not count. Without such a rule, they are in En
    work branch and PR, including when those Git fields are missing in Nestor. Use these
    resolved references in step 4; persist missing fields only after reservation succeeds.
    If the target is unset, save the validated `git.targetBranch` with `update_item` on the
-   context, using its held pair. Use the resulting pair when the context is also the selection; otherwise
-   retain each object's own pair. Continue directly to reserve without an inspect call.
-   A recorded different target requires explicit resolution.
+   context, using its held pair. Use the resulting pair when the context is also the
+   selection; otherwise retain each object's own pair. Continue directly to reserve without
+   an inspect call. A recorded different target requires explicit resolution.
 4. Resolve the intended checkout to the shared work branch when present, otherwise
    `origin/<targetBranch>`. Before switching, inspect that ref read-only with Git. Check
    applicable cited files and symbols, allowing harmless line-number drift. For each external
