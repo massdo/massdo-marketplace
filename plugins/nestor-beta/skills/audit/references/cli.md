@@ -2,8 +2,8 @@
 
 With the word `cli`, a Codex, Claude or Antigravity agent audits in its own process, outside
 this conversation. The calling agent writes the brief to a file, launches the agent's command
-and reads the report back from a file. The auditor only reads the repository and has no
-access to the journal.
+and reads the report back from a file. The auditor only reads the repository and the web,
+and has no access to the journal.
 
 ## Read the words
 
@@ -54,7 +54,7 @@ For Codex, `<model>` is the model read above, such as `gpt-6.2-sol` or `gpt-6.3-
 `find -L ~/.codex/skills ~/.agents/skills -name SKILL.md` returns:
 
 ```sh
-codex exec --ignore-user-config -c 'skills.bundled.enabled=false' -c 'skills.config=[<skills-off>]' --model <model> --config 'model_reasoning_effort="<effort>"' --sandbox read-only --cd <repo-root> --output-last-message <dir>/report.md - < <dir>/brief.md > <dir>/audit.log 2>&1
+codex exec --ignore-user-config -c 'skills.bundled.enabled=false' -c 'skills.config=[<skills-off>]' --model <model> --config 'model_reasoning_effort="<effort>"' -c 'web_search="live"' --sandbox read-only --cd <repo-root> --output-last-message <dir>/report.md - < <dir>/brief.md > <dir>/audit.log 2>&1
 ```
 
 `--ignore-user-config` keeps the user's memories, MCP servers, plugins and hooks out of the
@@ -62,31 +62,34 @@ audit: nothing from another session enters it, and the auditor cannot write to t
 Codex keeps its own sign-in. It still loads skills without that configuration, so the two
 `skills` overrides turn off its bundled skills and each of the user's own; a whole skills
 folder cannot be turned off at once. `--sandbox read-only` lets the auditor change nothing
-and gives it no network, which is why the calling agent fetches and pins the commits
-beforehand.
+and gives its commands no network, which is why the calling agent fetches and pins the
+commits beforehand. `web_search="live"` lets it search and read the web live through Codex's
+hosted web search tool, which the sandbox does not cut off; since `--ignore-user-config`
+drops the user's configuration, the override sets it here.
 
 For Claude, `<model>` is the family name, which Claude Code resolves to its latest model, or
 the full name of the version the user named:
 
 ```sh
-claude -p --safe-mode --setting-sources "" --model <model> --effort <effort> --tools Bash --allowedTools "Bash(git ls-tree *)" --permission-mode dontAsk --no-session-persistence < <dir>/brief.md > <dir>/report.md 2> <dir>/audit.log
+claude -p --safe-mode --setting-sources "" --model <model> --effort <effort> --tools Bash,WebSearch,WebFetch --allowedTools "Bash(git ls-tree *),WebSearch,WebFetch" --permission-mode dontAsk --no-session-persistence < <dir>/brief.md > <dir>/report.md 2> <dir>/audit.log
 ```
 
 `--safe-mode` and the empty `--setting-sources` keep the user's CLAUDE.md files, memory,
 settings, plugins, hooks and MCP servers out of the audit: nothing from another session
 enters it, and the auditor cannot write to the journal. Claude Code keeps its own sign-in.
-`--tools Bash` with `--permission-mode dontAsk` leaves the auditor only the commands that
-change nothing: Git reads run, while file writes and network requests are refused without
-waiting for an approval. `--allowedTools` adds `git ls-tree`, a read that Claude Code does
-not count among them. `--no-session-persistence` keeps the audit out of the user's
-sessions.
+`--tools Bash,WebSearch,WebFetch` with `--permission-mode dontAsk` leaves the auditor only
+the commands that change nothing, plus web search and page reads: Git reads run, while file
+writes and network requests from Bash commands are refused without waiting for an approval.
+`--allowedTools` adds `git ls-tree`, a read that Claude Code does not count among them, and
+lets WebSearch and WebFetch read the web without an approval. `--no-session-persistence`
+keeps the audit out of the user's sessions.
 
 For Antigravity, `<model>` is the model read above, such as `gemini-4-neon`. Its sandbox lets
 commands write in the folder they run in, so the audit runs in a disposable repository that
 holds only the pinned commits. Write `<dir>/settings.json`:
 
 ```json
-{"toolPermission": "request-review", "permissions": {"allow": ["command(git show)", "command(git diff)", "command(git grep)", "command(git log)", "command(git ls-tree)"], "deny": ["write_file(*)", "read_url(*)", "execute_url(*)", "mcp(*)"]}}
+{"toolPermission": "request-review", "permissions": {"allow": ["command(git show)", "command(git diff)", "command(git grep)", "command(git log)", "command(git ls-tree)", "read_url(*)"], "deny": ["write_file(*)", "execute_url(*)", "mcp(*)"]}}
 ```
 
 Then, from the repository root, with every SHA of the brief as `<shas>`:
@@ -99,12 +102,17 @@ git -C <dir>/repo fetch -q "$(git rev-parse --path-format=absolute --git-common-
 
 Add to the brief, for this agent only, that the working directory has no checked-out files,
 that it may run only those five Git commands, one per call, without a pipe or a redirection,
-and that `report` holds the whole report. Print mode refuses what would need an approval, and
-a refusal can end the audit early. `--settings` applies to this run only and is never saved.
-`DEVELOPER_DIR` lets the Git of macOS run inside the sandbox; elsewhere it stays empty.
-The sandbox blocks the network and writes outside the disposable repository, and the deny
-rules block file tools, web reads and MCP servers, the journal included. Antigravity still
-loads the user's global instructions and keeps the conversation in its history.
+that it may read web pages with its URL reading tool, and that `report` holds the whole
+report. Under `request-review`, a command outside the five `command(...)` rules needs an
+approval, which print mode refuses, and a refusal can end the audit early. `--settings`
+applies to this run only and is never saved. `DEVELOPER_DIR` lets the Git of macOS run
+inside the sandbox; elsewhere it stays empty. The sandbox keeps writes inside the disposable
+repository. The Antigravity documentation says that the domains `read_url` allows join the
+sandbox's network allowlist, so with `read_url(*)` the sandbox's commands have the network
+too, which changes nothing for the five Git reads of a local disposable repository. The deny
+rules block file writes, the browser and MCP servers, the journal included, and the brief's
+web rule also forbids sending anything. Antigravity still loads the user's global
+instructions and keeps the conversation in its history.
 
 Write the `structured_output.report` value of `result.json` to `<dir>/report.md` as is. When
 it is missing, the audit failed and its cause is in `result.json` or `audit.log`.
