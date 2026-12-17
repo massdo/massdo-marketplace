@@ -1,5 +1,5 @@
 {
-  "version": "0.24.0",
-  "version_hash": "e3d2dbb91dab97f6",
-  "changelog": "Tolerate a trailing agent attribution block under the nestor tasks footer in doctor, ship, build and deliver-task, keep it out of release notes, and add no agent attribution of their own."
+  "version": "0.25.0",
+  "version_hash": "d4242f88ce1f4b15",
+  "changelog": "Let doctor name ordinary tasks that no footer cites, look for their Nestor evidence (a note linked by documents) and clues, and close them only on the user's explicit selection."
 }
