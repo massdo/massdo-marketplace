@@ -110,11 +110,11 @@ language they are written in does not count. Without such a rule, they are in En
    any trailing agent attribution block as the `nestor-beta` skill defines it. Conflicting
    references, several matching PRs or a different base stop the build. Never infer
    ownership from a branch name. When exactly one PR matches, check its head and URL
-   against any recorded references, then adopt its `headRefName` and `url` as the shared work branch and PR,
-   including when those Git fields are missing in Nestor. Use these resolved references
-   in step 4; persist missing fields only after reservation succeeds. If the target is
-   unset, save the validated `git.targetBranch` with `update_item` on the context, using its
-   held pair. Use the resulting pair when the context is also the selection; otherwise
+   against any recorded references, then adopt its `headRefName` and `url` as the shared
+   work branch and PR, including when those Git fields are missing in Nestor. Use these
+   resolved references in step 4; persist missing fields only after reservation succeeds.
+   If the target is unset, save the validated `git.targetBranch` with `update_item` on the
+   context, using its held pair. Use the resulting pair when the context is also the selection; otherwise
    retain each object's own pair. Continue directly to reserve without an inspect call.
    A recorded different target requires explicit resolution.
 4. Resolve the intended checkout to the shared work branch when present, otherwise
@@ -226,7 +226,8 @@ For the active Task, before completion:
    Check the full local commit SHA against the pushed remote head and PR head. Correct
    metadata and reread when needed. A trailing agent attribution block under the footer is
    not a metadata defect: never rewrite the description only to remove it. A failed push,
-   missing PR or wrong reference stops completion. Record the verified `git.pullRequestUrl` on the context with ownership.
+   missing PR or wrong reference stops completion. Record the verified
+   `git.pullRequestUrl` on the context with ownership.
 4. Call `manage_build(operation: "complete", id: activeTaskId)` with that Task's held pair,
    ownership and `completionEvidence`: an observed result for every exact `doneWhen`
    criterion and every exact step verification command, the full pushed commit SHA, and

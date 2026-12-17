@@ -579,8 +579,9 @@ with its useful link, then the next proposed action block if one remains.
    repository documents it. Propose it as the level 1 block, the release in the action line
    and what it publishes on the ⚠ line; give the commit, the notes, the assets and the command
    when the user asks. Notes that reuse pull request descriptions leave their `nestor tasks:`
-   footer out, with any trailing agent attribution block that follows it. When the procedure needs edits first — a version bump, a changelog, a release
-   pull request — prepare them here and show them when the user asks; opening or pushing them
+   footer out, with any trailing agent attribution block that follows it. When the
+   procedure needs edits first — a version bump, a changelog, a release pull request —
+   prepare them here and show them when the user asks; opening or pushing them
    is an action that needs its own agreement. Never create a tag that disagrees
    with the versions the repository declares. `gh release create <tag> --repo OWNER/REPO`
    creates the tag itself when it does not exist, so add `--verify-tag` when the tag is meant
