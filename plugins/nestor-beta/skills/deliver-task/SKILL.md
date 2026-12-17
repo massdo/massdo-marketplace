@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f32051c5908d4fe9" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2e3d2dbb91dab97f6" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -151,6 +151,9 @@ a question to the user or a stop given here.
      in a linked worktree with `--worktree`, in the checkout without. A dirty tree stops the work.
    - Make ordinary commits within the specification, rerun its checks and the repository's, push
      without force, keep the description and its `nestor tasks:` footer true, and report changes.
+     The footer follows the `nestor-beta` skill's rule: a
+     trailing agent attribution block that the environment adds under it is tolerated, never
+     rewritten away.
 
 An agent that cannot launch a subagent, because its client has none or it is one itself, does
 the build and the corrections in this conversation.

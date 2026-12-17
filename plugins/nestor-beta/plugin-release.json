@@ -1,5 +1,5 @@
 {
-  "version": "0.23.0",
-  "version_hash": "f32051c5908d4fe9",
-  "changelog": "Give audit auditors read-only web access: live web search for Codex, WebSearch and WebFetch for Claude, read_url for Antigravity, with brief rules against web prompt injection."
+  "version": "0.24.0",
+  "version_hash": "e3d2dbb91dab97f6",
+  "changelog": "Tolerate a trailing agent attribution block under the nestor tasks footer in doctor, ship, build and deliver-task, keep it out of release notes, and add no agent attribution of their own."
 }
