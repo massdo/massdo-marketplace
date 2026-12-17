@@ -106,10 +106,11 @@ language they are written in does not count. Without such a rule, they are in En
    (or the autonomous Task's Git fields). An attached direct build reuses that context;
    it does not create an independent PR. Read open PR footers with
    `gh pr list --state open --limit 1000 --json number,url,headRefName,baseRefName,body` and
-   compare the actual contributing family with those references. Conflicting references,
-   several matching PRs or a different base stop the build. Never infer ownership from
-   a branch name. When exactly one PR matches, check its head and URL against any recorded
-   references, then adopt its `headRefName` and `url` as the shared work branch and PR,
+   compare the actual contributing family with those references, reading each footer above
+   any trailing agent attribution block as the `nestor-beta` skill defines it. Conflicting
+   references, several matching PRs or a different base stop the build. Never infer
+   ownership from a branch name. When exactly one PR matches, check its head and URL
+   against any recorded references, then adopt its `headRefName` and `url` as the shared work branch and PR,
    including when those Git fields are missing in Nestor. Use these resolved references
    in step 4; persist missing fields only after reservation succeeds. If the target is
    unset, save the validated `git.targetBranch` with `update_item` on the context, using its
@@ -210,7 +211,7 @@ For the active Task, before completion:
 1. Push the common branch without force or history rewriting. Open or update its common PR
    with `gh`, explicitly using `targetBranch` as base when creating it. Keep hooks enabled.
    Adjust the title and description, in that language, to the complete current scope.
-2. End its description with one visible last line, nothing after it:
+2. End its description with one visible last line, the last you write:
 
    ```
    nestor tasks: brown_turtle, gray_xerinae, copper_manatee
@@ -218,12 +219,14 @@ For the active Task, before completion:
 
    Use exact returned slugs, once each, comma-space separated. Keep existing contributors
    and add the Tasks and Plans the changes actually contribute to; dependencies alone do
-   not belong. Keep all Nestor references in this footer.
+   not belong. Keep all Nestor references in this footer. A
+   trailing agent attribution block that the environment adds under it is tolerated.
 3. Read back `gh pr view --json url,state,title,body,baseRefName,headRefName,headRefOid`.
    Verify OPEN, target base, common head branch, descriptive title in that language and footer.
    Check the full local commit SHA against the pushed remote head and PR head. Correct
-   metadata and reread when needed. A failed push, missing PR or wrong reference stops
-   completion. Record the verified `git.pullRequestUrl` on the context with ownership.
+   metadata and reread when needed. A trailing agent attribution block under the footer is
+   not a metadata defect: never rewrite the description only to remove it. A failed push,
+   missing PR or wrong reference stops completion. Record the verified `git.pullRequestUrl` on the context with ownership.
 4. Call `manage_build(operation: "complete", id: activeTaskId)` with that Task's held pair,
    ownership and `completionEvidence`: an observed result for every exact `doneWhen`
    criterion and every exact step verification command, the full pushed commit SHA, and

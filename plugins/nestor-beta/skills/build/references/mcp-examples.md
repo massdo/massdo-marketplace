@@ -74,8 +74,9 @@ Once owned, create or reuse the common branch and record it on the root:
 ```
 
 For an autonomous Task, that Git patch addresses the Task instead. Persist a missing branch
-and PR recovered from one matching footer together only after reservation succeeds. A direct attached
-Task and a selected sub-plan share the root's branch and PR, not an independent PR.
+and PR recovered from one matching footer, read above any trailing agent attribution block,
+together only after reservation succeeds. A direct attached Task and a selected sub-plan
+share the root's branch and PR, not an independent PR.
 
 On a reserve refusal, report its code, message and supplied `details.id` / `dependencyId`,
 then stop without inspecting automatically, trying another child or patching status. A
