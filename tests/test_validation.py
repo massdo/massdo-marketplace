@@ -319,6 +319,45 @@ class RepositoryValidation(unittest.TestCase):
         self.assertIn("does not take the current item from a precondition conflict", result.stderr)
         self.assertIn("drops the empty-conflict get_item fallback", result.stderr)
 
+    def test_nestor_update_without_held_pair_requires_read_first(self):
+        for name in ("nestor", "nestor-beta"):
+            shutil.copytree(ROOT / "plugins" / name, self.root / "plugins" / name)
+        self.check()
+        path = "plugins/nestor/skills/nestor/SKILL.md"
+        original = (self.root / path).read_text()
+        self.write(path, "\n".join(
+            line for line in original.splitlines()
+            if not line.startswith("- `update_without_held_pair`:")
+        ) + "\n")
+        result = self.check(ok=False)
+        self.assertIn("omits antipattern 'update_without_held_pair'", result.stderr)
+        self.write(path, original)
+        self.write(path, original.replace(
+            "Never call `update_item` without `expectedVersion` and `expectedEtag`",
+            "Call `update_item` with the fields you want to change",
+        ))
+        result = self.check(ok=False)
+        self.assertIn("does not require a held pair before update_item", result.stderr)
+        self.write(path, original)
+        cases = (
+            (
+                "call `update_item` without a precondition",
+                "obsolete update_item without a precondition instruction",
+            ),
+            (
+                "including a missing precondition",
+                "obsolete missing precondition fallback instruction",
+            ),
+        )
+        for name in ("nestor", "nestor-beta"):
+            for obsolete, diagnostic in cases:
+                with self.subTest(plugin=name, obsolete=obsolete):
+                    extra = f"plugins/{name}/skills/example/references/obsolete-precondition.md"
+                    self.write(extra, f"Do not {obsolete}.\n")
+                    result = self.check(ok=False)
+                    self.assertIn(diagnostic, result.stderr)
+                    (self.root / extra).unlink()
+
     def test_nestor_distributed_resources_reject_obsolete_item_version_tool(self):
         for name in ("nestor", "nestor-beta"):
             shutil.copytree(ROOT / "plugins" / name, self.root / "plugins" / name)
