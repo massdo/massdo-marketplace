@@ -308,6 +308,7 @@ for plugin in plugin_dirs:
                 "post_success_get_item",
                 "stale_version_etag_pair",
                 "mixed_version_etag_reads",
+                "update_without_held_pair",
             ):
                 check(
                     section is not None
@@ -338,9 +339,9 @@ for plugin in plugin_dirs:
                 "nestor: skill does not forbid the post-success get_item pattern",
             )
             check(
-                "When no valid pair is held, call `update_item` without a precondition."
+                "Never call `update_item` without `expectedVersion` and `expectedEtag`"
                 in skill_text,
-                "nestor: skill does not permit a direct mutation without a held pair",
+                "nestor: skill does not require a held pair before update_item",
             )
             check(
                 "Take that current item from `details.current` when the conflict includes it."
@@ -570,6 +571,10 @@ for name in ("nestor", "nestor-beta"):
         where = resource.relative_to(ROOT)
         check("get_item_version" not in text,
               f"{where}: obsolete get_item_version instruction")
+        check("call `update_item` without a precondition" not in text,
+              f"{where}: obsolete update_item without a precondition instruction")
+        check("including a missing precondition" not in text,
+              f"{where}: obsolete missing precondition fallback instruction")
         for block in re.findall(r"```json\n(.*?)\n```", text, re.DOTALL):
             try:
                 example = json.loads(block)
