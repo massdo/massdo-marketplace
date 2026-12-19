@@ -24,7 +24,7 @@ const FLOW_TOOLS = new Set([
   "thoth_finish_template_parts",
   "thoth_add_previous_version",
   "thoth_declare_no_previous_version",
-  "thoth_write_style_instruction",
+  "thoth_propose_style_instruction",
 ]);
 
 const input = normalizeHookInput(await readHookInput());

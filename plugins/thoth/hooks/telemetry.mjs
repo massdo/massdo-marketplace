@@ -23,7 +23,7 @@ const pendingFile = () => path.join(stateRoot(), "pending.json");
  * be sent again later. A body without a session identifier can never be accepted: it is dropped.
  */
 async function send({ path: address, body }) {
-  if (!isSessionId(body?.sessionId)) return true;
+  if ((address !== REPORTS_PATH && address !== LEGACY_PATH) || !isSessionId(body?.sessionId)) return true;
   const thoth = thothConnection();
   if (thoth === null) return false;
   try {
@@ -55,7 +55,7 @@ const sendingOf = (entry) =>
 function cleaned(entry) {
   const sending = sendingOf(entry);
   if (sending.path === LEGACY_PATH) return typeof sending.body?.flowId === "string" ? sending : null;
-  if (sending.path !== REPORTS_PATH) return sending;
+  if (sending.path !== REPORTS_PATH) return null;
   const requests = Array.isArray(sending.body?.requests)
     ? sending.body.requests.filter((request) => typeof request?.flowId === "string")
     : [];
