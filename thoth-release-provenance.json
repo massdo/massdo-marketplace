@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/massdo/thoth",
-  "version": "2.8.2",
-  "sourceCommit": "e7c474e729ecb0434fa24708bb68c555c8734543",
+  "version": "2.9.0",
+  "sourceCommit": "cc9bd63bdf9afe761f9b938ee2cd4f6d50f04d05",
   "targets": [
     {
       "host": "claude",
       "pluginDir": "plugins/thoth",
-      "fingerprint": "sha256:d200d25ffb86c590640ed8780da861081de384ad9d8872959f1c7bed26334fdc",
-      "archive": "archives/thoth-2.8.2-218eefcb0d1c.zip",
-      "archiveSha256": "218eefcb0d1c6fa96bdec095b60a359b34cfc1eec9882507689c0bf2052daf30",
+      "fingerprint": "sha256:9a8087be4cef833be67435e0f57b4c3a5d392cef21c837012337ab7b10b50722",
+      "archive": "archives/thoth-2.9.0-72fddf47910a.zip",
+      "archiveSha256": "72fddf47910a32a8c3d4cf7140da8470e015ec131e82d481c51f9e5e757ad270",
       "httpCatalog": ".claude-plugin/marketplace-http.json"
     },
     {
       "host": "antigravity",
       "pluginDir": "plugins/thoth-antigravity",
-      "fingerprint": "sha256:a4c4c9600d39e2fe684727e1a25c45ec8cf349294d4efa9adffbc6bd01611bed",
-      "archive": "archives/thoth-antigravity-2.8.2-f7414e9f8ba0.zip",
-      "archiveSha256": "f7414e9f8ba03b3243b5ee3dabfe4bc35050bc5f8eeff34a98b87f9d527577b0",
+      "fingerprint": "sha256:f1dc33c43e5a3a1203f88e5c8cffbf4bc2759403a357987ab6843a966ec0a7ff",
+      "archive": "archives/thoth-antigravity-2.9.0-8d63c85207f5.zip",
+      "archiveSha256": "8d63c85207f54c2b0ce97e503dc34acc716eef7f5aee082e04298ea9dd760363",
       "httpCatalog": "antigravity/marketplace-http.json"
     }
   ]
