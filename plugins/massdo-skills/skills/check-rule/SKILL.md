@@ -58,7 +58,8 @@ one, otherwise ask the same question in text, then end the turn.
 
 A "yes" covers one step only. A vague answer, another question or silence means no. A
 refusal stops all proposals. Prove needs its own distinct "yes", given after you announce
-its temporary writes and commands.
+its temporary writes and commands. Prove writes only in a throwaway worktree that it then
+removes, never in the user's checkout; announce it that way.
 
 ## Scope
 
