@@ -324,6 +324,7 @@ Changes how your agent talks to you, and reads or cleans your code on request. A
 - `/massdo-skills:extract-signal` — sorts raw text, then acts on it (`raw` returns the sorted text only)
 - `/massdo-skills:implicit-state-machines` — finds the state machines your code never declares, checks their transitions and says if an explicit form is worth it; it never edits code (give a path to narrow it)
 - `/massdo-skills:delete-comment` — sorts every code comment, deletes the ones that say nothing, turns each excused hack into an issue and each decision into an ADR, then adds a lint rule so comments can only go down (give a path to narrow it)
+- `/massdo-skills:check-rule` — checks whether a business rule you describe is coded, then tested, then evaluated, with file and line evidence; it proposes one next step at a time and only writes for an opt-in proof, in a throwaway copy
 
 <br>
 

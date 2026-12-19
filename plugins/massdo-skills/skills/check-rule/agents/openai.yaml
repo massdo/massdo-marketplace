@@ -1,0 +1,7 @@
+interface:
+  display_name: "Check Rule"
+  short_description: "Check that a business rule is coded, tested and evaluated — $massdo-skills:check-rule <business rule>"
+  default_prompt: "Use $massdo-skills:check-rule to check whether a business rule is coded, tested and evaluated in this repository."
+
+policy:
+  allow_implicit_invocation: false

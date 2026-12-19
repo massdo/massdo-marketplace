@@ -1,4 +1,4 @@
 {
-  "version": "0.14.0",
-  "changelog": "Added native Antigravity plugin manifest (.antigravity-plugin/plugin.json)."
+  "version": "0.15.0",
+  "changelog": "Added check-rule: check whether a business rule is coded, tested and evaluated, one level at a time."
 }

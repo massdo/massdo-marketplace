@@ -1,7 +1,7 @@
 {
   "name": "massdo-skills",
-  "version": "0.14.0",
-  "description": "Skills for response style, raw text and code: short ASD-STE100 answers, articulate replies, extract-signal, implicit-state-machines, and delete-comment.",
+  "version": "0.15.0",
+  "description": "Skills for response style, raw text and code: short ASD-STE100 answers, articulate replies, extract-signal, implicit-state-machines, delete-comment, and check-rule.",
   "author": {
     "name": "Dorian Massoulier",
     "url": "https://github.com/massdo"
@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "Massdo Skills",
     "shortDescription": "Tools from the massdo marketplace",
-    "longDescription": "Cap reply length under the ASD-STE100 Simplified Technical English rules, applied to the user's language, write articulate replies under an optional word cap, extract the information in raw text while preserving meaning and uncertainty, find the implicit state machines in code without changing it, and sort code comments to delete them, with an issue for each excused hack, an ADR for each decision and a lint rule with a ratchet.",
+    "longDescription": "Cap reply length under the ASD-STE100 Simplified Technical English rules, applied to the user's language, write articulate replies under an optional word cap, extract the information in raw text while preserving meaning and uncertainty, find the implicit state machines in code without changing it, and sort code comments to delete them, with an issue for each excused hack, an ADR for each decision and a lint rule with a ratchet, and check whether a business rule is coded, tested and evaluated, one level at a time, with file and line evidence.",
     "developerName": "Dorian Massoulier",
     "category": "Productivity",
     "capabilities": [
@@ -30,7 +30,8 @@
       "Use $massdo-skills:articulate 100 to write articulately under a word cap.",
       "Use $massdo-skills:extract-signal to clarify this dictation transcript and act on it.",
       "Use $massdo-skills:implicit-state-machines to find the implicit state machines in this code.",
-      "Use $massdo-skills:delete-comment to sort and delete the comments in this code."
+      "Use $massdo-skills:delete-comment to sort and delete the comments in this code.",
+      "Use $massdo-skills:check-rule to check whether a business rule is coded, tested and evaluated."
     ]
   }
 }
