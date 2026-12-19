@@ -28,20 +28,20 @@ export function readJson(file, fallback) {
 
 /** Writes a JSON file whole: a temporary file renamed over it. */
 export function writeJson(file, value) {
-  mkdirSync(path.dirname(file), { recursive: true });
+  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${String(process.pid)}.tmp`;
-  writeFileSync(temporary, JSON.stringify(value));
+  writeFileSync(temporary, JSON.stringify(value), { mode: 0o600 });
   renameSync(temporary, file);
 }
 
 /** Runs a short synchronous change under a lock folder, waiting 1 s at most for another hook to finish. */
 export function withLock(name, change) {
   const lock = path.join(stateRoot(), `${name}.lock`);
-  mkdirSync(stateRoot(), { recursive: true });
+  mkdirSync(stateRoot(), { recursive: true, mode: 0o700 });
   let locked = false;
   for (let attempt = 0; attempt < 50 && !locked; attempt += 1) {
     try {
-      mkdirSync(lock);
+      mkdirSync(lock, { mode: 0o700 });
       locked = true;
     } catch {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
@@ -121,9 +121,9 @@ export function flowMarks(folder) {
 
 /** Dates the flow of the session from a timestamp (now by default), optionally anchored to a transcript stepIdx. */
 export function markFlow(folder, flowId, at = new Date().toISOString(), stepIdx = null) {
-  mkdirSync(folder, { recursive: true });
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
   const entry = { at, flowId, ...(Number.isInteger(stepIdx) ? { stepIdx } : {}) };
-  appendFileSync(path.join(folder, "flows.jsonl"), `${JSON.stringify(entry)}\n`);
+  appendFileSync(path.join(folder, "flows.jsonl"), `${JSON.stringify(entry)}\n`, { mode: 0o600 });
 }
 
 /** Compares two flow marks in chronological order, breaking ties (and same-second events) by stepIdx when present. */
