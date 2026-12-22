@@ -124,11 +124,13 @@ Check the Nestor server's authentication status first:
 - If sign-in succeeds but Nestor's tools still ask for authentication, ask the user to
   restart the app once, type `Show my tasks.` in a new conversation, and come back to this
   one if the tools still ask for it. In that case, or if the user tells you that they
-  already signed in and restarted the app, do not start sign-in again, whatever the app
-  reports, and do not remove anything: the app may not pass the sign-in to its
-  conversations. Tell the user so, and offer the other places to try, if they exist: the
-  app's command line version, when it shares this configuration, or its web version, with
-  the server URL to add in its settings. Report the connection as still to be checked.
+  already signed in and restarted the app and that the tools still ask for it, do not start
+  sign-in again, whatever the app reports, and do not remove anything: the app may not pass
+  the sign-in to its conversations. Tell the user so, and offer the other places to try, if
+  they exist: the app's command line version, when it shares this configuration, or its web
+  version, with the server URL to add in its settings. Report the connection as still to be
+  checked. This does not apply when Nestor's tools already worked in this app and stopped
+  later: then start sign-in as said above.
 - If the status is otherwise undetermined (for instance because the app must reload first,
   the server is unreachable, or the status cannot be read), do not trigger OAuth
   automatically and do not fall back to another install method: tell the user what step is
