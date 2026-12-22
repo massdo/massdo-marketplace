@@ -55,7 +55,8 @@ be available with each one, and let the user pick:
    it, and ask the user to paste there the prompt they gave you.
 2. The app's settings: give the steps to follow.
 
-If there is no such mode, as in a web app, give the steps of the second choice directly.
+If there is no such mode, as in a web app, or if you cannot confirm that there is one, give
+the steps of the second choice directly.
 
 ## Rules
 
