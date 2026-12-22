@@ -1,5 +1,3 @@
-// Claude Code transcript adapter: reads Claude Code JSONL transcripts (assistant/user messages, split cache writes,
-// advisor consultations, WebSearch/WebFetch tool calls, errors) and discovers subagents under <transcript>/subagents/.
 import { closeSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import path from "node:path";
 
@@ -12,11 +10,6 @@ const splitOf = (creations) => ({
   cacheWrite1hTokens: creations.reduce((sum, creation) => sum + count(creation?.ephemeral_1h_input_tokens), 0),
 });
 
-/**
- * The cache write of a usage, never a token lost. A response that calls the advisor adds up the passes of its model
- * in cache_creation_input_tokens but splits only the first one in cache_creation: the split of its passes comes
- * first, then its own; the first that makes the total leaves split, otherwise the total leaves unsplit.
- */
 function cacheWriteOf(usage) {
   const passes = iterationsOf(usage, "message");
   const creation = usage.cache_creation;
@@ -33,10 +26,6 @@ function cacheWriteOf(usage) {
   );
 }
 
-/**
- * The report of one response: its tokens, its cache write split pass by pass, its searches, its answer time and its
- * errors, never its content; its advisor consultations leave apart.
- */
 function requestOf({ key, model, usage, at, from, errors, searches, fetches }) {
   const cache = cacheWriteOf(usage);
   const speed = text(usage.speed);
@@ -61,11 +50,6 @@ function requestOf({ key, model, usage, at, from, errors, searches, fetches }) {
   };
 }
 
-/**
- * The reports of the advisor consultations of a response, one per advisor_message of usage.iterations, which its usage
- * leaves out: each of its own model and tokens, at the date of the response, its key followed by #advisor-n. The answer
- * time, the errors and the searches stay on the response, so that none counts twice.
- */
 function advisorRequestsOf({ key, usage, at }) {
   return iterationsOf(usage, "advisor_message").map((iteration, index) => {
     const suffix = `#advisor-${String(index + 1)}`;
@@ -103,7 +87,6 @@ const spent = (request) =>
     request.errors >
   0;
 
-/** The requests written in a Claude Code transcript after a byte offset, up to its last complete line. */
 export function readRequestsSince(transcript, from) {
   let descriptor;
   try {
@@ -117,7 +100,6 @@ export function readRequestsSince(transcript, from) {
     const chunk = Buffer.alloc(size - start);
     readSync(descriptor, chunk, 0, chunk.length, start);
     const end = chunk.lastIndexOf(0x0a) + 1;
-    // A message spans several entries, one per block: it counts once, from the entry before it to its last block.
     const messages = new Map();
     const toolCalls = new Map();
     let previous = null;
@@ -156,7 +138,6 @@ export function readRequestsSince(transcript, from) {
           const call = toolCalls.get(block.tool_use_id);
           if (!call) continue;
           if (block.is_error === true) call.request.errors += 1;
-          // WebFetch has a model summarise each page in an inner request that the transcript does not keep either.
           if (call.tool === "WebFetch") call.request.fetches.calls += 1;
           if (call.tool === "WebSearch") {
             call.request.searches.calls += 1;
@@ -176,7 +157,6 @@ export function readRequestsSince(transcript, from) {
   }
 }
 
-/** The transcripts of the subagents of a session, which Claude Code writes beside its own as agent-<id>.jsonl. */
 function subagentTranscripts(transcript) {
   const folder = path.join(transcript.replace(/\.jsonl$/u, ""), "subagents");
   try {
@@ -188,7 +168,6 @@ function subagentTranscripts(transcript) {
   }
 }
 
-/** The Claude Code transcripts to read for this hook event: subagent only on SubagentStop, all on SessionEnd. */
 export function discoverTranscripts(input) {
   const session = { file: input.transcriptPath, agentId: null };
   if (input.eventName === "SubagentStop") {
@@ -200,7 +179,6 @@ export function discoverTranscripts(input) {
   return [session];
 }
 
-/** Session end payload for Claude Code: only on SessionEnd. */
 export function sessionEndedFor(input) {
   return input.eventName === "SessionEnd" ? { at: new Date().toISOString() } : null;
 }

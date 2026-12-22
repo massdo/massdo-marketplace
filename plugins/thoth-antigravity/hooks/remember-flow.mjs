@@ -1,7 +1,3 @@
-// Hook PostToolUse on the tools that deposit a flow, prepare its launch or resume it, thoth_next_step apart: the
-// session works on that flow from their successful answer, and its usage goes to it (flows.jsonl). The deposit gives
-// the flow of its answer; thoth_flow_status counts only for a deposited flow, the first call of the procedure on a
-// flow deposited by the web form; the others, the flow of their call. A subagent's call never moves the session.
 import { formatEmptyOutput, normalizeHookInput, thothToolBaseName } from "./host.mjs";
 import { answerOf, markFlow, readHookInput, sessionDir, succeeded } from "./session-state.mjs";
 import {

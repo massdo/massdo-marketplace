@@ -1,6 +1,3 @@
-// Hook SubagentStart: remembers the flow and the step under which a subagent starts, so that its usage reports keep
-// them even when the session has moved to another step before they are sent. The flow is the session's now, from its
-// last mark; the step, that of step.json only when it is of the same flow. Outside a flow, nothing is written.
 import path from "node:path";
 
 import { agentStepFile, currentFlow, readHookInput, readJson, sessionDir, writeJson } from "./session-state.mjs";

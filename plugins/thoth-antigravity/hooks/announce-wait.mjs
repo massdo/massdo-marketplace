@@ -1,5 +1,3 @@
-// Hook PostToolUse on thoth_next_step: when wait-step waits for the program step in place of Claude, tells Claude to
-// end its turn instead of asking again, and how it will be woken.
 import { readHookInput } from "./session-state.mjs";
 import { waitedStep } from "./waited-step.mjs";
 

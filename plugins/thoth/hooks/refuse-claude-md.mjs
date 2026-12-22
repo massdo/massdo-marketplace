@@ -1,8 +1,3 @@
-// Hook PreToolUse on thoth_next_step and thoth_request_resume: until the session has an answer of thoth_next_step for
-// the flow, refuses the call when the session's folder, or a folder above it, holds an instruction file loaded by the
-// host client (CLAUDE.md for Claude Code; AGENTS.md / GEMINI.md for Antigravity): its instructions would weigh on
-// every request of the pilot session. A subagent's call and the local development server are never checked; the
-// personal instruction file, loaded everywhere, does not count.
 import { statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,7 +11,6 @@ const GUARDED_TOOLS = new Set(["thoth_next_step", "thoth_request_resume"]);
 const CLAUDE_INSTRUCTION_FILES = ["CLAUDE.md", "CLAUDE.local.md", path.join(".claude", "CLAUDE.md")];
 const ANTIGRAVITY_INSTRUCTION_FILES = ["AGENTS.md", "GEMINI.md"];
 
-/** Whether the plugin's server is the local development server. */
 function localServer() {
   const url = thothConnection()?.url;
   if (!url) return false;
@@ -27,7 +21,6 @@ function localServer() {
   }
 }
 
-/** Whether a path is a file; an error counts as absent. */
 function isFile(file) {
   try {
     return statSync(file).isFile();
@@ -36,7 +29,6 @@ function isFile(file) {
   }
 }
 
-/** The first instruction file that the host client loads from the folder or a folder above it, personal excepted. */
 function loadedInstructions(cwd, host) {
   const names = host === "antigravity" ? ANTIGRAVITY_INSTRUCTION_FILES : CLAUDE_INSTRUCTION_FILES;
   const personal =

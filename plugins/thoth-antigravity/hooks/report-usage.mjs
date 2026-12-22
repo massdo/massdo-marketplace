@@ -1,11 +1,3 @@
-// Hooks Stop, SubagentStop and SessionEnd: common telemetry core delegating transcript discovery and parsing to a
-// host-specific adapter (Claude Code or Antigravity). Sends to Thoth one report per request since the last report:
-// its model, its date, its tokens, its web searches, its tool calls, its answer time and its errors, with its flow;
-// never any text of the conversation. A request of the session goes to the flow the session was on at its date, and
-// Thoth finds its step; a request of a subagent keeps the flow and the step the subagent started under. A request
-// without a flow never leaves, nor stays pending; its transcript is read past it all the same. At the session end,
-// the last sending says that the session ended.
-// A session that was never on a flow reads nothing, writes nothing and sends nothing.
 import { createHash } from "node:crypto";
 import path from "node:path";
 
@@ -30,16 +22,11 @@ const ADAPTERS = {
   antigravity: antigravityTranscriptAdapter,
 };
 
-/** Extracts the integer step_index from a parent Antigravity request key (`step-<n>`), or null. */
 function parentStepIndexOf(requestKey) {
   const match = /^step-(\d+)$/u.exec(String(requestKey ?? ""));
   return match ? Number(match[1]) : null;
 }
 
-/**
- * Where a request goes: a subagent's request to the flow and the step it started under; the session's own to the flow
- * of the last mark dated at or before it (broken by stepIdx when both carry one), without a step, which Thoth finds.
- */
 function placeOf(folder, agentId, flows) {
   const started = typeof agentId === "string" ? readJson(agentStepFile(folder, agentId), null) : null;
   if (typeof started?.flowId === "string")

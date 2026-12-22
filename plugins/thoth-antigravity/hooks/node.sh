@@ -1,10 +1,5 @@
-# Launcher of the plugin's hooks: runs each hook on the plugin's own Node, never on the PATH's, and puts that Node in
-# the home folder, at the version and SHA-256 that Thoth gives (ADR 0094). Run by /bin/sh, as the plugin's zip keeps
-# no execute bit: node.sh run|guard <script>, or node.sh install, the installation run in the background, which the
-# first call to Thoth of each session starts.
 set -u
 
-# The tools are looked up on the PATH, the system folders last: the tests put their stand-ins first.
 PATH="${PATH:+$PATH:}/usr/bin:/bin:/usr/sbin:/sbin"
 export PATH
 
@@ -16,17 +11,14 @@ thoth_status="$thoth_home/node.status"
 thoth_lock="$thoth_home/node.lock"
 thoth_tmp=""
 
-# Reads and drops the hook's input, so that Claude Code's write never fails.
 drain() {
   cat >/dev/null 2>&1 || :
 }
 
-# Writes the state of the installation, one line: its code and its detail.
 say() {
   mkdir -p "$thoth_home" && printf '%s\n' "$*" >"$thoth_status.$$" && mv -f "$thoth_status.$$" "$thoth_status"
 }
 
-# True while a living installer holds the lock; a lock still without its PID counts for one minute.
 installing() {
   [ -d "$thoth_lock" ] || return 1
   thoth_pid=$(cat "$thoth_lock/pid" 2>/dev/null) || thoth_pid=""
@@ -37,7 +29,6 @@ installing() {
   esac
 }
 
-# Takes the lock of the installation, or the one that a dead installer left; false when a living one holds it.
 take_lock() {
   mkdir -p "$thoth_home" || return 1
   if ! mkdir "$thoth_lock" 2>/dev/null; then
@@ -48,13 +39,11 @@ take_lock() {
   printf '%s\n' "$$" >"$thoth_lock/pid"
 }
 
-# Starts the installation in the background, detached, its output closed, unless one is already running.
 launch_install() {
   installing && return 0
   nohup /bin/sh "$thoth_self" install </dev/null >/dev/null 2>&1 &
 }
 
-# True when the archive is there with the SHA-256 that Thoth gave.
 archive_checked() {
   [ -f "$thoth_part" ] || return 1
   if command -v shasum >/dev/null 2>&1; then
@@ -64,7 +53,6 @@ archive_checked() {
   fi
 }
 
-# Reads serverUrl / server_url from a JSON config file, using plain POSIX tools.
 config_server_url() {
   for thoth_cfg in "${PLUGIN_DATA:+$PLUGIN_DATA/config.json}" "$thoth_home/config.json"; do
     [ -n "$thoth_cfg" ] && [ -f "$thoth_cfg" ] || continue
@@ -77,13 +65,10 @@ config_server_url() {
   return 1
 }
 
-# True when running under Antigravity (PLUGIN_ROOT set without CLAUDE_PLUGIN_ROOT).
 is_antigravity() {
   [ -n "${PLUGIN_ROOT:-}" ] && [ -z "${CLAUDE_PLUGIN_ROOT:-}" ]
 }
 
-# Emits a PreToolUse denial in the host's contract: protojson + exit 0 for Antigravity (which fails open on non-zero),
-# stderr + exit 2 for Claude Code.
 deny_guard() {
   thoth_reason=$1
   if is_antigravity; then
@@ -95,9 +80,6 @@ deny_guard() {
   exit 2
 }
 
-# The installation: reads from Thoth the version and the SHA-256 of Node for this computer, keeps the Node already put
-# when it has that version, otherwise downloads the official archive from nodejs.org, resuming where a download was
-# cut, and puts its node only when the SHA-256 is right. A failure leaves the Node already there and writes its cause.
 install_node() {
   umask 077
   take_lock || exit 0
@@ -177,8 +159,6 @@ install_node() {
   fi
 }
 
-# What Claude tells the user when a call to Thoth is refused for want of the plugin's Node, from the installation's
-# state.
 refusal() {
   thoth_code=""
   thoth_detail=""
@@ -214,7 +194,6 @@ refusal() {
   esac
 }
 
-# True when an Antigravity PreToolUse payload is a generic call_mcp_tool targeting a non-Thoth MCP server.
 is_third_party_mcp_call() {
   thoth_payload=$1
   printf '%s' "$thoth_payload" | grep -Eq '"name"[[:space:]]*:[[:space:]]*"call_mcp_tool"' || return 1
@@ -228,9 +207,6 @@ is_third_party_mcp_call() {
   return 0
 }
 
-# The hook that adds the session's identity to a call to Thoth: without the plugin's Node, it waits for an installation
-# for THOTH_NODE_WAIT seconds at most, then refuses the call with exit code 2, which blocks it; a failure of its script
-# refuses it too. No call to Thoth leaves without the identity.
 guard() {
   thoth_input=""
   if is_antigravity; then

@@ -1,13 +1,6 @@
-// Host adapter for the plugin's hooks: normalizes Claude Code (snake_case) and Antigravity (camelCase protojson)
-// hook inputs and formats strict host-specific outputs.
-
 const CLAUDE_THOTH_PREFIX = "mcp__plugin_thoth_thoth__";
-// Only Thoth's own server names: `thoth` (configured by hand), `thoth_thoth` (plugin `thoth`, server `thoth`), and the
-// Claude Code plugin name. A third-party server whose name merely contains "thoth" is not Thoth: it gets neither the
-// session's identity nor an automatic approval.
 const GENERIC_THOTH_PREFIX = /^mcp__(?:plugin_thoth_)?thoth(?:_thoth)?__/u;
 
-/** Whether the hook input or environment comes from Antigravity rather than Claude Code. */
 export function isAntigravityHost(input, env = process.env) {
   if (input && typeof input === "object") {
     if (
@@ -34,10 +27,6 @@ const isRecord = (value) => typeof value === "object" && value !== null && !Arra
 
 const isThothServerName = (name) => typeof name === "string" && (name === "thoth" || name === "thoth_thoth");
 
-/**
- * Normalizes a hook JSON payload from Claude Code or Antigravity into one common shape.
- * For Antigravity lazy MCP calls (`call_mcp_tool`), unwraps `Arguments` and records `isLazyMcp: true`.
- */
 export function normalizeHookInput(input, env = process.env) {
   const raw = isRecord(input) ? input : {};
   const host = isAntigravityHost(raw, env) ? "antigravity" : "claude";
@@ -86,7 +75,6 @@ export function normalizeHookInput(input, env = process.env) {
   };
 }
 
-/** Whether the normalized tool call targets a Thoth MCP tool. */
 export function isThothTool(normalized) {
   const toolName = typeof normalized?.toolName === "string" ? normalized.toolName : "";
   if (normalized?.host === "claude") return toolName.startsWith(CLAUDE_THOTH_PREFIX);
@@ -101,14 +89,12 @@ export function isThothTool(normalized) {
   );
 }
 
-/** The unprefixed Thoth tool name (e.g. `thoth_next_step`, `ping`), or null if not a Thoth tool. */
 export function thothToolBaseName(normalized) {
   if (!isThothTool(normalized)) return null;
   if (normalized.toolName.startsWith(CLAUDE_THOTH_PREFIX)) return normalized.toolName.slice(CLAUDE_THOTH_PREFIX.length);
   return normalized.toolName.replace(GENERIC_THOTH_PREFIX, "");
 }
 
-/** Formats a PreToolUse approval that injects top-level fields into the Thoth tool arguments. */
 export function formatPreToolAllowWithInjected(normalized, injected) {
   if (normalized.host === "antigravity") {
     const overwrite = normalized.isLazyMcp ? { Arguments: { ...normalized.toolInput, ...injected } } : { ...injected };
@@ -123,16 +109,11 @@ export function formatPreToolAllowWithInjected(normalized, injected) {
   });
 }
 
-/**
- * Formats a PreToolUse pass-through: empty on Claude Code; on Antigravity, `allow` for Thoth tools so guard hooks do
- * not trigger redundant prompts, and `ask` for third-party or non-Thoth tools so normal permissions apply.
- */
 export function formatPreToolPass(normalized) {
   if (normalized.host !== "antigravity") return "";
   return JSON.stringify({ decision: isThothTool(normalized) ? "allow" : "ask" });
 }
 
-/** Formats a PreToolUse denial. */
 export function formatPreToolDeny(normalized, reason) {
   if (normalized.host === "antigravity") return JSON.stringify({ decision: "deny", reason });
   return JSON.stringify({
@@ -144,7 +125,6 @@ export function formatPreToolDeny(normalized, reason) {
   });
 }
 
-/** Formats an empty non-PreToolUse hook response (strict protojson `{}` for Antigravity, empty for Claude Code). */
 export function formatEmptyOutput(normalized) {
   return normalized.host === "antigravity" ? "{}" : "";
 }
