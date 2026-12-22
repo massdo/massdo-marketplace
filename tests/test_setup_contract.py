@@ -130,12 +130,14 @@ class SetupContract(unittest.TestCase):
                     for step in (
                         "cannot be configured from this conversation",
                         "the same app has a mode that can",
-                        "be available with each one",
-                        "let the user pick",
+                        "in this order and let the user pick",
+                        "say where",
+                        "in conversations like this one, say so instead of guessing",
                         "1. That mode, which installs",
-                        "paste there the prompt they gave you",
+                        "needs the app installed on the user's computer",
+                        "paste there the prompt they gave you, and repeat that prompt in full",
                         "2. The app's settings: give the steps to follow",
-                        "If there is no such mode, as in a web app",
+                        "If there is no such mode, as in a web app, or if you cannot confirm that there is one",
                     )
                 ]
                 self.assertEqual(positions, sorted(positions))
@@ -146,6 +148,7 @@ class SetupContract(unittest.TestCase):
         [rule] = [rule for rule in rules if rule.startswith("If sign-in succeeds but")]
         self.assertIn("restart the app once", rule)
         self.assertIn("come back to this one", rule)
+        self.assertIn("the user tells you that they already signed in and restarted the app", rule)
         self.assertIn("do not start sign-in again", rule)
         self.assertIn("do not remove anything", rule)
         self.assertIn("command line version", rule)

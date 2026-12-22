@@ -66,11 +66,14 @@ because a download or a sign-in failed: report that failure instead.
 If your app cannot be configured from this conversation, for instance because it cannot
 run commands on the user's computer, first check in your app's documentation whether the
 same app has a mode that can, such as a coding agent that works on the user's computer.
-If it has one, offer these two choices in this order, say where Nestor will be available
-with each one and what it leaves out, such as the skills, and let the user pick:
+If it has one, offer these two choices in this order and let the user pick. For each one,
+say where Nestor will be available and what it leaves out, if anything, such as the skills.
+If you cannot confirm that a choice makes Nestor available in conversations like this one,
+say so instead of guessing.
 
 1. That mode, which installs Nestor by itself: give its exact name and how to open it, and
-   ask the user to paste there the prompt they gave you.
+   say that it needs the app installed on the user's computer. Ask the user to paste there
+   the prompt they gave you, and repeat that prompt in full so that they can copy it.
 2. The app's settings: give the steps to follow, with the server URL to paste.
 
 If there is no such mode, as in a web app, or if you cannot confirm that there is one, give
@@ -119,12 +122,13 @@ Check the Nestor server's authentication status first:
   install method: tell the user the exact command to run or where to click, and report the
   connection as still to be checked.
 - If sign-in succeeds but Nestor's tools still ask for authentication, ask the user to
-  restart the app once, try in a new conversation, and come back to this one if the tools
-  still ask for it. In that case, do not start sign-in again, whatever the app reports, and
-  do not remove anything: the app may not pass the sign-in to its conversations. Tell the
-  user so, and offer the other places to try, if they exist: the app's command line version,
-  when it shares this configuration, or its web version, with the server URL to add in its
-  settings. Report the connection as still to be checked.
+  restart the app once, type `Show my tasks.` in a new conversation, and come back to this
+  one if the tools still ask for it. In that case, or if the user tells you that they
+  already signed in and restarted the app, do not start sign-in again, whatever the app
+  reports, and do not remove anything: the app may not pass the sign-in to its
+  conversations. Tell the user so, and offer the other places to try, if they exist: the
+  app's command line version, when it shares this configuration, or its web version, with
+  the server URL to add in its settings. Report the connection as still to be checked.
 - If the status is otherwise undetermined (for instance because the app must reload first,
   the server is unreachable, or the status cannot be read), do not trigger OAuth
   automatically and do not fall back to another install method: tell the user what step is

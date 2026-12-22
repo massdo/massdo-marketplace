@@ -48,11 +48,13 @@ nothing.
 If your app has skills but cannot be configured from this conversation, for instance because
 it cannot run commands on the user's computer, first check in your app's documentation
 whether the same app has a mode that can, such as a coding agent that works on the user's
-computer. If it has one, offer these two choices in this order, say where Massdo Skills will
-be available with each one, and let the user pick:
+computer. If it has one, offer these two choices in this order and let the user pick. For
+each one, say where Massdo Skills will be available. If you cannot confirm that a choice
+makes them available in conversations like this one, say so instead of guessing.
 
 1. That mode, which installs Massdo Skills by itself: give its exact name and how to open
-   it, and ask the user to paste there the prompt they gave you.
+   it, and say that it needs the app installed on the user's computer. Ask the user to paste
+   there the prompt they gave you, and repeat that prompt in full so that they can copy it.
 2. The app's settings: give the steps to follow.
 
 If there is no such mode, as in a web app, or if you cannot confirm that there is one, give
