@@ -302,7 +302,11 @@ cursor_check() {
     local current_version
     current_version=$(raw_installed_version)
     if version_lt "$current_version" "$plugin_version"; then
-        verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        if [ "$check_only" = true ]; then
+            verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        else
+            verification_error="Nestor $current_version is outdated ($plugin_version is required)."
+        fi
         return 1
     fi
     local skill
@@ -484,7 +488,11 @@ verify() {
     local current_version
     current_version=$(raw_installed_version)
     if version_lt "$current_version" "$plugin_version"; then
-        verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        if [ "$check_only" = true ]; then
+            verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        else
+            verification_error="Nestor $current_version is outdated ($plugin_version is required)."
+        fi
         return 1
     fi
     if [ "$client" = codex ]; then codex_check; else claude_check; fi
@@ -818,17 +826,19 @@ run_client() {
         if [ "$installed" = false ]; then action=installed
         elif [ "$outdated" = true ]; then action=updated
         elif [ "$enabled" = false ]; then action=enabled; fi
-        if [ "$outdated" = true ]; then
+        refresh_marketplace=false
+        if [ "$marketplace" = true ] && { [ "$outdated" = true ] || { [ "$client" = codex ] && [ "$installed" = false ]; }; }; then
+            refresh_marketplace=true
+        fi
+        if [ "$refresh_marketplace" = true ]; then
             if [ "$client" = codex ]; then
-                if [ "$marketplace" = true ]; then
-                    capture 15 "$scratch/help" "$binary" plugin marketplace upgrade --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
-                fi
+                capture 15 "$scratch/help" "$binary" plugin marketplace upgrade --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
             else
-                if [ "$marketplace" = true ]; then
-                    capture 15 "$scratch/help" "$binary" plugin marketplace update --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
-                fi
-                capture 15 "$scratch/help" "$binary" plugin update --help || fail 'This app version cannot update plugins. Update your app and try again.'
+                capture 15 "$scratch/help" "$binary" plugin marketplace update --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
             fi
+        fi
+        if [ "$outdated" = true ] && [ "$client" = claude ]; then
+            capture 15 "$scratch/help" "$binary" plugin update --help || fail 'This app version cannot update plugins. Update your app and try again.'
         fi
         if [ "$action" = updated ]; then
             spinner_start "Updating Nestor in $(client_label "$client")"
@@ -838,7 +848,7 @@ run_client() {
         if [ "$marketplace" = false ]; then
             capture 120 "$scratch/add-marketplace" "$binary" plugin marketplace add massdo/massdo-marketplace || abort_installation 'Cannot add the marketplace. Check the error below, then run this setup command again.'
             marketplace_state && [ "$marketplace" = true ] || abort_installation 'The marketplace is still missing after setup tried to add it.'
-        elif [ "$outdated" = true ]; then
+        elif [ "$refresh_marketplace" = true ]; then
             if [ "$client" = codex ]; then
                 capture 120 "$scratch/update-marketplace" "$binary" plugin marketplace upgrade massdo-marketplace || abort_installation 'Cannot update the marketplace. Check the error below, then run this setup command again.'
             else
@@ -864,8 +874,8 @@ run_client() {
                 plugin_state || abort_installation 'Cannot check Nestor after enabling it.'
             fi
             [ "$installed" = true ] && [ "$enabled" = true ] || abort_installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.'
-            if [ "$outdated" = true ] && version_lt "$(raw_installed_version)" "$plugin_version"; then
-                abort_installation "Nestor is still at $(raw_installed_version) after trying to update to $plugin_version."
+            if version_lt "$(raw_installed_version)" "$plugin_version"; then
+                abort_installation "Nestor is still at $(raw_installed_version) ($plugin_version is required)."
             fi
         fi
         spinner_stop

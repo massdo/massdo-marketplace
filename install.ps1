@@ -376,7 +376,11 @@ function Test-Installation {
         $script:VerificationError = "The Nestor plugin is disabled. Run setup without -Check to enable it."
         if (-not $script:Enabled) { return 1 }
         if (Test-VersionOutdated $script:InstalledVersion $pluginVersion) {
-            $script:VerificationError = "Nestor $($script:InstalledVersion) is outdated ($pluginVersion is required). Run setup without -Check to update it."
+            if ($Check) {
+                $script:VerificationError = "Nestor $($script:InstalledVersion) is outdated ($pluginVersion is required). Run setup without -Check to update it."
+            } else {
+                $script:VerificationError = "Nestor $($script:InstalledVersion) is outdated ($pluginVersion is required)."
+            }
             return 1
         }
         if ($Client -ceq 'codex') { return Test-Codex }
@@ -431,18 +435,21 @@ try {
     try { Test-ServerCollision } catch { Abort-Installation 'Cannot check the MCP server configuration.' }
     $outdated = $script:Installed -and (Test-VersionOutdated $script:InstalledVersion $pluginVersion)
     if (-not $Check) {
-        if ($outdated) {
+        $refreshMarketplace = $script:Marketplace -and ($outdated -or ($Client -ceq 'codex' -and -not $script:Installed))
+        if ($refreshMarketplace) {
             if ($Client -ceq 'codex') {
-                if ($script:Marketplace -and (Invoke-Client @('plugin', 'marketplace', 'upgrade', '--help') 15).Code -ne 0) {
+                if ((Invoke-Client @('plugin', 'marketplace', 'upgrade', '--help') 15).Code -ne 0) {
                     Stop-Installer 'This app version cannot update marketplaces. Update your app and try again.'
                 }
             } else {
-                if ($script:Marketplace -and (Invoke-Client @('plugin', 'marketplace', 'update', '--help') 15).Code -ne 0) {
+                if ((Invoke-Client @('plugin', 'marketplace', 'update', '--help') 15).Code -ne 0) {
                     Stop-Installer 'This app version cannot update marketplaces. Update your app and try again.'
                 }
-                if ((Invoke-Client @('plugin', 'update', '--help') 15).Code -ne 0) {
-                    Stop-Installer 'This app version cannot update plugins. Update your app and try again.'
-                }
+            }
+        }
+        if ($outdated -and $Client -ceq 'claude') {
+            if ((Invoke-Client @('plugin', 'update', '--help') 15).Code -ne 0) {
+                Stop-Installer 'This app version cannot update plugins. Update your app and try again.'
             }
         }
         if (-not $script:Marketplace) {
@@ -451,7 +458,7 @@ try {
             }
             Read-Marketplace
             if (-not $script:Marketplace) { Abort-Installation 'The marketplace is still missing after setup tried to add it.' }
-        } elseif ($outdated) {
+        } elseif ($refreshMarketplace) {
             if ($Client -ceq 'codex') { $arguments = @('plugin', 'marketplace', 'upgrade', 'massdo-marketplace') }
             else { $arguments = @('plugin', 'marketplace', 'update', 'massdo-marketplace') }
             if ((Invoke-Client $arguments 120).Code -ne 0) {
@@ -475,8 +482,8 @@ try {
             if (-not $script:Installed -or -not $script:Enabled) {
                 Abort-Installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.'
             }
-            if ($outdated -and (Test-VersionOutdated $script:InstalledVersion $pluginVersion)) {
-                Abort-Installation "Nestor is still at $($script:InstalledVersion) after trying to update to $pluginVersion."
+            if (Test-VersionOutdated $script:InstalledVersion $pluginVersion) {
+                Abort-Installation "Nestor is still at $($script:InstalledVersion) ($pluginVersion is required)."
             }
         }
     }

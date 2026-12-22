@@ -618,6 +618,20 @@ function Invoke-WebRequest {
                 self.assertEqual(saved['version'], CURRENT_VERSION)
                 self.assertTrue(saved['enabled'])
 
+    def test_codex_fresh_install_refreshes_stale_marketplace(self):
+        old_skills = ['nestor', 'tree', 'explain', 'pause', 'resume', 'check-for-updates']
+        stale = {'installed': False, 'marketplace': True, 'marketplace_stale': True,
+                 'version': '0.12.1', 'skills': old_skills, 'connected': True}
+        result = self.run_installer('codex', stale, ())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Installation complete', result.stdout)
+        saved = json.loads(self.state.read_text())
+        self.assertTrue(saved['installed'])
+        self.assertEqual(saved['version'], CURRENT_VERSION)
+        self.assertNotIn('skills', saved)
+        self.assertTrue(any(call[:4] == ['codex', 'plugin', 'marketplace', 'upgrade'] for call in self.calls()),
+                        self.calls())
+
     @unittest.skipIf(POWERSHELL, 'Cursor is supported by the Bash entry point')
     def test_cursor_outdated_plugin_updates_in_place_and_reports_update_needed_on_check(self):
         plugin = Path(self.env['HOME']) / '.cursor/plugins/local/nestor'
