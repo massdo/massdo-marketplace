@@ -43,8 +43,14 @@ documentation. Move to the next way only when your app lacks the capability, nev
 a download failed: report that failure instead.
 
 If your app has no skills, Massdo Skills cannot be installed there: tell the user and change
-nothing. If your app has skills but cannot be configured from this conversation, as in a web
-app, give the user the steps to follow in its settings.
+nothing.
+
+If your app has skills but cannot be configured from this conversation, for instance because
+it cannot run commands on the user's computer, first check in your app's documentation
+whether the same app has a mode that can, such as a coding agent that works on the user's
+computer. If it has one, tell the user its exact name and how to open it, ask them to paste
+there the prompt they gave you, and stop. Give the steps to follow in the app's settings
+only when there is no such mode, as in a web app, or when the user does not want to use it.
 
 ## Rules
 

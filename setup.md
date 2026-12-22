@@ -63,8 +63,13 @@ Find the exact commands, files and formats in your app's built-in help and offic
 documentation. Move to the next way only when your app lacks the capability, never
 because a download or a sign-in failed: report that failure instead.
 
-If your app cannot be configured from this conversation, as in a web app, give the user
-the steps to follow in its settings, with the server URL to paste.
+If your app cannot be configured from this conversation, for instance because it cannot
+run commands on the user's computer, first check in your app's documentation whether the
+same app has a mode that can, such as a coding agent that works on the user's computer.
+If it has one, tell the user its exact name and how to open it, ask them to paste there
+the prompt they gave you, and stop. Give the steps to follow in the app's settings, with
+the server URL to paste, only when there is no such mode, as in a web app, or when the
+user does not want to use it.
 
 ## Rules
 
@@ -108,6 +113,12 @@ Check the Nestor server's authentication status first:
   times out, or because the app requires a reload first, do not fall back to another
   install method: tell the user the exact command to run or where to click, and report the
   connection as still to be checked.
+- If sign-in succeeds but Nestor's tools still ask for authentication, have the user
+  restart the app and open a new conversation once. If the tools still ask for it, do not
+  start sign-in again and do not remove anything: the app may not pass the sign-in to its
+  conversations. Tell the user so, and offer the two places left to try: the app's command
+  line version, when it shares this configuration, or the web version of the app, with the
+  server URL to add in its settings. Report the connection as still to be checked.
 - If the status is otherwise undetermined (for instance because the app must reload first,
   the server is unreachable, or the status cannot be read), do not trigger OAuth
   automatically and do not fall back to another install method: tell the user what step is
