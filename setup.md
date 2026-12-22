@@ -130,7 +130,7 @@ Check the Nestor server's authentication status first:
   they exist: the app's command line version, when it shares this configuration, or its web
   version, with the server URL to add in its settings. Report the connection as still to be
   checked. This does not apply when Nestor's tools already worked in this app and stopped
-  later: then start sign-in as said above.
+  later: then start sign-in once, as said above.
 - If the status is otherwise undetermined (for instance because the app must reload first,
   the server is unreachable, or the status cannot be read), do not trigger OAuth
   automatically and do not fall back to another install method: tell the user what step is

@@ -149,7 +149,7 @@ class SetupContract(unittest.TestCase):
         self.assertIn("restart the app once", rule)
         self.assertIn("come back to this one", rule)
         self.assertIn("already signed in and restarted the app and that the tools still ask for it", rule)
-        self.assertIn("does not apply when Nestor's tools already worked in this app and stopped later", rule)
+        self.assertIn("does not apply when Nestor's tools already worked in this app and stopped later: then start sign-in once", rule)
         self.assertIn("do not start sign-in again", rule)
         self.assertIn("do not remove anything", rule)
         self.assertIn("command line version", rule)
