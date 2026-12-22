@@ -1,6 +1,3 @@
-// Hook PreToolUse on every tool: within a lot agent, refuses a tool outside the list of the agent step.
-// The tools of Thoth stay allowed, the server checking their use by step, and so do the tools of the host that an
-// agent needs to load its tools and hand back its report; the main session is never restricted.
 import path from "node:path";
 
 import { formatPreToolDeny, formatPreToolPass, isThothTool, normalizeHookInput } from "./host.mjs";

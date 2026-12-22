@@ -1,7 +1,3 @@
-// Hook PreToolUse on the tools of Thoth: adds the session and the plugin fingerprint to the call, and approves it.
-// Supports Claude Code (updatedInput) and Antigravity (overwrite, both eager MCP tools and lazy call_mcp_tool).
-// At the first call to Thoth of a session, writes the plugin fingerprint of the session, then checks the plugin's Node
-// in the background, without waiting (ADR 0094).
 import { spawn } from "node:child_process";
 import path from "node:path";
 

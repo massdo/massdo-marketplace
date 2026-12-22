@@ -1,10 +1,3 @@
-// Hook PostToolUse on thoth_next_step: remembers the last answer of the session, its flow, its step and, for an
-// agent step only, its tools. Any other answer keeps the flow for the usage reports and lifts the tool restriction;
-// a refusal, which says nothing of the step, only lifts the restriction. Each answer with a kind also dates the flow
-// of the session in flows.jsonl, which says to which flow each request of the session goes: none after a flow is
-// delivered or abandoned, until the session moves to a flow again.
-// On Antigravity, PostToolUse omits tool_response: we inspect the matching step in transcript.jsonl when already
-// flushed, and fall back to recording flowId so Stop reconciliation completes stepId/delivered if flushed later.
 import path from "node:path";
 
 import { formatEmptyOutput, normalizeHookInput, thothToolBaseName } from "./host.mjs";

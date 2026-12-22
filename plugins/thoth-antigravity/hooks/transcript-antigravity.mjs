@@ -1,7 +1,3 @@
-// Antigravity transcript adapter: reads Antigravity JSONL transcripts incrementally (PLANNER_RESPONSE + GENERIC tool
-// errors), extracts MCP tool responses from GENERIC entries (since PostToolUse omits tool_response), reconciles
-// flow/step transitions without letting older deferred responses overwrite newer state, recursively discovers subagent
-// transcripts via `logAbsoluteUri` using incremental byte cursors, and signals session end when idle.
 import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +33,6 @@ const isThothServer = (name) => typeof name === "string" && (name === "thoth" ||
 
 const GENERIC_THOTH_PREFIX = /^mcp__(?:plugin_thoth_)?thoth(?:_thoth)?__/u;
 
-/** Decodes a protojson-stringified field from Antigravity transcript `tool_calls[].args`. */
 function decodeArg(value) {
   if (typeof value !== "string") return value;
   try {
@@ -47,7 +42,6 @@ function decodeArg(value) {
   }
 }
 
-/** Extracts `{ tool, flowId }` from a `PLANNER_RESPONSE.tool_calls[]` entry when it targets a Thoth tool. */
 function thothCallOf(call) {
   if (!call || typeof call !== "object" || typeof call.name !== "string") return null;
   const args = call.args && typeof call.args === "object" ? call.args : {};
@@ -67,12 +61,10 @@ function thothCallOf(call) {
   return { tool: base, flowId: typeof flowId === "string" ? flowId : null };
 }
 
-/** Removes Antigravity's leading `Created At:` / `Completed At:` lines from a `GENERIC` entry's content. */
 function stripHeaderLines(content) {
   return content.replace(/^(?:Created At|Completed At):[^\n]*\n/gmu, "").trim();
 }
 
-/** Extracts the balanced JSON object starting at `start` in `text`, or null. */
 function extractJsonObject(text, start) {
   let depth = 0;
   let inString = false;
@@ -101,7 +93,6 @@ function extractJsonObject(text, start) {
   return null;
 }
 
-/** True when a parsed Antigravity GENERIC answer is a successful Thoth payload (not an error or Thoth refusal). */
 export function isSuccessfulAnswer(answer) {
   return (
     answer !== null &&
@@ -112,7 +103,6 @@ export function isSuccessfulAnswer(answer) {
   );
 }
 
-/** Parses a Thoth JSON response from a `GENERIC` transcript entry, or `{ isError: true }` on error, or null. */
 function parseGenericAnswer(entry) {
   if (!entry || entry.type !== "GENERIC") return null;
   if (entry.status === "ERROR") return { isError: true };
@@ -127,7 +117,6 @@ function parseGenericAnswer(entry) {
   }
 }
 
-/** Parses `{ agentId, file, at, stepIdx }` from a `GENERIC` subagent creation entry, or null. */
 function parseSubagentLaunch(entry) {
   if (!entry || entry.type !== "GENERIC" || entry.status === "ERROR" || typeof entry.content !== "string") return null;
   const markerAt = entry.content.indexOf(SUBAGENT_MARKER);
@@ -151,7 +140,6 @@ function parseSubagentLaunch(entry) {
   }
 }
 
-/** Reads complete JSONL entries from `transcriptPath` starting at byte offset `from`. */
 function readEntriesSince(transcriptPath, from = 0) {
   let descriptor;
   try {
@@ -182,10 +170,6 @@ function readEntriesSince(transcriptPath, from = 0) {
   }
 }
 
-/**
- * Reads the tool response for `stepIdx` from an Antigravity `transcript.jsonl`, returning `{ answer, at }` or null
- * when the step is not yet present in the transcript.
- */
 export function readToolResponse(transcriptPath, stepIdx) {
   if (typeof transcriptPath !== "string" || !Number.isInteger(stepIdx)) return null;
   try {
@@ -212,7 +196,6 @@ export function readToolResponse(transcriptPath, stepIdx) {
   return null;
 }
 
-/** Whole-second floor of now, matching Antigravity's second-precision `created_at` timestamps. */
 export function floorSecondIso(nowMs = Date.now()) {
   return new Date(Math.floor(nowMs / 1000) * 1000).toISOString();
 }
@@ -241,7 +224,6 @@ function readDiscoveryState(folder) {
   };
 }
 
-/** Updates `step.json` only when `stepIdx` is at least as recent as any already recorded Antigravity step. */
 export function writeStepIfNewer(folder, stepIdx, nextStep) {
   const stepFile = path.join(folder, "step.json");
   const existing = readJson(stepFile, null);
@@ -254,7 +236,6 @@ export function writeStepIfNewer(folder, stepIdx, nextStep) {
   return true;
 }
 
-/** Records a `step_index` as already processed by a PostToolUse hook so Stop reconciliation never duplicates it. */
 export function markStepReconciled(folder, stepIdx) {
   if (!Number.isInteger(stepIdx)) return;
   withLock(`${path.basename(folder)}-discovery`, () => {
@@ -265,17 +246,14 @@ export function markStepReconciled(folder, stepIdx) {
   });
 }
 
-/** Flags that a deposit or flow_status tool ran before its transcript entry was flushed, so Stop reconciles it. */
 export function markPendingTranscriptCheck(folder) {
   writeJson(path.join(folder, PENDING_DEPOSIT_FILE), { pending: true });
 }
 
-/** True when a session has a pending deposit/flow_status reconciliation waiting for Stop. */
 export function hasPendingTranscriptCheck(folder) {
   return readJson(path.join(folder, PENDING_DEPOSIT_FILE), null)?.pending === true;
 }
 
-/** Resolves `{ flowId, stepId }` active at `(stepIdx, at)` from flows.jsonl and the persisted step timeline. */
 function contextAt(folder, stepIdx, at, flows, stepTimeline) {
   const orderedFlows = [...flows].sort(compareFlowMarks);
   const matchingFlows = orderedFlows.filter((each) =>
@@ -302,10 +280,6 @@ function contextAt(folder, stepIdx, at, flows, stepTimeline) {
   };
 }
 
-/**
- * Incrementally processes newly appended parent transcript entries: reconciles Thoth tool responses without clobbering
- * newer state, records step timeline entries, and extracts newly launched direct subagents.
- */
 function processParentChunk(entries, folder, state) {
   const reconciled = new Set(state.reconciledSteps);
   const newLaunches = [];
@@ -383,10 +357,6 @@ function processParentChunk(entries, folder, state) {
   return newLaunches;
 }
 
-/**
- * Incrementally discovers the Antigravity session transcript and all recursively launched subagent transcripts using
- * persisted byte offsets, reconciling any unflushed Thoth tool responses without clobbering newer state.
- */
 export function discoverTranscripts(input, folder) {
   return withLock(`${path.basename(folder)}-discovery`, () => {
     const state = readDiscoveryState(folder);
@@ -415,7 +385,6 @@ export function discoverTranscripts(input, folder) {
       queue.push({ ...record, context: agentContext });
     }
 
-    // Incrementally scan previously known subagents for any newly spawned nested subagents.
     for (const existing of state.subagents) {
       if (queue.some((item) => item.file === existing.file)) continue;
       const context = readJson(agentStepFile(folder, existing.agentId), null);
@@ -447,10 +416,6 @@ export function discoverTranscripts(input, folder) {
   });
 }
 
-/**
- * Antigravity has no SessionEnd hook: emits `sessionEnded` on `Stop` once the turn is `fullyIdle` and requests were
- * sent (or pending from an earlier non-idle turn), so flow costs transition to final once the user closes the session.
- */
 export function sessionEndedFor(input, folder, requests) {
   if (input.eventName !== "Stop" && input.eventName !== "SessionEnd") return null;
   const pendingFile = path.join(folder, PENDING_END_FILE);
@@ -464,7 +429,6 @@ export function sessionEndedFor(input, folder, requests) {
   return { at: new Date().toISOString() };
 }
 
-/** The requests written in an Antigravity transcript after a byte offset, up to its last complete line. */
 export function readRequestsSince(transcript, from, agentId = null) {
   let descriptor;
   try {
