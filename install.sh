@@ -532,9 +532,16 @@ inventory() {
     case "$target" in
         cursor)
             state=$( scratch="$scratch/menu-$target"; mkdir -p "$scratch" || exit 1; client=$target
-                     cursor_state 2>/dev/null && printf '%s' "$installed" )
-            case "$state" in
-                true) printf '%s' 'installed' ;;
+                     cursor_state 2>/dev/null || exit 1
+                     printf '%s %s' "$installed" "$([ "$installed" = true ] && raw_installed_version || :)" )
+            set -- $state
+            case "${1:-}" in
+                true)
+                    if version_lt "${2:-}" "$plugin_version"; then
+                        printf '%s' "installed${2:+ $2} — update available"
+                    else
+                        printf '%s' "installed${2:+ $2}"
+                    fi ;;
                 false) printf '%s' 'not installed' ;;
                 *) printf '%s' 'existing files are not from this setup' ;;
             esac
@@ -546,7 +553,12 @@ inventory() {
              printf '%s %s %s' "$installed" "$enabled" "$(json -r '.[0].version // ""' "$scratch/selected.json")" )
     set -- $state
     case "${1:-}/${2:-}" in
-        true/true) printf '%s' "installed${3:+ $3}" ;;
+        true/true)
+            if version_lt "${3:-}" "$plugin_version"; then
+                printf '%s' "installed${3:+ $3} — update available"
+            else
+                printf '%s' "installed${3:+ $3}"
+            fi ;;
         true/*) printf '%s' 'installed but disabled' ;;
         false/*) printf '%s' 'not installed' ;;
         *) printf '%s' 'status unknown' ;;
@@ -585,10 +597,14 @@ choose_clients() {
         spinner_start "Checking $(client_label "$candidate")"
         state=$(inventory "$candidate")
         spinner_stop
-        case "$state" in installed*) shown=$(tint 32 "$state") ;; *) shown=$state ;; esac
+        case "$state" in
+            *'update available') shown=$(tint 33 "$state") ;;
+            installed*) shown=$(tint 32 "$state") ;;
+            *) shown=$state ;;
+        esac
         labels+=("$(client_icon "$candidate") $(client_label "$candidate") — $shown")
         case "$state" in
-            'not installed'|'installed but disabled') checked+=(true) ;;
+            'not installed'|'installed but disabled'|*'update available') checked+=(true) ;;
             *) checked+=(false) ;;
         esac
     done
