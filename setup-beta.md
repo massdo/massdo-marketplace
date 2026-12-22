@@ -18,7 +18,9 @@ it is.
 
 Its rules and its checks also apply to Nestor Beta, with one exception: Nestor Beta is the
 one other plugin of the repository that you install and keep. Do its sign-in, check and
-finish steps once, at the end, for both.
+finish steps once, at the end, for both. If `setup.md` makes you offer two choices because
+your app cannot be configured from this conversation, say for each one whether it also
+installs Nestor Beta.
 
 ## Then, Nestor Beta
 

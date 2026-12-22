@@ -121,6 +121,41 @@ class SetupContract(unittest.TestCase):
                 with self.subTest(file=filename, pattern=pattern):
                     self.assertNotRegex(text, re.compile(pattern, re.IGNORECASE))
 
+    def test_setups_offer_a_capable_mode_before_manual_steps(self):
+        for filename, text in (("setup.md", SETUP), ("setup-skills.md", SETUP_SKILLS)):
+            with self.subTest(file=filename):
+                choose = re.sub(r"\s+", " ", text.split("\n## Choose how\n", 1)[1].split("\n## ", 1)[0])
+                positions = [
+                    choose.index(step)
+                    for step in (
+                        "cannot be configured from this conversation",
+                        "the same app has a mode that can",
+                        "in this order and let the user pick",
+                        "say where",
+                        "in conversations like this one, say so instead of guessing",
+                        "1. That mode, which installs",
+                        "needs the app installed on the user's computer",
+                        "paste there the prompt they gave you, and repeat that prompt in full",
+                        "2. The app's settings: give the steps to follow",
+                        "If there is no such mode, as in a web app, or if you cannot confirm that there is one",
+                    )
+                ]
+                self.assertEqual(positions, sorted(positions))
+
+    def test_nestor_setup_does_not_loop_on_a_sign_in_the_app_does_not_use(self):
+        sign_in = SETUP.split("\n## Sign in\n", 1)[1].split("\n## ", 1)[0]
+        rules = [re.sub(r"\s+", " ", rule) for rule in re.split(r"\n- ", sign_in)]
+        [rule] = [rule for rule in rules if rule.startswith("If sign-in succeeds but")]
+        self.assertIn("restart the app once", rule)
+        self.assertIn("come back to this one", rule)
+        self.assertIn("already signed in and restarted the app and that the tools still ask for it", rule)
+        self.assertIn("does not apply when Nestor's tools already worked in this app and stopped later: then start sign-in once", rule)
+        self.assertIn("do not start sign-in again", rule)
+        self.assertIn("do not remove anything", rule)
+        self.assertIn("command line version", rule)
+        self.assertIn("web version", rule)
+        self.assertIn("still to be checked", rule)
+
     def test_beta_setup_does_not_require_optional_component_checks(self):
         self.assertNotRegex(SETUP_BETA, re.compile(r"\bhooks?\b", re.IGNORECASE))
         finish = re.sub(r"\s+", " ", SETUP_BETA.split("\n## Finish\n", 1)[1])
