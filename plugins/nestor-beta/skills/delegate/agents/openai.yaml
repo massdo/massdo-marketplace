@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nestor Delegate"
+  short_description: "Hand over a goal — $nestor-beta:delegate [goal]"
+  default_prompt: "Use $nestor-beta:delegate [goal in free words] to take full charge of that goal, or of the work in progress without one, and come back only when it is finished or when I have one action or one decision to make."
+
+policy:
+  allow_implicit_invocation: false

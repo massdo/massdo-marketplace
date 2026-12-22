@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d4242f88ce1f4b15" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2368714b3f11ec76e" }` on every Nestor MCP call.
 
 ## Arguments
 
