@@ -66,10 +66,14 @@ because a download or a sign-in failed: report that failure instead.
 If your app cannot be configured from this conversation, for instance because it cannot
 run commands on the user's computer, first check in your app's documentation whether the
 same app has a mode that can, such as a coding agent that works on the user's computer.
-If it has one, tell the user its exact name and how to open it, ask them to paste there
-the prompt they gave you, and stop. Give the steps to follow in the app's settings, with
-the server URL to paste, only when there is no such mode, as in a web app, or when the
-user does not want to use it.
+If it has one, offer these two choices in this order, say where Nestor will be available
+with each one, and let the user pick:
+
+1. That mode, which installs Nestor by itself: give its exact name and how to open it, and
+   ask the user to paste there the prompt they gave you.
+2. The app's settings: give the steps to follow, with the server URL to paste.
+
+If there is no such mode, as in a web app, give the steps of the second choice directly.
 
 ## Rules
 

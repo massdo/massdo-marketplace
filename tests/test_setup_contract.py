@@ -121,16 +121,23 @@ class SetupContract(unittest.TestCase):
                 with self.subTest(file=filename, pattern=pattern):
                     self.assertNotRegex(text, re.compile(pattern, re.IGNORECASE))
 
-    def test_setups_send_the_user_to_a_capable_mode_before_manual_steps(self):
+    def test_setups_offer_a_capable_mode_before_manual_steps(self):
         for filename, text in (("setup.md", SETUP), ("setup-skills.md", SETUP_SKILLS)):
             with self.subTest(file=filename):
                 choose = re.sub(r"\s+", " ", text.split("\n## Choose how\n", 1)[1].split("\n## ", 1)[0])
-                capability = choose.index("cannot be configured from this conversation")
-                mode = choose.index("the same app has a mode that can")
-                prompt = choose.index("paste there the prompt they gave you, and stop")
-                manual = choose.index("Give the steps to follow in the app's settings")
-                self.assertEqual(sorted([capability, mode, prompt, manual]), [capability, mode, prompt, manual])
-                self.assertIn("only when there is no such mode", choose[manual:])
+                positions = [
+                    choose.index(step)
+                    for step in (
+                        "cannot be configured from this conversation",
+                        "the same app has a mode that can",
+                        "will be available with each one, and let the user pick",
+                        "1. That mode, which installs",
+                        "paste there the prompt they gave you",
+                        "2. The app's settings: give the steps to follow",
+                        "If there is no such mode, as in a web app",
+                    )
+                ]
+                self.assertEqual(positions, sorted(positions))
 
     def test_nestor_setup_does_not_loop_on_a_sign_in_the_app_does_not_use(self):
         sign_in = SETUP.split("\n## Sign in\n", 1)[1].split("\n## ", 1)[0]
