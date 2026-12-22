@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nestor Dashboard"
+  short_description: "Open the Nestor web dashboard in your browser"
+  default_prompt: "Use $nestor:dashboard to open the Nestor web dashboard."
+
+policy:
+  allow_implicit_invocation: false

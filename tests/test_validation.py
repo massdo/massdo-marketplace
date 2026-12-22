@@ -551,6 +551,21 @@ class RepositoryValidation(unittest.TestCase):
         result = self.check(ok=False)
         self.assertIn("publishes no plugin-release.json", result.stderr)
 
+    def test_nestor_dashboard_skill_may_omit_version_hash(self):
+        self.add_installers()
+        self.run_command(sys.executable, "scripts/validate.py")
+        dashboard = self.root / "plugins/nestor/skills/dashboard/SKILL.md"
+        original_dashboard = dashboard.read_text()
+        self.assertNotIn("version_hash", original_dashboard)
+        dashboard.write_text(original_dashboard + '\n{"version_hash": "10000000000000000"}\n')
+        result = self.run_command(sys.executable, "scripts/validate.py", ok=False)
+        self.assertIn("version_hash does not match", result.stderr)
+        dashboard.write_text(original_dashboard)
+        tree = self.root / "plugins/nestor/skills/tree/SKILL.md"
+        tree.write_text("---\nname: tree\ndescription: Tree.\n---\nBody.\n")
+        result = self.run_command(sys.executable, "scripts/validate.py", ok=False)
+        self.assertIn("plugins/nestor/skills/tree/SKILL.md: declares no version_hash", result.stderr)
+
     def test_independent_plugin_stays_hashless_on_later_releases(self):
         plugin = "plugins/massdo-skills"
         shutil.copytree(ROOT / plugin, self.root / plugin)
@@ -718,12 +733,14 @@ class RepositoryValidation(unittest.TestCase):
     def test_installer_probe_constants_follow_the_plugin(self):
         self.add_installers()
         self.run_command(sys.executable, 'scripts/validate.py')
+        current_version = json.loads((self.root / 'plugins/nestor/plugin-release.json').read_text())['version']
         for name in ('install.sh', 'install.ps1'):
             path = self.root / name
             source = path.read_text(encoding='utf-8-sig')
             for old, new, message in (
                 ('https://journal.mcp-marketplace.org/mcp', 'https://other.example/mcp', 'endpoint must match'),
                 ('"tree"', '"missing-skill"', 'required skills must match'),
+                (current_version, '0.0.1', 'plugin version must match'),
             ):
                 with self.subTest(installer=name, drift=message):
                     path.write_text(source.replace(old, new), encoding='utf-8-sig')

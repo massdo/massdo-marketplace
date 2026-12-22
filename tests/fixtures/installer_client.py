@@ -14,10 +14,12 @@ if args[:1] == ['--fixture-client']:
 with Path(os.environ['NESTOR_TEST_LOG']).open('a') as log:
     log.write(json.dumps([client, *args]) + '\n')
 plugin_dir = Path(os.environ['NESTOR_TEST_FIXTURE']).resolve().parents[2] / 'plugins/nestor'
+plugin_version = json.loads((plugin_dir / 'plugin-release.json').read_text(encoding='utf-8'))['version']
 endpoint = json.loads((plugin_dir / 'mcp.json').read_text(encoding='utf-8'))['mcpServers']['nestor']['url']
 url = urlsplit(endpoint)
 origin = url.scheme + '://' + url.netloc
 skills = sorted(path.parent.name for path in (plugin_dir / 'skills').glob('*/SKILL.md'))
+installed_skills = state.get('skills', skills)
 
 def save():
     state_path.write_text(json.dumps(state))
@@ -61,15 +63,30 @@ elif args[:3] == ['plugin', 'marketplace', 'list']:
     emit({'marketplaces': entries} if client == 'codex' else entries)
 elif args[:3] == ['plugin', 'marketplace', 'add']:
     state['marketplace'] = True
+    state.pop('marketplace_stale', None)
+    save()
+elif args[:3] in (['plugin', 'marketplace', 'upgrade'], ['plugin', 'marketplace', 'update']):
+    state.pop('marketplace_stale', None)
     save()
 elif args[:2] in (['plugin', 'remove'], ['plugin', 'uninstall']):
     state['installed'] = False
     save()
     emit({'removed': True})
+elif args[:2] == ['plugin', 'update']:
+    if state.get('install_failure'):
+        sys.exit(1)
+    if not state.get('marketplace_stale'):
+        state['version'] = plugin_version
+        state.pop('skills', None)
+    save()
+    emit({'updated': True})
 elif args[:2] in (['plugin', 'add'], ['plugin', 'install'], ['plugin', 'enable']):
     if state.get('install_failure'):
         sys.exit(1)
     state.update(installed=True, enabled=True)
+    if args[:2] in (['plugin', 'add'], ['plugin', 'install']) and not state.get('marketplace_stale'):
+        state['version'] = plugin_version
+        state.pop('skills', None)
     if state.get('auto_auth'):
         state['connected'] = True
     save()
@@ -82,7 +99,7 @@ elif args[:2] == ['plugin', 'list']:
     entries = []
     if state.get('installed', True):
         identifier = 'nestor@' + state.get('plugin_marketplace', 'massdo-marketplace')
-        entries = [{'id': identifier, 'pluginId': identifier, 'version': '0.9.1',
+        entries = [{'id': identifier, 'pluginId': identifier, 'version': state.get('version', plugin_version),
                     'scope': state.get('scope', 'user'), 'enabled': state.get('enabled', True)}]
     entries.append({'id': 'other@other', 'pluginId': 'other@other', 'scope': 'user', 'enabled': True})
     if client == 'claude' and state.get('synced'):
@@ -114,7 +131,7 @@ elif args[:2] == ['app-server', '--stdio']:
         elif method == 'skills/list':
             result = {'data': [{'skills': [
                 {'name': 'nestor:' + skill, 'enabled': not state.get('disabled_skill')}
-                for skill in skills]}]}
+                for skill in installed_skills]}]}
         elif method == 'mcpServerStatus/list':
             tools = {} if state.get('missing_tools') else {'get_item': {'name': 'get_item'}}
             if state.get('tools_array'):
@@ -128,7 +145,7 @@ elif args[:2] == ['app-server', '--stdio']:
             emit({'id': request['id'], 'error': {'message': 'unsupported'}}); continue
         emit({'id': request['id'], 'result': result})
 elif args[:2] == ['plugin', 'details']:
-    text('Component inventory\n  Skills (' + str(len(skills)) + ')  ' + ', '.join([] if state.get('disabled_skill') else skills))
+    text('Component inventory\n  Skills (' + str(len(installed_skills)) + ')  ' + ', '.join([] if state.get('disabled_skill') else installed_skills))
 elif args[:3] == ['mcp', 'get', 'plugin:nestor:nestor']:
     if not state.get('installed', True) or state.get('missing_server'):
         sys.exit(1)

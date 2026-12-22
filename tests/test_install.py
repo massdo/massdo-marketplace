@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+CURRENT_VERSION = json.loads((ROOT / 'plugins/nestor/plugin-release.json').read_text(encoding='utf-8'))['version']
 POWERSHELL = os.environ.get('NESTOR_TEST_INSTALLER') == 'powershell'
 # Keys sent to the setup menu; each answer is followed by Enter.
 DOWN = '\x1b[B'
@@ -101,7 +102,7 @@ class Installer(unittest.TestCase):
                         self.calls())
 
     def assert_no_mutations(self):
-        self.assertFalse(any(any(word in call for word in ('login', 'add', 'install', 'enable'))
+        self.assertFalse(any(any(word in call for word in ('login', 'add', 'install', 'enable', 'update', 'upgrade'))
                              and '--help' not in call for call in self.calls()), self.calls())
 
     def run_interactive(self, command, responses):
@@ -219,8 +220,8 @@ class Installer(unittest.TestCase):
                                             [(prompt, DOWN * 2), (prompt, DOWN * 3), ('Check at least one app', ESCAPE)])
         self.assertEqual(code, 1, output)
         self.assertIn('App selection was interrupted', output)
-        for row in ('☐ \x1b[38;5;36m◉\x1b[0m Codex — \x1b[32minstalled 0.9.1\x1b[0m',
-                    '☐ \x1b[38;5;173m✳\x1b[0m Claude Code — \x1b[32minstalled 0.9.1\x1b[0m',
+        for row in ('☐ \x1b[38;5;36m◉\x1b[0m Codex — \x1b[32minstalled ' + CURRENT_VERSION + '\x1b[0m',
+                    '☐ \x1b[38;5;173m✳\x1b[0m Claude Code — \x1b[32minstalled ' + CURRENT_VERSION + '\x1b[0m',
                     '\x1b[38;5;117m☑\x1b[0m \x1b[38;5;33m⬢\x1b[0m Cursor Agent — not installed',
                     '☐ \x1b[38;5;209m✦\x1b[0m claude.ai — set up in your browser',
                     '☐ \x1b[38;5;78m◎\x1b[0m ChatGPT — set up in your browser',
@@ -230,6 +231,46 @@ class Installer(unittest.TestCase):
         self.assertFalse(any(call[:2] == ['gum', 'choose'] and '--help' not in call for call in self.calls()),
                          self.calls())
         self.assert_only_inventory_reads()
+
+    @unittest.skipIf(POWERSHELL or os.name == 'nt', 'The menu runs in the Bash wizard')
+    def test_menu_marks_outdated_apps_and_updates_them_when_launched(self):
+        old_skills = ['nestor', 'tree', 'explain', 'pause', 'resume', 'check-for-updates']
+        plugin = Path(self.env['HOME']) / '.cursor/plugins/local/nestor'
+        self.assertEqual(self.run_installer('cursor', options=()).returncode, 0)
+        manifest = plugin / '.cursor-plugin/plugin.json'
+        data = json.loads(manifest.read_text())
+        data['version'] = '0.12.1'
+        manifest.write_text(json.dumps(data))
+        shutil.rmtree(plugin / 'skills/dashboard')
+
+        outdated = {'installed': True, 'enabled': True, 'marketplace': True, 'connected': True,
+                    'version': '0.12.1', 'marketplace_stale': True, 'skills': old_skills}
+        self.log.write_text('')
+        self.state.write_text(json.dumps(outdated))
+        prompt = 'Where should Nestor be installed'
+        code, output = self.run_interactive(self.command(None, ()), [(prompt, DOWN * 5)])
+        self.assertEqual(code, 0, output)
+        for row in ('\x1b[38;5;117m☑\x1b[0m \x1b[38;5;36m◉\x1b[0m Codex — \x1b[33minstalled 0.12.1 — update available\x1b[0m',
+                    '\x1b[38;5;117m☑\x1b[0m \x1b[38;5;173m✳\x1b[0m Claude Code — \x1b[33minstalled 0.12.1 — update available\x1b[0m',
+                    '\x1b[38;5;117m☑\x1b[0m \x1b[38;5;33m⬢\x1b[0m Cursor Agent — \x1b[33minstalled 0.12.1 — update available\x1b[0m'):
+            self.assertIn(row, output)
+        self.assertIn('Installation complete', output)
+        self.assertEqual(json.loads(self.state.read_text())['version'], CURRENT_VERSION)
+        self.assertEqual(json.loads(manifest.read_text())['version'], CURRENT_VERSION)
+        self.assertTrue((plugin / 'skills/dashboard/SKILL.md').is_file())
+        self.assertTrue(any(call[:4] == ['codex', 'plugin', 'marketplace', 'upgrade'] for call in self.calls()),
+                        self.calls())
+
+        self.log.write_text('')
+        self.state.write_text(json.dumps(outdated))
+        code, output = self.run_interactive(self.command(None, ()), [(prompt, ''), (prompt, DOWN * 5)])
+        self.assertEqual(code, 0, output)
+        self.assertIn('Installation complete', output)
+        self.assertEqual(json.loads(self.state.read_text())['version'], CURRENT_VERSION)
+        self.assertTrue(any(call[:4] == ['claude', 'plugin', 'marketplace', 'update'] for call in self.calls()),
+                        self.calls())
+        self.assertTrue(any(call[:3] == ['claude', 'plugin', 'update'] for call in self.calls()),
+                        self.calls())
 
     @unittest.skipIf(POWERSHELL or os.name == 'nt', 'The menu runs in the Bash wizard')
     def test_menu_checks_with_enter_keeps_the_cursor_and_launches_from_the_last_line(self):
@@ -538,6 +579,91 @@ function Invoke-WebRequest {
             self.assertEqual(json.loads(self.state.read_text()), state)
         self.assert_no_mutations()
 
+    def test_outdated_plugin_updates_on_rerun_and_reports_update_needed_on_check(self):
+        old_skills = ['nestor', 'tree', 'explain', 'pause', 'resume', 'check-for-updates']
+        for client in ('codex', 'claude'):
+            with self.subTest(client=client):
+                outdated_state = {'installed': True, 'enabled': True, 'marketplace': True,
+                                  'connected': True, 'version': '0.12.1', 'marketplace_stale': True,
+                                  'skills': old_skills, 'other_settings': ['keep']}
+                self.log.write_text('')
+                check = self.run_installer(client, outdated_state, ('--check',))
+                self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+                self.assertIn('0.12.1 is outdated', check.stderr)
+                self.assertIn(CURRENT_VERSION + ' is required', check.stderr)
+                self.assertNotIn('skills are missing', check.stderr)
+                self.assert_no_mutations()
+
+                self.log.write_text('')
+                upgraded = self.run_installer(client, outdated_state, ())
+                self.assertEqual(upgraded.returncode, 0, upgraded.stdout + upgraded.stderr)
+                self.assertIn('Installation complete', upgraded.stdout)
+                saved = json.loads(self.state.read_text())
+                self.assertEqual(saved['version'], CURRENT_VERSION)
+                self.assertNotIn('skills', saved)
+                self.assertEqual(saved['other_settings'], ['keep'])
+
+                disconnected = {**outdated_state, 'connected': False}
+                self.log.write_text('')
+                resumed = self.run_installer(client, disconnected, ())
+                self.assertEqual(resumed.returncode, 2, resumed.stdout + resumed.stderr)
+                self.assertIn('finish connecting your account', resumed.stdout)
+                self.assertEqual(json.loads(self.state.read_text())['version'], CURRENT_VERSION)
+
+                disabled_outdated = {**outdated_state, 'enabled': False}
+                self.log.write_text('')
+                reenabled = self.run_installer(client, disabled_outdated, ())
+                self.assertEqual(reenabled.returncode, 0, reenabled.stdout + reenabled.stderr)
+                saved = json.loads(self.state.read_text())
+                self.assertEqual(saved['version'], CURRENT_VERSION)
+                self.assertTrue(saved['enabled'])
+
+    def test_codex_fresh_install_refreshes_stale_marketplace(self):
+        old_skills = ['nestor', 'tree', 'explain', 'pause', 'resume', 'check-for-updates']
+        stale = {'installed': False, 'marketplace': True, 'marketplace_stale': True,
+                 'version': '0.12.1', 'skills': old_skills, 'connected': True}
+        result = self.run_installer('codex', stale, ())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('Installation complete', result.stdout)
+        saved = json.loads(self.state.read_text())
+        self.assertTrue(saved['installed'])
+        self.assertEqual(saved['version'], CURRENT_VERSION)
+        self.assertNotIn('skills', saved)
+        self.assertTrue(any(call[:4] == ['codex', 'plugin', 'marketplace', 'upgrade'] for call in self.calls()),
+                        self.calls())
+
+    @unittest.skipIf(POWERSHELL, 'Cursor is supported by the Bash entry point')
+    def test_cursor_outdated_plugin_updates_in_place_and_reports_update_needed_on_check(self):
+        plugin = Path(self.env['HOME']) / '.cursor/plugins/local/nestor'
+        config = Path(self.env['HOME']) / '.cursor/mcp.json'
+        self.assertEqual(self.run_installer('cursor', options=()).returncode, 0)
+        manifest = plugin / '.cursor-plugin/plugin.json'
+        data = json.loads(manifest.read_text())
+        data['version'] = '0.12.1'
+        manifest.write_text(json.dumps(data))
+        shutil.rmtree(plugin / 'skills/dashboard')
+        self.assertTrue((plugin / '.massdo-mcp-server').is_file())
+
+        check = self.run_installer('cursor', options=('--check',))
+        self.assertEqual(check.returncode, 1, check.stdout + check.stderr)
+        self.assertIn('0.12.1 is outdated', check.stderr)
+        self.assertIn(CURRENT_VERSION + ' is required', check.stderr)
+        self.assertNotIn('incomplete', check.stderr)
+        self.assertFalse((plugin / 'skills/dashboard/SKILL.md').exists())
+
+        resumed = self.run_installer('cursor', {'connected': False}, ())
+        self.assertEqual(resumed.returncode, 2, resumed.stdout + resumed.stderr)
+        self.assertIn('Nestor updated.', resumed.stdout)
+        self.assertIn('cursor-agent mcp login nestor', resumed.stdout)
+        self.assertEqual(json.loads(manifest.read_text())['version'], CURRENT_VERSION)
+        self.assertTrue((plugin / 'skills/dashboard/SKILL.md').is_file())
+        self.assertTrue((plugin / '.massdo-mcp-server').is_file())
+
+        upgraded = self.run_installer('cursor', {'connected': True}, ())
+        self.assertEqual(upgraded.returncode, 0, upgraded.stdout + upgraded.stderr)
+        self.assertIn('Installation complete', upgraded.stdout)
+        self.assertIn('nestor', json.loads(config.read_text())['mcpServers'])
+
     def test_disabled_plugin_is_enabled_without_changing_other_settings(self):
         for client in ('codex', 'claude'):
             result = self.run_installer(client, {'enabled': False, 'other_settings': ['keep']}, ())
@@ -660,7 +786,7 @@ function Invoke-WebRequest {
         self.state.write_text(json.dumps({'installed': True, 'connected': False}))
         code, output = self.run_interactive(self.command('codex', ()), [('Open your browser', 'y'), ('Callback URL', '')])
         self.assertEqual(code, 0, output)
-        self.assertIn('Nestor 0.9.1 is already installed.', output)
+        self.assertIn('Nestor ' + CURRENT_VERSION + ' is already installed.', output)
         self.assertIn('Nestor is not connected to your account yet.', output)
         self.assertIn('Opening your browser.', output)
         self.assertIn('Nestor is installed and connected to your account.', output)

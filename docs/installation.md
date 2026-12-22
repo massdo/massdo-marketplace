@@ -98,7 +98,9 @@ and the exit code is the worst result (1 over 2 over 0). Without `--client`, the
 Bash wizard detects installed Codex, Claude Code and Cursor Agent CLIs, reads
 each app's plugin inventory
 without changing it, and shows one menu of checkboxes: apps that already have
-Nestor are marked with their version, apps without it are checked. claude.ai and
+the current version of Nestor are marked with their version and left unchecked,
+apps with an older version are marked `update available` and checked, and apps
+without it or with Nestor disabled are checked. claude.ai and
 ChatGPT are always listed last, unchecked, as `set up in your browser`. Enter checks
 or unchecks the app under the cursor, and Enter on the last line, `Launch
 install`, sets up the checked apps. Each app
@@ -182,11 +184,14 @@ tool discovery also leaves the plugin installed and returns exit code 2. It prin
 the failing control and asks you to restore server access, then rerun the installer.
 The native login command is shown only as a conditional next step if authentication
 is subsequently required; a connection failure never starts OAuth automatically.
-Missing skills, disabled plugins, invalid responses and configuration errors return
-exit code 1. Failed native commands print their last 12 stderr lines; temporary
-diagnostic files are removed on exit. PowerShell also reports unexpected process
-exceptions. Rerunning the installer resumes missing steps, reuses a valid
-connection and does not add duplicate marketplaces or plugins.
+Missing skills, disabled plugins, outdated plugins, invalid responses and configuration
+errors return exit code 1. Failed native commands print their last 12 stderr lines;
+temporary diagnostic files are removed on exit. PowerShell also reports unexpected
+process exceptions. Rerunning the installer updates an outdated Nestor installation
+before checking skills (refreshing the marketplace and plugin in Codex and Claude Code,
+or replacing the installer-owned Cursor copy while preserving `.massdo-mcp-server`),
+resumes missing steps, reuses a valid connection and does not add duplicate marketplaces
+or plugins.
 
 The installer checks the connection immediately after native plugin installation.
 If installation already authenticated Nestor, it does not request another login.
@@ -234,9 +239,12 @@ the expected endpoint and a connected authenticated MCP exchange. No model
 generation or journal content is used. Configuration alone cannot report success.
 Only Codex's `notLoggedIn`/`authRequired` or Claude's `Needs authentication` result
 offers immediate native login. A failed connection or tool discovery reports an
-incomplete installation with retry instructions. Missing skills, a disabled plugin
-or missing required tools report a verification error. `scripts/validate.py` checks the
-embedded endpoint, origin and required skills against the plugin files.
+incomplete installation with retry instructions. An installed Nestor version older
+than the distributed plugin version fails `--check` / `-Check` with exit code 1 and
+reports that an update is required, before checking skills. Missing skills, a disabled
+plugin or missing required tools report a verification error. `scripts/validate.py`
+checks the embedded endpoint, origin, plugin version and required skills against the
+plugin files.
 
 Protocol references: [Codex app-server](https://learn.chatgpt.com/docs/app-server?surface=cli),
 [plugin packaging](https://developers.openai.com/plugins/build/plugins), and

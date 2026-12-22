@@ -277,6 +277,7 @@ Two ways to find them. **Semantic** search understands what you mean, even with 
 <summary>Show Nestor shortcuts and advanced options</summary>
 
 - `/nestor:nestor` — tasks, notes, projects, history
+- `/nestor:dashboard` — opens the Nestor web dashboard in your browser
 - `/nestor:tree` — draws a project as a tree
 - `/nestor:explain` — explains a text, a task or a project as text, a web page or a video
 - `/nestor:pause` — saves this chat's work context for later

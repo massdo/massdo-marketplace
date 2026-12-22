@@ -51,6 +51,7 @@ CODEX_POLICY = {
 }
 
 NO_HASH_RELEASES = {"massdo-skills", "pstack-agy"}
+NO_HASH_SKILLS = {("nestor", "dashboard")}
 
 errors: list[str] = []
 
@@ -485,8 +486,10 @@ for plugin in plugin_dirs:
 installers = (ROOT / "install.sh", ROOT / "install.ps1")
 if any(path.is_file() for path in installers):
     mcp_path = PLUGINS / "nestor" / "mcp.json"
+    nestor_release_path = PLUGINS / "nestor" / "plugin-release.json"
     check(mcp_path.is_file(), "installers: Nestor MCP configuration is missing")
     expected_endpoint = read_json(mcp_path)["mcpServers"]["nestor"]["url"] if mcp_path.is_file() else None
+    expected_version = read_json(nestor_release_path).get("version") if nestor_release_path.is_file() else None
     parsed = urlsplit(expected_endpoint or "")
     expected_origin = f"{parsed.scheme}://{parsed.netloc}"
     for path in installers:
@@ -496,15 +499,18 @@ if any(path.is_file() for path in installers):
         source = path.read_text(encoding="utf-8-sig")
         if path.suffix == ".sh":
             patterns = {"endpoint": r"^endpoint=(\S+)$", "origin": r"^origin=(\S+)$",
-                        "skills": r"^required_skills='([^']+)'$"}
+                        "skills": r"^required_skills='([^']+)'$", "version": r"^plugin_version=(\S+)$"}
         else:
             patterns = {"endpoint": r"^\$endpoint = '([^']+)'$", "origin": r"^\$origin = '([^']+)'$",
-                        "skills": r"^\$requiredSkills = '([^']+)' \| ConvertFrom-Json$"}
+                        "skills": r"^\$requiredSkills = '([^']+)' \| ConvertFrom-Json$",
+                        "version": r"^\$pluginVersion = '([^']+)'$"}
         constants = {key: re.findall(pattern, source, re.MULTILINE) for key, pattern in patterns.items()}
         check(constants["endpoint"] == [expected_endpoint],
               f"{path.name}: endpoint must match plugins/nestor/mcp.json")
         check(constants["origin"] == [expected_origin],
               f"{path.name}: origin must match plugins/nestor/mcp.json")
+        check(constants["version"] == [expected_version],
+              f"{path.name}: plugin version must match plugins/nestor/plugin-release.json")
         required = None
         if len(constants["skills"]) == 1:
             try:
@@ -541,6 +547,8 @@ for plugin in plugin_dirs:
         where = skill.relative_to(ROOT)
         declared = re.search(r'"version_hash": *"([12]?[0-9a-f]{16})"', text)
         if declared is None:
+            if (name, skill.parent.name) in NO_HASH_SKILLS:
+                continue
             errors.append(
                 f"{where}: declares no version_hash — no skill is accepted "
                 f"without the hash of {name}/plugin-release.json"
