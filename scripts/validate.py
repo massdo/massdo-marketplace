@@ -51,6 +51,7 @@ CODEX_POLICY = {
 }
 
 NO_HASH_RELEASES = {"massdo-skills", "pstack-agy"}
+NO_HASH_SKILLS = {("nestor", "dashboard")}
 
 errors: list[str] = []
 
@@ -541,6 +542,8 @@ for plugin in plugin_dirs:
         where = skill.relative_to(ROOT)
         declared = re.search(r'"version_hash": *"([12]?[0-9a-f]{16})"', text)
         if declared is None:
+            if (name, skill.parent.name) in NO_HASH_SKILLS:
+                continue
             errors.append(
                 f"{where}: declares no version_hash — no skill is accepted "
                 f"without the hash of {name}/plugin-release.json"

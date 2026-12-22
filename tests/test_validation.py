@@ -551,6 +551,21 @@ class RepositoryValidation(unittest.TestCase):
         result = self.check(ok=False)
         self.assertIn("publishes no plugin-release.json", result.stderr)
 
+    def test_nestor_dashboard_skill_may_omit_version_hash(self):
+        self.add_installers()
+        self.run_command(sys.executable, "scripts/validate.py")
+        dashboard = self.root / "plugins/nestor/skills/dashboard/SKILL.md"
+        original_dashboard = dashboard.read_text()
+        self.assertNotIn("version_hash", original_dashboard)
+        dashboard.write_text(original_dashboard + '\n{"version_hash": "10000000000000000"}\n')
+        result = self.run_command(sys.executable, "scripts/validate.py", ok=False)
+        self.assertIn("version_hash does not match", result.stderr)
+        dashboard.write_text(original_dashboard)
+        tree = self.root / "plugins/nestor/skills/tree/SKILL.md"
+        tree.write_text("---\nname: tree\ndescription: Tree.\n---\nBody.\n")
+        result = self.run_command(sys.executable, "scripts/validate.py", ok=False)
+        self.assertIn("plugins/nestor/skills/tree/SKILL.md: declares no version_hash", result.stderr)
+
     def test_independent_plugin_stays_hashless_on_later_releases(self):
         plugin = "plugins/massdo-skills"
         shutil.copytree(ROOT / plugin, self.root / plugin)

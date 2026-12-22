@@ -1,5 +1,5 @@
 {
-  "version": "0.12.1",
-  "version_hash": "8cb132991d40db5b",
-  "changelog": "Require a matched { version, etag } pair before update_item (reading first with get_item, or read_text before a targeted edit_text) and document the lightweight edit_text conflict fallback. Recommend mode: \"deterministic\" with a small limit for targeted search_items lookups."
+  "version": "0.13.0",
+  "version_hash": "14089eae74d64751",
+  "changelog": "Add the /nestor:dashboard skill to open the Nestor web dashboard in the default browser."
 }
