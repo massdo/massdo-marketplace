@@ -5,6 +5,7 @@ plugin=nestor@massdo-marketplace
 endpoint=https://journal.mcp-marketplace.org/mcp
 origin=https://journal.mcp-marketplace.org
 required_skills='["nestor","tree","explain","dashboard","pause","resume","check-for-updates"]'
+plugin_version=0.13.0
 clients=()
 client=
 check_only=false
@@ -298,6 +299,12 @@ cursor_check() {
     verification_error='The Cursor Nestor plugin is incomplete or has a different server URL.'
     json -e '.name == "nestor"' "$cursor_plugin/.cursor-plugin/plugin.json" >/dev/null || return 1
     json -e --arg url "$endpoint" '.mcpServers.nestor.url == $url' "$cursor_plugin/mcp.json" >/dev/null || return 1
+    local current_version
+    current_version=$(raw_installed_version)
+    if version_lt "$current_version" "$plugin_version"; then
+        verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        return 1
+    fi
     local skill
     for skill in $(printf '%s' "$required_skills" | json -r '.[]'); do
         [ -f "$cursor_plugin/skills/$skill/SKILL.md" ] || return 1
@@ -331,13 +338,28 @@ cursor_install() {
     capture 120 "$scratch/clone-log" git clone --depth 1 --quiet https://github.com/massdo/massdo-marketplace.git "$scratch/repo" ||
         fail 'Cannot download the Nestor plugin.'
     [ -f "$scratch/repo/plugins/nestor/.cursor-plugin/plugin.json" ] || fail 'The downloaded Cursor plugin is incomplete.'
-    local parent stage
+    local parent stage backup
     parent=${cursor_plugin%/*}
     mkdir -p "$parent" || fail 'Cannot create the Cursor plugin directory.'
     stage=$(mktemp -d "$parent/.nestor-install.XXXXXX") || fail 'Cannot stage the Cursor plugin.'
     if ! cp -R "$scratch/repo/plugins/nestor/." "$stage/"; then rm -rf -- "$stage"; fail 'Cannot copy the Cursor plugin.'; fi
     printf '%s\n' 'massdo/massdo-marketplace:install.sh:v1' >"$stage/.massdo-installer"
-    if ! mv -- "$stage" "$cursor_plugin"; then rm -rf -- "$stage"; fail 'Cannot activate the Cursor plugin.'; fi
+    if [ -f "$cursor_server_marker" ] && ! cp -- "$cursor_server_marker" "$stage/.massdo-mcp-server"; then
+        rm -rf -- "$stage"
+        fail 'Cannot preserve the Cursor server marker.'
+    fi
+    if [ -e "$cursor_plugin" ]; then
+        backup="$stage.previous"
+        if ! mv -- "$cursor_plugin" "$backup"; then rm -rf -- "$stage"; fail 'Cannot replace the Cursor plugin.'; fi
+        if ! mv -- "$stage" "$cursor_plugin"; then
+            mv -- "$backup" "$cursor_plugin" 2>/dev/null || :
+            rm -rf -- "$stage"
+            fail 'Cannot activate the Cursor plugin.'
+        fi
+        rm -rf -- "$backup"
+    else
+        if ! mv -- "$stage" "$cursor_plugin"; then rm -rf -- "$stage"; fail 'Cannot activate the Cursor plugin.'; fi
+    fi
 }
 
 plugin_state() {
@@ -459,6 +481,12 @@ verify() {
     [ "$installed" = true ] || return 1
     verification_error='The Nestor plugin is disabled. Run setup without --check to enable it.'
     [ "$enabled" = true ] || return 1
+    local current_version
+    current_version=$(raw_installed_version)
+    if version_lt "$current_version" "$plugin_version"; then
+        verification_error="Nestor $current_version is outdated ($plugin_version is required). Run setup without --check to update it."
+        return 1
+    fi
     if [ "$client" = codex ]; then codex_check; else claude_check; fi
 }
 
@@ -616,13 +644,34 @@ choose_clients() {
     done
 }
 
+version_lt() {
+    local a=${1#v} b=${2#v} a1 a2 a3 b1 b2 b3 IFS=.
+    case "$a" in ''|.*|*.|*..*|*[!0-9.]*) return 1 ;; esac
+    case "$b" in ''|.*|*.|*..*|*[!0-9.]*) return 1 ;; esac
+    set -- $a
+    [ "$#" -eq 3 ] || return 1
+    a1=$1 a2=$2 a3=$3
+    set -- $b
+    [ "$#" -eq 3 ] || return 1
+    b1=$1 b2=$2 b3=$3
+    [ "$((10#$a1))" -lt "$((10#$b1))" ] && return 0
+    [ "$((10#$a1))" -gt "$((10#$b1))" ] && return 1
+    [ "$((10#$a2))" -lt "$((10#$b2))" ] && return 0
+    [ "$((10#$a2))" -gt "$((10#$b2))" ] && return 1
+    [ "$((10#$a3))" -lt "$((10#$b3))" ]
+}
+
+raw_installed_version() {
+    if [ "$client" = cursor ]; then
+        json -r '.version // ""' "$cursor_plugin/.cursor-plugin/plugin.json" 2>/dev/null
+    else
+        json -r '.[0].version // ""' "$scratch/selected.json" 2>/dev/null
+    fi
+}
+
 installed_version() {
     local version
-    if [ "$client" = cursor ]; then
-        version=$(json -r '.version // ""' "$cursor_plugin/.cursor-plugin/plugin.json")
-    else
-        version=$(json -r '.[0].version // ""' "$scratch/selected.json")
-    fi
+    version=$(raw_installed_version)
     [ -z "$version" ] || printf ' %s' "$version"
 }
 
@@ -718,6 +767,11 @@ run_client() {
                 cursor_install
                 spinner_stop
                 say '  Nestor installed.'
+            elif version_lt "$(raw_installed_version)" "$plugin_version"; then
+                spinner_start 'Updating Nestor in Cursor'
+                cursor_install
+                spinner_stop
+                say '  Nestor updated.'
             fi
             cursor_add_server
         fi
@@ -738,28 +792,65 @@ run_client() {
     marketplace_state || abort_installation 'Cannot read the marketplaces in your app.'
     server_collision || abort_installation 'Cannot check the MCP server configuration.'
     spinner_stop
+    outdated=false
+    if [ "$installed" = true ] && version_lt "$(raw_installed_version)" "$plugin_version"; then
+        outdated=true
+    fi
     if [ "$installed" = true ] && [ "$enabled" = true ]; then say "  Nestor$(installed_version) is already installed."; fi
     if [ "$check_only" = false ]; then
         action=
-        if [ "$installed" = false ]; then action=installed; elif [ "$enabled" = false ]; then action=enabled; fi
-        spinner_start "Installing Nestor in $(client_label "$client")"
+        if [ "$installed" = false ]; then action=installed
+        elif [ "$outdated" = true ]; then action=updated
+        elif [ "$enabled" = false ]; then action=enabled; fi
+        if [ "$outdated" = true ]; then
+            if [ "$client" = codex ]; then
+                if [ "$marketplace" = true ]; then
+                    capture 15 "$scratch/help" "$binary" plugin marketplace upgrade --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
+                fi
+            else
+                if [ "$marketplace" = true ]; then
+                    capture 15 "$scratch/help" "$binary" plugin marketplace update --help || fail 'This app version cannot update marketplaces. Update your app and try again.'
+                fi
+                capture 15 "$scratch/help" "$binary" plugin update --help || fail 'This app version cannot update plugins. Update your app and try again.'
+            fi
+        fi
+        if [ "$action" = updated ]; then
+            spinner_start "Updating Nestor in $(client_label "$client")"
+        else
+            spinner_start "Installing Nestor in $(client_label "$client")"
+        fi
         if [ "$marketplace" = false ]; then
             capture 120 "$scratch/add-marketplace" "$binary" plugin marketplace add massdo/massdo-marketplace || abort_installation 'Cannot add the marketplace. Check the error below, then run this setup command again.'
             marketplace_state && [ "$marketplace" = true ] || abort_installation 'The marketplace is still missing after setup tried to add it.'
+        elif [ "$outdated" = true ]; then
+            if [ "$client" = codex ]; then
+                capture 120 "$scratch/update-marketplace" "$binary" plugin marketplace upgrade massdo-marketplace || abort_installation 'Cannot update the marketplace. Check the error below, then run this setup command again.'
+            else
+                capture 120 "$scratch/update-marketplace" "$binary" plugin marketplace update massdo-marketplace || abort_installation 'Cannot update the marketplace. Check the error below, then run this setup command again.'
+            fi
         fi
-        if [ "$installed" = false ] || [ "$enabled" = false ]; then
+        if [ "$installed" = false ] || [ "$enabled" = false ] || [ "$outdated" = true ]; then
             if [ "$client" = codex ]; then
                 capture 120 "$scratch/add-plugin" "$binary" plugin add "$plugin" --json
+            elif [ "$outdated" = true ]; then
+                capture 120 "$scratch/update-plugin" "$binary" plugin update "$plugin" --scope user
             elif [ "$installed" = true ]; then
                 capture 120 "$scratch/add-plugin" "$binary" plugin enable "$plugin" --scope user
             else
                 capture 120 "$scratch/add-plugin" "$binary" plugin install "$plugin" --scope user
             fi
             result=$?
-            [ "$result" -eq 0 ] || abort_installation 'Cannot install or enable Nestor. Check the error below, then run this setup command again.'
+            [ "$result" -eq 0 ] || abort_installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.'
             installed=true
             plugin_state || abort_installation 'Cannot check Nestor after installing it.'
-            [ "$installed" = true ] && [ "$enabled" = true ] || abort_installation 'Cannot install or enable Nestor. Check the error below, then run this setup command again.'
+            if [ "$client" = claude ] && [ "$installed" = true ] && [ "$enabled" = false ]; then
+                capture 120 "$scratch/enable-plugin" "$binary" plugin enable "$plugin" --scope user || abort_installation 'Cannot enable Nestor after updating it. Check the error below, then run this setup command again.'
+                plugin_state || abort_installation 'Cannot check Nestor after enabling it.'
+            fi
+            [ "$installed" = true ] && [ "$enabled" = true ] || abort_installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.'
+            if [ "$outdated" = true ] && version_lt "$(raw_installed_version)" "$plugin_version"; then
+                abort_installation "Nestor is still at $(raw_installed_version) after trying to update to $plugin_version."
+            fi
         fi
         spinner_stop
         [ -z "$action" ] || say "  Nestor $action."

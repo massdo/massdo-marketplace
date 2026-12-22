@@ -12,10 +12,12 @@ $origin = 'https://journal.mcp-marketplace.org'
 $claudeAiPage = 'https://claude.ai/customize/connectors'
 $chatGptPage = 'https://chatgpt.com/plugins'
 $requiredSkills = '["nestor","tree","explain","dashboard","pause","resume","check-for-updates"]' | ConvertFrom-Json
+$pluginVersion = '0.13.0'
 $script:VerificationError = ''
 $script:ClientError = ''
 $script:Installed = $false
 $script:Enabled = $false
+$script:InstalledVersion = ''
 $script:Marketplace = $false
 $processes = New-Object 'System.Collections.Generic.List[System.Diagnostics.Process]'
 $scratch = $null
@@ -177,6 +179,16 @@ function Read-Plugins {
     $script:Installed = $selected.Count -eq 1
     $flag = Field $selected[0] 'enabled'
     $script:Enabled = $script:Installed -and ($flag -is [bool]) -and $flag
+    $script:InstalledVersion = ''
+    if ($script:Installed) {
+        $rawVersion = Field $selected[0] 'version'
+        if ($rawVersion -is [string]) { $script:InstalledVersion = $rawVersion }
+    }
+}
+
+function Test-VersionOutdated([string]$Current, [string]$Required) {
+    if ($Current -notmatch '^\d+\.\d+\.\d+$' -or $Required -notmatch '^\d+\.\d+\.\d+$') { return $false }
+    return [version]$Current -lt [version]$Required
 }
 
 function Read-Marketplace {
@@ -363,6 +375,10 @@ function Test-Installation {
         if (-not $script:Installed) { return 1 }
         $script:VerificationError = "The Nestor plugin is disabled. Run setup without -Check to enable it."
         if (-not $script:Enabled) { return 1 }
+        if (Test-VersionOutdated $script:InstalledVersion $pluginVersion) {
+            $script:VerificationError = "Nestor $($script:InstalledVersion) is outdated ($pluginVersion is required). Run setup without -Check to update it."
+            return 1
+        }
         if ($Client -ceq 'codex') { return Test-Codex }
         return Test-Claude
     } catch {
@@ -413,24 +429,54 @@ try {
     try { Read-Plugins } catch { Stop-Installer 'Cannot read the installed plugins in your app.' }
     try { Read-Marketplace } catch { Abort-Installation 'Cannot read the marketplaces in your app.' }
     try { Test-ServerCollision } catch { Abort-Installation 'Cannot check the MCP server configuration.' }
+    $outdated = $script:Installed -and (Test-VersionOutdated $script:InstalledVersion $pluginVersion)
     if (-not $Check) {
+        if ($outdated) {
+            if ($Client -ceq 'codex') {
+                if ($script:Marketplace -and (Invoke-Client @('plugin', 'marketplace', 'upgrade', '--help') 15).Code -ne 0) {
+                    Stop-Installer 'This app version cannot update marketplaces. Update your app and try again.'
+                }
+            } else {
+                if ($script:Marketplace -and (Invoke-Client @('plugin', 'marketplace', 'update', '--help') 15).Code -ne 0) {
+                    Stop-Installer 'This app version cannot update marketplaces. Update your app and try again.'
+                }
+                if ((Invoke-Client @('plugin', 'update', '--help') 15).Code -ne 0) {
+                    Stop-Installer 'This app version cannot update plugins. Update your app and try again.'
+                }
+            }
+        }
         if (-not $script:Marketplace) {
             if ((Invoke-Client @('plugin', 'marketplace', 'add', 'massdo/massdo-marketplace') 120).Code -ne 0) {
                 Abort-Installation 'Cannot add the marketplace. Check the error below, then run this setup command again.'
             }
             Read-Marketplace
             if (-not $script:Marketplace) { Abort-Installation 'The marketplace is still missing after setup tried to add it.' }
+        } elseif ($outdated) {
+            if ($Client -ceq 'codex') { $arguments = @('plugin', 'marketplace', 'upgrade', 'massdo-marketplace') }
+            else { $arguments = @('plugin', 'marketplace', 'update', 'massdo-marketplace') }
+            if ((Invoke-Client $arguments 120).Code -ne 0) {
+                Abort-Installation 'Cannot update the marketplace. Check the error below, then run this setup command again.'
+            }
         }
-        if (-not $script:Installed -or -not $script:Enabled) {
+        if (-not $script:Installed -or -not $script:Enabled -or $outdated) {
             if ($Client -ceq 'codex') { $arguments = @('plugin', 'add', $plugin, '--json') }
+            elseif ($outdated) { $arguments = @('plugin', 'update', $plugin, '--scope', 'user') }
             elseif ($script:Installed) { $arguments = @('plugin', 'enable', $plugin, '--scope', 'user') }
             else { $arguments = @('plugin', 'install', $plugin, '--scope', 'user') }
             $result = Invoke-Client $arguments 120
-            if ($result.Code -ne 0) { Abort-Installation 'Cannot install or enable Nestor. Check the error below, then run this setup command again.' }
+            if ($result.Code -ne 0) { Abort-Installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.' }
             $script:Installed = $true
             try { Read-Plugins } catch { Abort-Installation 'Cannot check Nestor after installing it.' }
+            if ($Client -ceq 'claude' -and $script:Installed -and -not $script:Enabled) {
+                $result = Invoke-Client @('plugin', 'enable', $plugin, '--scope', 'user') 120
+                if ($result.Code -ne 0) { Abort-Installation 'Cannot enable Nestor after updating it. Check the error below, then run this setup command again.' }
+                try { Read-Plugins } catch { Abort-Installation 'Cannot check Nestor after enabling it.' }
+            }
             if (-not $script:Installed -or -not $script:Enabled) {
-                Abort-Installation 'Cannot install or enable Nestor. Check the error below, then run this setup command again.'
+                Abort-Installation 'Cannot install, update or enable Nestor. Check the error below, then run this setup command again.'
+            }
+            if ($outdated -and (Test-VersionOutdated $script:InstalledVersion $pluginVersion)) {
+                Abort-Installation "Nestor is still at $($script:InstalledVersion) after trying to update to $pluginVersion."
             }
         }
     }

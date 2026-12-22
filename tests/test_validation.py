@@ -733,12 +733,14 @@ class RepositoryValidation(unittest.TestCase):
     def test_installer_probe_constants_follow_the_plugin(self):
         self.add_installers()
         self.run_command(sys.executable, 'scripts/validate.py')
+        current_version = json.loads((self.root / 'plugins/nestor/plugin-release.json').read_text())['version']
         for name in ('install.sh', 'install.ps1'):
             path = self.root / name
             source = path.read_text(encoding='utf-8-sig')
             for old, new, message in (
                 ('https://journal.mcp-marketplace.org/mcp', 'https://other.example/mcp', 'endpoint must match'),
                 ('"tree"', '"missing-skill"', 'required skills must match'),
+                (current_version, '0.0.1', 'plugin version must match'),
             ):
                 with self.subTest(installer=name, drift=message):
                     path.write_text(source.replace(old, new), encoding='utf-8-sig')
