@@ -35,6 +35,15 @@ class ShipContract(unittest.TestCase):
                       "the title and footer checks", self.subsection)
         self.assertIn("own merge command** replaces `gh pr merge`", self.subsection)
 
+    def test_required_local_checks_also_run_with_a_repository_merge_command(self):
+        self.assertIn("**(b) Required local checks, with or without that command:**",
+                      self.subsection)
+        self.assertIn("unless the merge command, that CI or an active hook runs them",
+                      self.subsection)
+        self.assertIn("Never rerun its checks", self.subsection)
+        self.assertIn("**(c) Without a merge command, GitHub CI:**", self.subsection)
+        self.assertIn("4. Run the required local checks once per head", self.merges)
+
     def test_a_failing_repository_means_has_no_fallback(self):
         self.assertIn("a means of the repository fails or cannot run here", self.merges)
         self.assertIn("Never fall back to another means", self.merges)

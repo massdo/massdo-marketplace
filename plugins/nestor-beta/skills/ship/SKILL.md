@@ -202,14 +202,15 @@ and footer checks. Derive what a merge requires:
 - **(a) The repository's own merge command** replaces `gh pr merge`. Read its code, effects
   and prerequisites; if it bypasses a protection, say so and do not run it. Never rerun its
   checks; on GitHub, await only the required checks it does not set.
-- **(b) Without it, required local checks:** those the instructions make a condition of
-  merging or, when no GitHub CI runs on the PR, require for every change, unless that CI or
-  an active hook runs them. A command only mentioned as available does not count.
-- **(c) Without it, GitHub CI:** the required checks and every workflow that triggers on the
-  PR, required or not, must be green on its head. A non-required job skipped by its own
-  condition does not block if its workflow succeeded. Optional CI tied to an absent label is
-  neither awaited nor CI on the PR. An empty list while a workflow should run means "not
-  started yet". Ask for no local check beyond (b).
+- **(b) Required local checks, with or without that command:** those the instructions make a
+  condition of merging or, when no GitHub CI runs on the PR, require for every change, unless
+  the merge command, that CI or an active hook runs them. Ask for no other: a command only
+  mentioned as available does not count.
+- **(c) Without a merge command, GitHub CI:** the required checks and every workflow that
+  triggers on the PR, required or not, must be green on its head. A non-required job skipped
+  by its own condition does not block if its workflow succeeded. Optional CI tied to an absent
+  label is neither awaited nor CI on the PR. An empty list while a workflow should run means
+  "not started yet".
 - **(d) No CI and no required check:** say so in Risk, without blocking.
 
 A hook is active only if it is configured for the client in use and recognizes the merge
@@ -591,9 +592,9 @@ Editing a pull request is a write of its own — `gh pr edit N --repo OWNER/REPO
    do this once more, then stop. A refused update stops the PR.
 3. Wait (`gh pr checks N --repo OWNER/REPO --watch`) until the GitHub checks that (a) or (c)
    of section 2 expects are green on that head, leaving out the statuses an active hook sets.
-4. Without a repository merge command, run the required local checks once per head, in a clean
-   temporary worktree at that head, after the documented dependency installation. Never copy
-   a secret there: a missing secret stops the PR.
+4. Run the required local checks once per head, in a clean temporary worktree at that head,
+   after the documented dependency installation. Never copy a secret there: a missing secret
+   stops the PR.
 5. Read the head again, then merge with the repository's command and its prerequisites (a clean
    worktree at the head if it needs one), else with
    `gh pr merge N --repo OWNER/REPO --match-head-commit <headRefOid> --<method>`, where the
