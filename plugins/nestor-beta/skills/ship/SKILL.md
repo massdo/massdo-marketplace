@@ -62,8 +62,8 @@ give one concise error and stop without asking for an action.
   merge every pull request, and not agreement to publish a release. Ask at the moment of each
   action that changes something beyond this machine: a pull request edit, a merge, a tag
   push, a workflow run, a script run, a release creation. An agreement already given in the
-  session holds for its exact scope — those pull requests, those head commits, that action —
-  and for nothing wider.
+  session holds for its exact scope — those pull requests, those head commits, the branch
+  updates it announced, that action — and for nothing wider.
 - **A release is a conditional step.** Follow the procedure the repository already has, and
   trigger no deployment beyond the effects its own workflows already announce.
 - **Report what you observed.** A pull request is open, queued for merge or merged; a tag
@@ -148,10 +148,10 @@ gh pr diff N --repo OWNER/REPO
 - **Conflicts.** `mergeable` must be `MERGEABLE`; `CONFLICTING` is blocked. GitHub computes
   mergeability lazily, so `UNKNOWN` only means it has not been computed yet: read again after
   a few seconds, a few times. Still `UNKNOWN` means unknown, and unknown is not a green light.
-- **Merge state.** `mergeStateStatus` must be `CLEAN`. `BEHIND` (the repository requires the
-  branch to be up to date), `BLOCKED`, `DIRTY`, `UNSTABLE` and `UNKNOWN` are reported with
-  what they mean, never rounded up. Bringing someone's branch up to date is a write to it and
-  needs its own agreement.
+- **Merge state.** `mergeStateStatus` must be `CLEAN`, "Ready once" conditions (below)
+  excepted. `BEHIND` (the repository requires the branch to be up to date), `BLOCKED`,
+  `DIRTY`, `UNSTABLE` and `UNKNOWN` are reported with what they mean, never rounded up.
+  Updating a branch is a write that needs an agreement, which the proposed action can carry.
 - **Checks.** `gh pr checks --required` lists the checks this pull request must pass. What
   `main` requires is also in its classic protection,
   `gh api repos/OWNER/REPO/branches/main/protection`, and in its rulesets,
@@ -163,6 +163,7 @@ gh pr diff N --repo OWNER/REPO
   required check must have concluded successfully **on the current head commit**
   (`headRefOid`) — a run on an earlier head does not count. Pending, failed, cancelled,
   skipped or missing is not green, and a required check that never ran is the quiet one.
+  "Ready once" covers running checks and the statuses the repository sets.
   If the rollup does not establish a check's SHA, read its run details or the check-runs and
   status APIs for the pinned head before calling it passed. Distinguish **no CI configured**
   (confirmed from the configuration and the observed runs), **no checks required** (optional
@@ -296,9 +297,9 @@ unverified: state that limit without treating it as a pass.
 Assess every open PR on two separate axes, from the evidence above. Neither one is a number,
 internally or in the report.
 
-- **State — can it merge into `main` now, at the examined head and baseline?** **Ready**,
-  **blocked** or **out of selection**, as the gates above decide. A PR that is not ready
-  keeps its cause and the action that would make it ready.
+- **State — can it merge into `main` now, at the examined head and baseline?** **Ready**
+  or "ready once …", **blocked** or **out of selection**, as the gates above decide. A PR
+  that is not ready keeps its cause and the action that would make it ready.
 - **Risk — what would an error in this change cost?** **Low**: complete, favorable evidence
   on a targeted change. **Medium**: evidence absent or inconclusive — no CI, limited
   coverage, unknown rules on `main` or unknown mergeability. **High**: a broad or sensitive
@@ -333,10 +334,14 @@ Shall I do it? Reply "yes" or "details".
   plain words, and the destination.
 - **(b)** Several ready PRs make one grouped action, in the chosen order: "Merge #12 then
   #16 into main". A "yes" covers exactly that list and that order. Each PR is still verified
-  again just before its merge (section 4), and a change found there stops the sequence.
-- **(c)** When the merge method needs confirming, the line names it in plain words: "with a
-  merge commit, like the previous PRs". A PR without a Nestor footer is named the same way,
-  "though it names no Nestor Task or Plan", so that "yes" confirms it serves none.
+  again just before its merge (section 4), and a change found there stops the sequence,
+  except an announced branch update and its checks.
+- **(c)** When the merge method needs confirming (never when the repository's command sets
+  it), the line names it in plain words: "with a merge commit, like the previous PRs". A PR
+  without a Nestor footer is named the same way, "though it names no Nestor Task or Plan", so
+  that "yes" confirms it serves none. It also names, as plainly, the repository's merge
+  command, the local checks to run, the wait for running checks and every branch update,
+  including those that earlier merges will require.
 - **(d)** A line starting with ⚠ appears only when the action automatically triggers a
   publication — a tag, a GitHub Release, a package, a version notification — or a
   deployment: "⚠ Publishes release v1.4.0". Otherwise there is no effect line.
@@ -486,8 +491,9 @@ Shall I do it? Reply "yes" or "details".
 Do not stash, discard, force-push, resolve a conflict, or bring local commits into a pull
 request without a separate authorization. In normal mode, when a check needs a checkout,
 use a clean temporary worktree at the examined head outside the user's working tree, and
-remove it afterwards. In `list`, use observed CI/log evidence without a checkout or local
-validation run, count missing coverage in the risk, output the PR blocks and **stop**.
+remove it afterwards; the repository's local checks wait for the agreement (section 4). In
+`list`, use observed CI/log evidence without a checkout or local validation run, count
+missing coverage in the risk, output the PR blocks and **stop**.
 
 ## 3. Recognize the release procedure — before any merge
 
