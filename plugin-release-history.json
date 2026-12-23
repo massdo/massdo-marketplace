@@ -852,5 +852,12 @@
     "version_hash": "8cb132991d40db5b",
     "commit": "d166adaa76cbf84345ec050cca9270a0b6fa2ab5",
     "validation_run": "https://github.com/massdo/massdo-marketplace/actions/runs/50426447273"
+  },
+  {
+    "name": "nestor-beta",
+    "version": "0.26.0",
+    "version_hash": "368714b3f11ec76e",
+    "commit": "fa22831c7e899c631e179e36fba57de2f6bdb4d3",
+    "validation_run": "https://github.com/massdo/massdo-marketplace/actions/runs/50986058090"
   }
 ]

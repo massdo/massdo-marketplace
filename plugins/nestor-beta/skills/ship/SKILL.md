@@ -19,7 +19,7 @@ once at the start.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2368714b3f11ec76e" }` on every Nestor MCP call.
+Pass `{ "version_hash": "24144fc3607e7b988" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -62,8 +62,8 @@ give one concise error and stop without asking for an action.
   merge every pull request, and not agreement to publish a release. Ask at the moment of each
   action that changes something beyond this machine: a pull request edit, a merge, a tag
   push, a workflow run, a script run, a release creation. An agreement already given in the
-  session holds for its exact scope — those pull requests, those head commits, that action —
-  and for nothing wider.
+  session holds for its exact scope — those pull requests, those head commits, the branch
+  updates it announced, that action — and for nothing wider.
 - **A release is a conditional step.** Follow the procedure the repository already has, and
   trigger no deployment beyond the effects its own workflows already announce.
 - **Report what you observed.** A pull request is open, queued for merge or merged; a tag
@@ -148,10 +148,10 @@ gh pr diff N --repo OWNER/REPO
 - **Conflicts.** `mergeable` must be `MERGEABLE`; `CONFLICTING` is blocked. GitHub computes
   mergeability lazily, so `UNKNOWN` only means it has not been computed yet: read again after
   a few seconds, a few times. Still `UNKNOWN` means unknown, and unknown is not a green light.
-- **Merge state.** `mergeStateStatus` must be `CLEAN`. `BEHIND` (the repository requires the
-  branch to be up to date), `BLOCKED`, `DIRTY`, `UNSTABLE` and `UNKNOWN` are reported with
-  what they mean, never rounded up. Bringing someone's branch up to date is a write to it and
-  needs its own agreement.
+- **Merge state.** `mergeStateStatus` must be `CLEAN`, "Ready once" conditions (below)
+  excepted. `BEHIND` (the repository requires the branch to be up to date), `BLOCKED`,
+  `DIRTY`, `UNSTABLE` and `UNKNOWN` are reported with what they mean, never rounded up.
+  Updating a branch is a write that needs an agreement, which the proposed action can carry.
 - **Checks.** `gh pr checks --required` lists the checks this pull request must pass. What
   `main` requires is also in its classic protection,
   `gh api repos/OWNER/REPO/branches/main/protection`, and in its rulesets,
@@ -163,6 +163,7 @@ gh pr diff N --repo OWNER/REPO
   required check must have concluded successfully **on the current head commit**
   (`headRefOid`) — a run on an earlier head does not count. Pending, failed, cancelled,
   skipped or missing is not green, and a required check that never ran is the quiet one.
+  "Ready once" covers running checks and the statuses the repository sets.
   If the rollup does not establish a check's SHA, read its run details or the check-runs and
   status APIs for the pinned head before calling it passed. Distinguish **no CI configured**
   (confirmed from the configuration and the observed runs), **no checks required** (optional
@@ -187,7 +188,48 @@ gh pr diff N --repo OWNER/REPO
   made in the PR body. A declared test result without inspected evidence stays unverified.
 
 An unknown state, a required check that is absent or inconclusive, a missing required review,
-or a conflict is never a green light.
+or a conflict is never a green light, "Ready once" conditions excepted.
+
+### Repository merge and check instructions
+
+On `main` (`git show REMOTE/main:<path>`, or the `gh api --method GET` read in `list`), never
+in the PR, read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the `package.json` and `Makefile`
+scripts, the workflows, and the hooks of the repository and of the agent client. For the
+merge command, method and checks, these instructions take precedence over this
+skill's default commands, never over the user's agreement, GitHub's protections or the title
+and footer checks. Derive what a merge needs:
+
+- **(a) The repository's own merge command** replaces `gh pr merge`. Read its code, effects
+  and prerequisites; if it bypasses a protection, say so and do not run it.
+- **(b) Local CI comes first.** When the instructions or, failing them, `package.json` or the
+  `Makefile` give a script that runs the tests or checks locally, that script is the one to
+  use. Run it, unless the merge command, an active hook, or a GitHub check that is required or
+  already green on this head runs it. Let optional GitHub Actions run, without waiting.
+- **(c) When nothing tests locally, GitHub Actions.** Every workflow that triggers on the PR
+  must be green on its head. A non-required job skipped by its own condition does not block if
+  its workflow succeeded. An empty list while a workflow should run means "not started yet".
+  CI that only starts by a label or by hand is launched by the proposed action, unless it
+  publishes or deploys.
+- **(d) No CI at all:** say so in Risk, without blocking.
+
+GitHub's required checks must be green, launched as in (c) if needed, except statuses
+the merge command or an active hook sets.
+
+A hook is active only if it is configured for the client in use and recognizes the merge
+command run. If an inactive hook only tests, run its checks as local CI. If it also sets
+required statuses, the PR is blocked: name the client or documented command needed, and never
+set them yourself. If instructions conflict or are unclear, say so and ask (rule (e));
+if they reserve the merge for a human, hand it over.
+
+**Ready once …** A PR that lacks only what the merge step does itself is ready on that
+condition: checks running or to launch on its head, a branch behind `main`, local CI, statuses
+the instructions assign to the merge command or active hook. `BLOCKED` hides its cause: rule
+out any other (review, conversation, unreadable rule), or the PR stays blocked. A failed,
+cancelled or approval-pending check still blocks. State names the condition; Risk counts
+checks not run as missing.
+
+If a PR changes the merge command, check scripts or hook, say so in Risk and in the proposed
+action: its version would run. In `list`, launch nothing.
 
 ### Title and Nestor footer
 
@@ -258,9 +300,9 @@ unverified: state that limit without treating it as a pass.
 Assess every open PR on two separate axes, from the evidence above. Neither one is a number,
 internally or in the report.
 
-- **State — can it merge into `main` now, at the examined head and baseline?** **Ready**,
-  **blocked** or **out of selection**, as the gates above decide. A PR that is not ready
-  keeps its cause and the action that would make it ready.
+- **State — can it merge into `main` now, at the examined head and baseline?** **Ready**
+  or "ready once …", **blocked** or **out of selection**, as the gates above decide. A PR
+  that is not ready keeps its cause and the action that would make it ready.
 - **Risk — what would an error in this change cost?** **Low**: complete, favorable evidence
   on a targeted change. **Medium**: evidence absent or inconclusive — no CI, limited
   coverage, unknown rules on `main` or unknown mergeability. **High**: a broad or sensitive
@@ -295,10 +337,14 @@ Shall I do it? Reply "yes" or "details".
   plain words, and the destination.
 - **(b)** Several ready PRs make one grouped action, in the chosen order: "Merge #12 then
   #16 into main". A "yes" covers exactly that list and that order. Each PR is still verified
-  again just before its merge (section 4), and a change found there stops the sequence.
-- **(c)** When the merge method needs confirming, the line names it in plain words: "with a
-  merge commit, like the previous PRs". A PR without a Nestor footer is named the same way,
-  "though it names no Nestor Task or Plan", so that "yes" confirms it serves none.
+  again just before its merge (section 4), and a change found there stops the sequence,
+  except an announced branch update and its checks.
+- **(c)** When the merge method needs confirming (never when the repository's command sets
+  it), the line names it in plain words: "with a merge commit, like the previous PRs". A PR
+  without a Nestor footer is named the same way, "though it names no Nestor Task or Plan", so
+  that "yes" confirms it serves none. It also names, as plainly, the repository's merge
+  command, the local CI to run, the CI to launch or await and every branch update,
+  including those that earlier merges will require.
 - **(d)** A line starting with ⚠ appears only when the action automatically triggers a
   publication — a tag, a GitHub Release, a package, a version notification — or a
   deployment: "⚠ Publishes release v1.4.0". Otherwise there is no effect line.
@@ -448,8 +494,9 @@ Shall I do it? Reply "yes" or "details".
 Do not stash, discard, force-push, resolve a conflict, or bring local commits into a pull
 request without a separate authorization. In normal mode, when a check needs a checkout,
 use a clean temporary worktree at the examined head outside the user's working tree, and
-remove it afterwards. In `list`, use observed CI/log evidence without a checkout or local
-validation run, count missing coverage in the risk, output the PR blocks and **stop**.
+remove it afterwards; local CI waits for the agreement (section 4). In `list`, use observed
+CI/log evidence without a checkout or local validation run, count missing coverage
+in the risk, output the PR blocks and **stop**.
 
 ## 3. Recognize the release procedure — before any merge
 
@@ -514,19 +561,17 @@ uncertain.
 
 **The proposal.** It is the level 1 block of "Merge risk and report": the selected pull
 requests in the merge order, the merge method when it needs confirming, and the ⚠ line for
-any automatic effect a merge will have according to the release procedure you found. The
-repository, `main` with its baseline commit, the head commits you verified, the validations
-done and the reason for the order stay internal, pinned with the evidence, and are given when
-the user asks. Then wait for the user's agreement, unless one already given in the session
-covers exactly this.
+any automatic effect of a merge, or of the repository's merge command, that section 3 found.
+The repository, `main` with its baseline commit, the head commits you verified, the
+validations done and the reason for the order stay internal, pinned with the evidence, and
+are given when the user asks. Then wait for the user's agreement, unless one already given in
+the session covers exactly this.
 
 The method is the one the repository allows and documents: its merge settings
 (`gh api repos/OWNER/REPO --jq '{merge: .allow_merge_commit, squash: .allow_squash_merge, rebase: .allow_rebase_merge}'`),
-the rules on `main`
-(`gh api --paginate "repos/OWNER/REPO/rules/branches/main?per_page=100"` can restrict methods), and
-its contributor documents. When several are allowed and none is documented, do not settle it
-yourself: the action line names the method you propose in plain words, as rule (c)
-describes, so that the user's agreement decides it.
+the rules on `main`, which can restrict methods, and its instructions, both read in section 2.
+When several are allowed and none is documented, the user decides through the action line
+(rule (c)).
 
 **Titles and footers.** Have non-conforming metadata corrected before the merge: the proposed
 action is then the exact correction each failing title or footer needs, using only slugs you
@@ -538,30 +583,42 @@ Editing a pull request is a write of its own — `gh pr edit N --repo OWNER/REPO
 **The merges.** For each pull request, in the agreed order:
 
 1. Read it again. Its base must still be `main` and its head the commit you verified, and its
-   checks, reviews and mergeability must still hold. Read `main`'s current SHA too and
-   reassess the evidence, state and risk if that baseline moved. The merge below guards the head,
-   not the base: a pull request retargeted to another branch keeps its head and would merge
-   there. It does not guard the title or the description either: read both again, and when
-   one changed since you checked it, check it again before merging, even though the code is
-   the same.
-2. Merge it locked on that commit:
+   checks, reviews and mergeability must still hold, apart from the announced conditions. If
+   `main` moved, reassess the PR. The merge guards at most the head, not the base, the title
+   or the description: recheck any that changed.
+2. If GitHub or the instructions require an up-to-date branch and it is behind, update it with
+   the repository's documented command, else `gh pr update-branch N --repo OWNER/REPO`: only
+   a conflict-free merge of `main`, never a rebase or force-push. The new head must have
+   exactly two parents, the verified head and the reassessed `main`; read its reviews, diff,
+   then checks again: it becomes the verified head. If `main` moves again before the merge,
+   do this once more, then stop. A refused update stops the PR.
+3. Launch the CI the action announced, then wait until the GitHub checks section 2 expects are
+   green on that head: `gh pr checks N --repo OWNER/REPO --watch`, with `--required` when only
+   those count.
+4. Run the local CI that (b) of section 2 calls for once per head, in a clean temporary
+   worktree at that head, after the documented dependency installation. Never copy a secret
+   there: a missing secret stops the PR.
+5. Read the head again, then merge with the repository's command and its prerequisites (a clean
+   worktree at the head if it needs one), else with
    `gh pr merge N --repo OWNER/REPO --match-head-commit <headRefOid> --<method>`, where the
-   method is `merge`, `squash` or `rebase`. GitHub refuses the merge if the branch moved since
-   you verified it, so what lands is exactly what was examined.
-3. Confirm the result:
-   `gh pr view N --repo OWNER/REPO --json state,mergedAt,mergeCommit,baseRefName,autoMergeRequest`.
-   Auto-merge and a merge queue only record a request. Wait for the real outcome before
-   reporting a merge, and before starting the next one; a request still pending after a
-   reasonable wait is reported as pending, not as merged.
-4. Verify the remaining pull requests again, as in "Verify each pull request": `main` just
+   method is `merge`, `squash` or `rebase`: run it as is, with a timeout long enough for an
+   active hook to recognize it and finish. GitHub refuses it if the branch moved.
+6. Confirm the result:
+   `gh pr view N --repo OWNER/REPO --json state,mergedAt,mergeCommit,baseRefName,headRefOid,autoMergeRequest`.
+   Its `headRefOid` must be the verified head: a repository command may not lock it. After an
+   error or a timeout, read the PR's state before any retry. Auto-merge and a merge queue only
+   record a request: wait for the real outcome before reporting a merge or starting the next
+   one, and report one still pending after a reasonable wait as pending.
+7. Verify the remaining pull requests again, as in "Verify each pull request": `main` just
    moved, so one of them may now conflict, be behind, or have new checks running.
 
-Respect GitHub's protections. Never use `--admin` to get around one; when a protection blocks
-a merge, report it. Stop when the approved scope changes — a head commit moved, a base
-changed, the user changed the list — or a new verification fails, and report the partly
-delivered state in one or two sentences: what merged, with its link, what did not and why;
-the commits are given when the user asks. What remains goes back through a proposed action
-and needs a new agreement.
+Never use `--admin` to get around a protection; when one blocks a merge, report it. Stop the
+sequence when the approved scope changes — a head commit moved, except by the announced
+update, a base changed, the user changed the list — or a PR stops, a check or verification
+fails, or a means of the repository fails or cannot run here. Never fall back to another
+means; if `gh pr merge` cannot run here, hand the merge to the user. Report the partly
+delivered state in one or two sentences: what merged, with its link, what did not and why.
+What remains goes back through a proposed action and needs a new agreement.
 
 ## 5. Finish
 
@@ -610,7 +667,8 @@ stop. A retry, a revert or a cleanup is a new action and needs its own agreement
 
 - It never targets a branch other than `main`, and never falls back to one.
 - In `list`, it never mutates remote or local state, a pull request's title and description
-  included, runs merge/release steps or asks for approval; only the PR blocks are returned.
+  included, runs checks or merge/release steps, or asks for approval; only the PR blocks are
+  returned.
 - It never merges every pull request, or publishes a release, on the strength of being
   invoked.
 - It never merges a pull request whose title or Nestor footer is non-conforming, and never
@@ -621,6 +679,10 @@ stop. A retry, a revert or a cleanup is a new action and needs its own agreement
 - It never stashes, discards, force-pushes, resolves a conflict or brings local commits into
   a pull request without a separate authorization.
 - It never uses `--admin` to get past a protection.
+- It never merges through the GitHub API itself (REST or GraphQL via `gh api`), which bypasses
+  the repository's hooks.
+- It never adds a label or launches a workflow without agreement to an action that names it,
+  and never cancels or disables GitHub Actions.
 - It never runs a publishing command to learn what it does, and never invents or installs a
   release mechanism.
 - It never reports a queued merge as merged, or a merge, a tag and a published release as one
