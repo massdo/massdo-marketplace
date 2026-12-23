@@ -195,36 +195,38 @@ or a conflict is never a green light, "Ready once" conditions excepted.
 On `main` (`git show REMOTE/main:<path>`, or the `gh api --method GET` read in `list`), never
 in the PR, read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the `package.json` and `Makefile`
 scripts, the workflows, and the hooks of the repository and of the agent client. For the
-merge command, the method and the checks, these instructions take precedence over this
+merge command, method and checks, these instructions take precedence over this
 skill's default commands, never over the user's agreement, GitHub's protections or the title
-and footer checks. Derive what a merge requires:
+and footer checks. Derive what a merge needs:
 
 - **(a) The repository's own merge command** replaces `gh pr merge`. Read its code, effects
-  and prerequisites; if it bypasses a protection, say so and do not run it. Never rerun its
-  checks; on GitHub, await only the required checks it does not set.
-- **(b) Required local checks, with or without that command:** those the instructions make a
-  condition of merging or, when no GitHub CI runs on the PR, require for every change, unless
-  the merge command, that CI or an active hook runs them. Ask for no other: a command only
-  mentioned as available does not count.
-- **(c) Without a merge command, GitHub CI:** the required checks and every workflow that
-  triggers on the PR, required or not, must be green on its head. A non-required job skipped
-  by its own condition does not block if its workflow succeeded. Optional CI tied to an absent
-  label is neither awaited nor CI on the PR. An empty list while a workflow should run means
-  "not started yet".
-- **(d) No CI and no required check:** say so in Risk, without blocking.
+  and prerequisites; if it bypasses a protection, say so and do not run it.
+- **(b) Local CI comes first.** When the instructions or, failing them, `package.json` or the
+  `Makefile` give a script that runs the tests or checks locally, that script is the one to
+  use. Run it, unless the merge command, an active hook, or a GitHub check that is required or
+  already green on this head runs it. Let optional GitHub Actions run, without waiting.
+- **(c) When nothing tests locally, GitHub Actions.** Every workflow that triggers on the PR
+  must be green on its head. A non-required job skipped by its own condition does not block if
+  its workflow succeeded. An empty list while a workflow should run means "not started yet".
+  CI that only starts by a label or by hand is launched by the proposed action, unless it
+  publishes or deploys.
+- **(d) No CI at all:** say so in Risk, without blocking.
+
+GitHub's required checks must be green, launched as in (c) if needed, except statuses
+the merge command or an active hook sets.
 
 A hook is active only if it is configured for the client in use and recognizes the merge
-command run. If an inactive hook only tests, run its checks as local checks. If it also sets
-required statuses, the PR is blocked: name the client or documented command needed, and
-never set them yourself. If instructions conflict or are unclear, say so and ask (rule (e));
+command run. If an inactive hook only tests, run its checks as local CI. If it also sets
+required statuses, the PR is blocked: name the client or documented command needed, and never
+set them yourself. If instructions conflict or are unclear, say so and ask (rule (e));
 if they reserve the merge for a human, hand it over.
 
 **Ready once …** A PR that lacks only what the merge step does itself is ready on that
-condition: checks running on its head, a branch behind `main`, required local checks, statuses
+condition: checks running or to launch on its head, a branch behind `main`, local CI, statuses
 the instructions assign to the merge command or active hook. `BLOCKED` hides its cause: rule
 out any other (review, conversation, unreadable rule), or the PR stays blocked. A failed,
-cancelled or approval-pending check still blocks, as does a label-gated one that GitHub or
-the instructions require. State names the condition; Risk counts checks not run as missing.
+cancelled or approval-pending check still blocks. State names the condition; Risk counts
+checks not run as missing.
 
 If a PR changes the merge command, check scripts or hook, say so in Risk and in the proposed
 action: its version would run. In `list`, launch nothing.
@@ -341,7 +343,7 @@ Shall I do it? Reply "yes" or "details".
   it), the line names it in plain words: "with a merge commit, like the previous PRs". A PR
   without a Nestor footer is named the same way, "though it names no Nestor Task or Plan", so
   that "yes" confirms it serves none. It also names, as plainly, the repository's merge
-  command, the local checks to run, the wait for running checks and every branch update,
+  command, the local CI to run, the CI to launch or await and every branch update,
   including those that earlier merges will require.
 - **(d)** A line starting with ⚠ appears only when the action automatically triggers a
   publication — a tag, a GitHub Release, a package, a version notification — or a
@@ -492,9 +494,9 @@ Shall I do it? Reply "yes" or "details".
 Do not stash, discard, force-push, resolve a conflict, or bring local commits into a pull
 request without a separate authorization. In normal mode, when a check needs a checkout,
 use a clean temporary worktree at the examined head outside the user's working tree, and
-remove it afterwards; the repository's local checks wait for the agreement (section 4). In
-`list`, use observed CI/log evidence without a checkout or local validation run, count
-missing coverage in the risk, output the PR blocks and **stop**.
+remove it afterwards; local CI waits for the agreement (section 4). In `list`, use observed
+CI/log evidence without a checkout or local validation run, count missing coverage
+in the risk, output the PR blocks and **stop**.
 
 ## 3. Recognize the release procedure — before any merge
 
@@ -590,11 +592,12 @@ Editing a pull request is a write of its own — `gh pr edit N --repo OWNER/REPO
    exactly two parents, the verified head and the reassessed `main`; read its reviews, diff,
    then checks again: it becomes the verified head. If `main` moves again before the merge,
    do this once more, then stop. A refused update stops the PR.
-3. Wait (`gh pr checks N --repo OWNER/REPO --watch`) until the GitHub checks that (a) or (c)
-   of section 2 expects are green on that head, leaving out the statuses an active hook sets.
-4. Run the required local checks once per head, in a clean temporary worktree at that head,
-   after the documented dependency installation. Never copy a secret there: a missing secret
-   stops the PR.
+3. Launch the CI the action announced, then wait until the GitHub checks section 2 expects are
+   green on that head: `gh pr checks N --repo OWNER/REPO --watch`, with `--required` when only
+   those count.
+4. Run the local CI that (b) of section 2 calls for once per head, in a clean temporary
+   worktree at that head, after the documented dependency installation. Never copy a secret
+   there: a missing secret stops the PR.
 5. Read the head again, then merge with the repository's command and its prerequisites (a clean
    worktree at the head if it needs one), else with
    `gh pr merge N --repo OWNER/REPO --match-head-commit <headRefOid> --<method>`, where the
@@ -678,8 +681,8 @@ stop. A retry, a revert or a cleanup is a new action and needs its own agreement
 - It never uses `--admin` to get past a protection.
 - It never merges through the GitHub API itself (REST or GraphQL via `gh api`), which bypasses
   the repository's hooks.
-- It never adds a label or launches a workflow to start CI the repository's instructions do
-  not provide for, without an explicit agreement.
+- It never adds a label or launches a workflow without agreement to an action that names it,
+  and never cancels or disables GitHub Actions.
 - It never runs a publishing command to learn what it does, and never invents or installs a
   release mechanism.
 - It never reports a queued merge as merged, or a merge, a tag and a published release as one

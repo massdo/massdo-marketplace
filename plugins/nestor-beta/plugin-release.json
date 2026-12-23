@@ -1,5 +1,5 @@
 {
   "version": "0.27.0",
   "version_hash": "4144fc3607e7b988",
-  "changelog": "ship now follows the merge command, checks and hooks that the repository's main branch documents, waits for its GitHub CI, updates announced branches under one agreement, and stops instead of falling back to another means."
+  "changelog": "ship now follows the merge and CI instructions of the repository it runs in: its own merge command, its local CI script first, or its GitHub Actions when it has none. One agreement also covers the branch updates it announces."
 }
