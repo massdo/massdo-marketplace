@@ -1,5 +1,5 @@
 {
-  "version": "0.26.0",
-  "version_hash": "368714b3f11ec76e",
-  "changelog": "Added delegate: hand over a goal in free words, and hear back only when it is finished or when you have one action or one decision to make."
+  "version": "0.27.0",
+  "version_hash": "4144fc3607e7b988",
+  "changelog": "ship now follows the merge command, checks and hooks that the repository's main branch documents, waits for its GitHub CI, updates announced branches under one agreement, and stops instead of falling back to another means."
 }
