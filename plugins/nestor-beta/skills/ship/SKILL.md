@@ -187,7 +187,45 @@ gh pr diff N --repo OWNER/REPO
   made in the PR body. A declared test result without inspected evidence stays unverified.
 
 An unknown state, a required check that is absent or inconclusive, a missing required review,
-or a conflict is never a green light.
+or a conflict is never a green light, "Ready once" conditions excepted.
+
+### Repository merge and check instructions
+
+On `main` (`git show REMOTE/main:<path>`, or the `gh api --method GET` read in `list`), never
+in the PR, read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the `package.json` and `Makefile`
+scripts, the workflows, and the hooks of the repository and of the agent client. For the
+merge command, the method and the checks, these instructions take precedence over this
+skill's default commands, never over the user's agreement, GitHub's protections or the title
+and footer checks. Derive what a merge requires:
+
+- **(a) The repository's own merge command** replaces `gh pr merge`. Read its code, effects
+  and prerequisites; if it bypasses a protection, say so and do not run it. Never rerun its
+  checks; on GitHub, await only the required checks it does not set.
+- **(b) Without it, required local checks:** those the instructions make a condition of
+  merging or, when no GitHub CI runs on the PR, require for every change, unless that CI or
+  an active hook runs them. A command only mentioned as available does not count.
+- **(c) Without it, GitHub CI:** the required checks and every workflow that triggers on the
+  PR, required or not, must be green on its head. A non-required job skipped by its own
+  condition does not block if its workflow succeeded. Optional CI tied to an absent label is
+  neither awaited nor CI on the PR. An empty list while a workflow should run means "not
+  started yet". Ask for no local check beyond (b).
+- **(d) No CI and no required check:** say so in Risk, without blocking.
+
+A hook is active only if it is configured for the client in use and recognizes the merge
+command run. If an inactive hook only tests, run its checks as local checks. If it also sets
+required statuses, the PR is blocked: name the client or documented command needed, and
+never set them yourself. If instructions conflict or are unclear, say so and ask (rule (e));
+if they reserve the merge for a human, hand it over.
+
+**Ready once …** A PR that lacks only what the merge step does itself is ready on that
+condition: checks running on its head, a branch behind `main`, required local checks, statuses
+the instructions assign to the merge command or active hook. `BLOCKED` hides its cause: rule
+out any other (review, conversation, unreadable rule), or the PR stays blocked. A failed,
+cancelled or approval-pending check still blocks, as does a label-gated one that GitHub or
+the instructions require. State names the condition; Risk counts checks not run as missing.
+
+If a PR changes the merge command, check scripts or hook, say so in Risk and in the proposed
+action: its version would run. In `list`, launch nothing.
 
 ### Title and Nestor footer
 
