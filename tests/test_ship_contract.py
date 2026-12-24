@@ -19,7 +19,10 @@ class ShipContract(unittest.TestCase):
                                         self.raw.index(NEXT_SUBSECTION)])
         self.merges = flat(self.raw[self.raw.index("## 4. Propose, then merge"):
                                     self.raw.index("## 5. Finish")])
-        self.never = flat(self.raw[self.raw.index("## What this skill never does"):])
+        self.never = flat(self.raw[self.raw.index("## What this skill never does"):
+                                   self.raw.index("## 1. Take inventory")])
+        self.references = {path.name: flat(path.read_text(encoding="utf-8"))
+                           for path in sorted((SKILL.parent / "references").glob("*.md"))}
 
     def test_repository_instructions_come_before_the_footer_checks_and_the_read_limit(self):
         data = self.raw.encode("utf-8")
@@ -72,8 +75,32 @@ class ShipContract(unittest.TestCase):
                       "title and description included, runs checks or merge/release steps",
                       self.never)
 
+    def test_list_mode_reads_without_writing(self):
+        text = self.references["list.md"]
+        self.assertIn("Never fetch, check out, create or remove a worktree, write a file, run a "
+                      "build, a test or a local CI, launch a workflow, or change anything remote",
+                      text)
+        self.assertIn("GIT_OPTIONAL_LOCKS=0", text)
+
+    def test_release_effects_are_known_before_any_merge(self):
+        section = flat(self.raw[self.raw.index("## 3. Recognize the release procedure"):
+                                self.raw.index("## 4. Propose, then merge")])
+        self.assertIn("the user has to know before agreeing", section)
+        self.assertIn("(references/release.md)", section)
+        text = self.references["release.md"]
+        self.assertIn("must drop the `nestor tasks:` line and any trailing agent attribution "
+                      "block after it", text)
+        self.assertIn("never moved, deleted or recreated", text)
+
+    def test_every_reference_file_is_linked_with_its_condition(self):
+        table = self.raw[self.raw.index("| File | Read it when |"):
+                         self.raw.index("**After a compaction")]
+        for name in self.references:
+            with self.subTest(reference=name):
+                self.assertIn(f"(references/{name})", table)
+
     def test_ship_names_no_particular_repository(self):
-        lowered = self.text.lower()
+        lowered = " ".join([self.text, *self.references.values()]).lower()
         for name in ("nestor-mcp", "nestor-bench", "thoth", "lead-generator",
                      "massdo-marketplace"):
             with self.subTest(repository=name):
