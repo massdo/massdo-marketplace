@@ -36,7 +36,7 @@ Read a reference file only when its condition holds:
 | [references/yolo.md](references/yolo.md) | the argument is `yolo`, before anything else |
 | [references/details.md](references/details.md) | the user asks for the details or an explanation, or in `list` |
 | [references/grouped-merge.md](references/grouped-merge.md) | at least two candidates are ready, "ready once" included, before proposing |
-| [references/release.md](references/release.md) | section 3 finds that the repository publishes something |
+| [references/release.md](references/release.md) | section 3 finds one of the workflows, scripts or instructions it lists |
 
 **After a compaction or a resumed session, read this file and the reference files in use
 again before any write.**
@@ -75,6 +75,8 @@ again before any write.**
   the repository's hooks.
 - It never stashes, discards, force-pushes, resolves a conflict or brings local commits into a
   PR without a separate authorization.
+- It never types a PR's title, description or branch name inside double quotes on a command line,
+  where the shell runs a backtick or a `$(…)` it holds: pass a file, or a variable read from `gh`.
 - It never adds a label or launches a workflow without agreement to an action that names it, or
   `yolo`, and never cancels or disables GitHub Actions.
 - It never lets a `nestor tasks:` footer, or the trailing agent attribution block under it,
@@ -83,6 +85,8 @@ again before any write.**
   moves, deletes or recreates an existing tag or release.
 
 ## 1. Take inventory
+
+Start from the evidence, not from the user's description of it.
 
 1. **Repository.** Run `gh repo view --json nameWithOwner,url,isFork,parent,defaultBranchRef`
    and `git remote -v`. Pass `--repo OWNER/REPO` to every later `gh` call, and use the remote
@@ -138,9 +142,9 @@ gh pr diff N --repo OWNER/REPO
 - **Local work.** With uncommitted changes or unpushed commits on the PR's head branch, its remote
   head may not be what the author means to ship: say so in State and, when it blocks, ask in the
   proposed action.
-- **Diff.** Look for what the title does not say, such as a workflow or release file. A test result
-  only declared in the description stays unverified, and a diff against another base does not prove
-  how it lands on `main`.
+- **Diff.** Look for what the title does not say, such as a workflow or release file. Keep what you
+  ran or read yourself (command, result, commit) apart from what the description only claims, which
+  stays unverified. A diff against another base does not prove how it lands on `main`.
 
 Unknown, inconclusive or missing is never a green light, "ready once" conditions excepted. When a
 check needs a checkout, use a clean temporary worktree at the examined head, outside the user's
@@ -209,8 +213,8 @@ project holds the repository. Then check:
   makes it invalid.
 - **Existence.** Read the slugs with `get_item`, five per call in `ref`, with
   `scope: { mode: "project", projectId }` and `known` of the same length: the held matched
-  `{ version, etag }` pair when the content is held, else `null`. Each must be a Task or a Plan of
-  that project.
+  `{ version, etag }` pair when the content is held, which `unchanged: true` keeps, else `null`.
+  Each must be a Task or a Plan of that project.
 - **Correspondence.** The diff contributes to each listed item; for a Plan, to at least one code
   Task of its subtree, through `planId` and `parentPlanId`. A partial contribution is enough. An
   item listed only as a dependency does not belong. Never infer from a resembling title.
@@ -266,7 +270,7 @@ Shall I do it? Reply "yes" or "details".
   release, a package, a version notification — or a deployment.
 - **(e)** When the next action is blocked, propose what unblocks it ("Remove `gray_xerinae`, which
   Nestor does not know, from the footer of #18") or name the decision only the user can make ("Tell
-  me which Nestor project holds this repository").
+  me which Nestor project holds this repository"), and adapt the reply line to it.
 - **(f)** No PR left and `main` ahead of its latest release: propose the release step.
 - **(g)** Nothing to ship: one sentence, no block, no question.
 
@@ -294,8 +298,9 @@ again afterwards.
 3. Launch the CI the action announced, then wait until the GitHub checks section 2 expects are green
    on that head: `gh pr checks N --repo OWNER/REPO --watch`, with `--required` when only those count.
 4. Run the local CI that (b) of section 2 calls for once per head, in a clean temporary worktree at
-   that head, after the documented dependency installation; remove it afterwards. Never copy a
-   secret there: a missing secret stops the PR.
+   that head (`git fetch REMOTE pull/N/head`), after the dependency installation that is documented
+   or else that the lockfile implies; remove it afterwards. Never copy a secret there: a missing
+   secret stops the PR.
 5. Read the head again, then merge with the repository's command and its prerequisites (a clean
    worktree at the head if it needs one), else with
    `gh pr merge N --repo OWNER/REPO --match-head-commit <headRefOid> --<method>`, run as is, with a

@@ -5,12 +5,12 @@ propose no action and wait for no answer: decide with the rules below, then give
 
 ## What it covers
 
-Every ready PR goes into one grouped PR, as `grouped-merge.md` builds it. With a single ready PR, or
-when a group is not possible, merge one by one. A grouped PR that ship already opened is merged when it
-still holds every original head, else closed and replaced. `yolo` covers the title and footer corrections listed
-below, conflict-free updates of a branch behind `main`, the group branch and its PR, launching the CI,
-the merges, the publication that a merge starts by itself, and closing a failed or outdated grouped PR
-that ship opened, with its branch.
+Every ready PR goes into one grouped PR, as `grouped-merge.md` builds it. With a single ready PR, or when
+a group is not possible, merge one by one. A grouped PR that ship already opened is merged when it still
+holds every original head and its CI did not fail, else closed and replaced. `yolo` covers the title and
+footer corrections listed below, conflict-free updates of a branch behind `main`, the group branch and
+its PR, launching the CI, the merges, the publication that a merge starts by itself, and closing a failed
+or outdated grouped PR that ship opened, with its branch.
 
 It never covers `--admin`, a force-push, solving a conflict, changing a PR's code, a merge through the
 GitHub API, or a separate release step: a tag, a manual workflow, a publishing command.
@@ -39,14 +39,15 @@ that Nestor does not know or that the diff does not serve, leaves the PR out.
 ## When a PR blocks the group
 
 Leave it out and go on with the others. A conflict found while trying the merges, before the grouped PR
-exists, simply leaves the PR out. Once the grouped PR is open, a head that moved or a failed CI allows
-**one rebuild**: close that grouped PR, delete its branch, and build a new group without the PR at fault,
-on a new branch and a new PR. A second failure, or a failure you cannot attribute to one PR, stops ship:
-nothing is merged, the last grouped PR stays open, and the report says so. One by one, a PR that fails is
-left out and the next one goes on.
+exists, simply leaves the PR out. Once the grouped PR is open, an original that changed or a failed CI,
+local or on GitHub, allows **one rebuild**: close that grouped PR, delete its branch, and build a new
+group without the PR at fault, on a new branch and a new PR; when a single PR is left, merge it alone
+instead. A second failure, or a failure you cannot attribute to one PR, stops ship: nothing is merged,
+the last grouped PR stays open, and the report says so. One by one, a PR that fails is left out and the
+next one goes on.
 
 ## Report
 
-After section 5, a few lines and no question: the merged PRs with their links, the grouped PR, the PRs
-left out with their reason, what was merged with a reservation, what the merge published and its result,
-and the release step that remains, if any, without running it.
+After section 5, or as soon as ship stops, a few lines and no question: the merged PRs with their links,
+the grouped PR, the PRs left out with their reason, what was merged with a reservation, what the merge
+published and its result, and the release step that remains, if any, without running it.

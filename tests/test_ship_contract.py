@@ -1,5 +1,4 @@
 import pathlib
-import re
 import subprocess
 import tempfile
 import unittest
@@ -124,12 +123,23 @@ class ShipContract(unittest.TestCase):
         self.assertIn("git merge-base --is-ancestor <headRefOid> <grouped head>", grouped)
         self.assertIn("Each `state` must be `MERGED`", grouped)
 
+    def test_a_pr_title_never_reaches_the_shell(self):
+        self.assertIn("It never types a PR's title, description or branch name inside double "
+                      "quotes on a command line", self.never)
+        self.assertNotIn('-m "Merge pull request #N: <its title>"',
+                         self.references["grouped-merge.md"])
+
+    def test_originals_are_checked_again_just_before_the_grouped_merge(self):
+        self.assertIn("still open, not a draft, same head, reviews, title and footer still good",
+                      self.references["grouped-merge.md"])
+
     def test_the_documented_group_merge_keeps_each_pr_revertible(self):
         raw = (SKILL.parent / "references/grouped-merge.md").read_text(encoding="utf-8")
-        documented = re.search(r'git merge --no-ff -m "Merge pull request #N: <its title>" '
-                               r"<headRefOid>", raw)
-        self.assertIsNotNone(documented)
-        with tempfile.TemporaryDirectory() as directory:
+        self.assertIn('`git merge --no-ff -m "Merge pull request #N" <headRefOid>`', raw)
+        self.assertIn("git merge --no-ff -F <message-file> <headRefOid>", raw)
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as notes:
+            message = pathlib.Path(notes) / "message"
+
             def git(*arguments):
                 return subprocess.run(
                     ["git", "-c", "user.name=Ship", "-c", "user.email=ship@example.com",
@@ -146,14 +156,19 @@ class ShipContract(unittest.TestCase):
                 (root / f"file-{number}").write_text(f"{number}\n")
                 git("add", "."), git("commit", "-qm", f"feature {number}")
                 heads[number] = git("rev-parse", "HEAD")
+            git("switch", "-q", "--detach", "main")
+            for number, head in heads.items():
+                git("merge", "--no-ff", "-m", f"Merge pull request #{number}", head)
             git("switch", "-qc", "ship/group-20261224-1200", "main")
             merges = {}
             for number, head in heads.items():
-                git("merge", "--no-ff", "-m", f"Merge pull request #{number}: feature", head)
+                message.write_text(f"Merge pull request #{number}: `touch hacked` $(id)\n")
+                git("merge", "--no-ff", "-F", str(message), head)
                 merges[number] = git("rev-parse", "HEAD")
             self.assertEqual(git("rev-list", "--count", "--merges", "main..HEAD"), "3")
             for head in heads.values():
                 git("merge-base", "--is-ancestor", head, "HEAD")
+            self.assertIn("#2: `touch hacked` $(id)", git("log", "-1", "--format=%s", merges[2]))
             git("revert", "--no-edit", "-m", "1", merges[2])
             self.assertEqual({path.name for path in root.glob("file-*")}, {"file-1", "file-3"})
 
