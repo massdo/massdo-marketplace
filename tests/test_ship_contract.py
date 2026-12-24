@@ -207,6 +207,15 @@ class ShipContract(unittest.TestCase):
         self.assertIn("it never runs a separate release step on that strength, even with `yolo`",
                       self.never)
 
+    def test_lasting_rules_survive_a_compaction_or_a_truncated_load(self):
+        self.assertLess(len(self.raw.splitlines()), 500)
+        head = self.raw.encode("utf-8")[:16_000].decode("utf-8", "ignore")
+        for rule in ("**After a compaction or a resumed session", "## Consent",
+                     "## What this skill never does", "never squashes or rebases a grouped PR",
+                     "no PR from a fork, one rebuild", "no separate release step"):
+            with self.subTest(rule=rule):
+                self.assertIn(rule, head)
+
     def test_every_reference_file_is_linked_with_its_condition(self):
         table = self.raw[self.raw.index("| File | Read it when |"):
                          self.raw.index("**After a compaction")]

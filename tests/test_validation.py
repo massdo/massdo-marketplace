@@ -1227,6 +1227,16 @@ class SkillFrontmatter(unittest.TestCase):
         self.assertEqual(self.validate(shared + '\npluginVersion: 1.0.0\nantipattern:\n  - example'), [])
         self.assertEqual(self.validate(shared + '\nmetadata:\n  pluginVersion: "1.0.0"'), [])
 
+    def test_skill_size_stops_at_the_antigravity_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "example/SKILL.md"
+            path.parent.mkdir()
+            header = "---\nname: example\ndescription: Example.\n---\n"
+            path.write_text(header + "x" * (24_000 - len(header)))
+            self.assertEqual(skills.validate_skill(path), [])
+            path.write_text(header + "x" * (24_001 - len(header)))
+            self.assertIn("24001 bytes", skills.validate_skill(path)[0])
+
     def test_invalid_shapes_are_rejected(self):
         for fields in (
             'name: example\nname: example\ndescription: Duplicate.',
