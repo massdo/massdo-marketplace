@@ -1,5 +1,5 @@
 {
-  "version": "0.27.0",
-  "version_hash": "4144fc3607e7b988",
-  "changelog": "ship now follows the merge and CI instructions of the repository it runs in: its own merge command, its local CI script first, or its GitHub Actions when it has none. One agreement also covers the branch updates it announces."
+  "version": "0.28.0",
+  "version_hash": "f9da6cc1c382872e",
+  "changelog": "ship now merges several ready PRs together through one grouped PR that keeps a merge commit for each, so the CI runs once; answer \"one by one\" to merge them separately. `ship yolo` goes up to the merge without a question, and an agent can launch ship for you."
 }

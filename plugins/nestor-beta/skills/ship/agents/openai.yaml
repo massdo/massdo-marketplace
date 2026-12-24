@@ -1,7 +1,7 @@
 interface:
   display_name: "Ship"
-  short_description: "Propose the next PR action for main; details on request"
-  default_prompt: "Use $nestor-beta:ship to propose the next action on open pull requests, such as what to merge into main, with the details on request, and follow the repository's release procedure, asking me before each merge or release step."
+  short_description: "Merge the ready PRs into main, together, with one CI run"
+  default_prompt: "Use $nestor-beta:ship [list|yolo] to propose the next action on open pull requests, such as merging the ready ones into main through one grouped pull request, and follow the repository's release procedure, asking me before each merge or release step; with yolo, go up to the merge without a question, and with list, only read."
 
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

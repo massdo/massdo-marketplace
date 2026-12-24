@@ -308,7 +308,7 @@ Two ways in. **New idea?** Start with `spec`. **Not sure what to do next?** Run 
 - `/nestor-beta:build` — turns a task into a pull request. An agent can run it too and gets the pull request back
 - `/nestor-beta:deliver-task` — takes one task or root plan from its spec (conducted with an advisor, escalating only on major blockages) to an audited pull request targeting `main` by default; choose the auditor with the same words as `audit` (`cli codex astra high`…). It never merges. An agent can run it too and gets major blockages and the pull request back
 - `/nestor-beta:delegate` — takes full charge of a goal in your own words (`/nestor-beta:delegate production release`), or of the work in progress without one; it comes back only when it is finished or when you have one action or one decision to make
-- `/nestor-beta:ship` — merges open PRs into `main` (`ship list` only looks)
+- `/nestor-beta:ship` — merges the ready PRs into `main`, together through one PR that keeps a merge commit for each, so the CI runs once; answer “one by one” to merge them separately. `ship yolo` goes up to the merge without a question, `ship list` only looks. An agent can run it too and gets the proposal or the report back
 - `/nestor-beta:doctor` — offers to close tasks that already shipped
 - `/nestor-beta:clean-task` — tidies up a task
 - `/nestor-beta:audit` — has a subagent of your client audit a task or plan, then logs its report in a note linked to it; add `cli` for an independent Codex, Claude or Antigravity CLI instead (`cli codex sol best max`, `cli claude opus best`, `cli agy high`…), or give a PR number to audit that pull request. An agent can run it too and gets the report back
