@@ -1,0 +1,27 @@
+# List mode
+
+`ship list` answers with the block of every open PR, in the format, order and risk scale of
+`details.md`, and nothing else: no header, end of report, proposed action, question or progress
+narration. No open PR: say only that. If the repository, the authentication or `main` cannot be
+resolved, or the target is ambiguous, give one concise error and stop, without asking.
+
+Put unknown data in the PR's State or Risk in plain words: local coverage limits, an unverified
+footer, a non-conforming title or footer, a check that was not run.
+
+## Read-only substitutions
+
+Only GitHub queries, Nestor reads and local inspection. Never fetch, check out, create or remove a
+worktree, write a file, run a build, a test or a local CI, launch a workflow, or change anything
+remote.
+
+- **Baseline:** GitHub's own SHA of `main`; no local remote-tracking ref is needed.
+- **Files:** `gh api --method GET "repos/OWNER/REPO/contents/PATH?ref=SHA"`, decoding the content,
+  or `git show SHA:PATH` when the object is already local. Do not fetch a missing object.
+- **Checks:** existing CI results and logs. A validation nobody ran is a coverage limit.
+- **Local work:** only the worktrees on a PR's head branch, with
+  `GIT_OPTIONAL_LOCKS=0 git -C <path> status --porcelain=v1 --branch`, so that the index is not
+  refreshed. Compare with the live head from
+  `git ls-remote <head-repository-url> refs/heads/BRANCH`, a fork's own repository included, and
+  only when that object is local. Cached remote refs prove nothing: otherwise the push state is
+  unknown, in State.
+- **Release:** look only at a workflow or release file that a PR changes, for its risk.

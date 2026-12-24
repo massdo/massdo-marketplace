@@ -13,6 +13,9 @@ except ImportError:
     )
 
 
+MAX_SKILL_BYTES = 24_000
+
+
 class UniqueKeyLoader(yaml.SafeLoader):
 
     def construct_mapping(self, node, deep=False):
@@ -40,6 +43,10 @@ def validate_skill(path: Path) -> list[str]:
         return ["frontmatter must be a mapping"]
 
     errors = []
+    size = path.stat().st_size
+    if size > MAX_SKILL_BYTES:
+        errors.append(f"SKILL.md is {size} bytes, over the {MAX_SKILL_BYTES} that Antigravity "
+                      "loads; move conditional parts to references/")
     name = data.get("name")
     if not isinstance(name, str) or not 1 <= len(name) <= 64:
         errors.append("name must be a string of 1 to 64 characters")
