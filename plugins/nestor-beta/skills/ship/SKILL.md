@@ -29,6 +29,7 @@ Read a reference file only when its condition holds:
 | --- | --- |
 | [references/list.md](references/list.md) | the argument is `list`, before anything else |
 | [references/details.md](references/details.md) | the user asks for the details or an explanation, or in `list` |
+| [references/grouped-merge.md](references/grouped-merge.md) | at least two candidates are ready, "ready once" included, before proposing |
 | [references/release.md](references/release.md) | section 3 finds that the repository publishes something |
 
 **After a compaction or a resumed session, read this file and the reference files in use
@@ -53,6 +54,8 @@ again before any write.**
 - It never merges every pull request, or publishes a release, on the strength of being invoked.
 - It never merges a PR whose title or Nestor footer is non-conforming, and never guesses the
   Tasks or Plans a PR serves.
+- It never squashes or rebases a grouped PR, neither in its branch nor at its merge, and never
+  closes by hand the PRs it brings in.
 - It never uses `--admin` to get past a protection; it reports the protection.
 - It never merges through the GitHub API itself (REST or GraphQL via `gh api`), which bypasses
   the repository's hooks.
@@ -243,8 +246,11 @@ Shall I do it? Reply "yes" or "details".
 
 - **(a)** The bold line gives the verb, each PR with its link and what it does in plain words, and
   the destination.
-- **(b)** Several ready PRs make one action, in the chosen order: "Merge #12 — … — then #16 — … —
-  into main". A "yes" covers exactly that list and that order.
+- **(b)** At least two ready PRs, "ready once" included and whatever their risk, make one **grouped
+  PR**: one merge commit for each, one CI. Follow
+  [references/grouped-merge.md](references/grouped-merge.md); the replies are then "yes", "one by
+  one" or "details". One by one, the line reads "Merge #12 — … — then #16 — … — into main", and an
+  agreement covers exactly that list and that order.
 - **(c)** It also names, as plainly, the merge method when it needs confirming ("with a merge
   commit, like the previous PRs"), a PR without a footer ("though it names no Nestor Task or
   Plan"), the repository's merge command, the local CI to run, the CI to launch or await and every
@@ -268,7 +274,7 @@ Several allowed and none documented: the user decides through the action line.
 `gh pr edit N --repo OWNER/REPO --title … --body-file …` is its own action, and the PR is verified
 again afterwards.
 
-**The merges.** For each pull request, in the agreed order:
+**The merges.** For the grouped PR alone or, one by one, for each PR in the agreed order:
 
 1. Read it again: base still `main`, head still the verified commit, checks, reviews, mergeability,
    title and description still good. If `main` moved, reassess the PR.

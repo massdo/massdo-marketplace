@@ -1,4 +1,7 @@
 import pathlib
+import re
+import subprocess
+import tempfile
 import unittest
 
 SKILL = pathlib.Path(__file__).resolve().parents[1] / "plugins/nestor-beta/skills/ship/SKILL.md"
@@ -91,6 +94,65 @@ class ShipContract(unittest.TestCase):
         self.assertIn("must drop the `nestor tasks:` line and any trailing agent attribution "
                       "block after it", text)
         self.assertIn("never moved, deleted or recreated", text)
+
+    def test_two_ready_prs_make_one_grouped_pr(self):
+        grouped = self.references["grouped-merge.md"]
+        self.assertIn("At least two ready PRs, \"ready once\" included and whatever their risk, "
+                      "make one **grouped PR**: one merge commit for each, one CI", self.merges)
+        self.assertIn("Every candidate that is ready or \"ready once …\", whatever its risk, "
+                      "after all the checks of section 2", grouped)
+
+    def test_a_grouped_pr_is_never_squashed_or_rebased(self):
+        self.assertIn("It never squashes or rebases a grouped PR, neither in its branch nor at "
+                      "its merge, and never closes by hand the PRs it brings in", self.never)
+        self.assertIn("**merge commits only, inside the group branch and at the final merge**",
+                      self.references["grouped-merge.md"])
+
+    def test_a_refused_group_falls_back_to_one_by_one_merges(self):
+        grouped = self.references["grouped-merge.md"]
+        self.assertIn("**\"one by one\"** is the agreement to merge the same list in the same "
+                      "order, one PR after the other", grouped)
+        self.assertIn("**A plain refusal** brings back the one-by-one proposal, which waits for "
+                      "its own agreement", grouped)
+
+    def test_a_grouped_pr_keeps_every_original_traceable(self):
+        grouped = self.references["grouped-merge.md"]
+        self.assertIn("holding every slug of their footers once", grouped)
+        self.assertIn("git merge-base --is-ancestor <headRefOid> <grouped head>", grouped)
+        self.assertIn("Each `state` must be `MERGED`", grouped)
+
+    def test_the_documented_group_merge_keeps_each_pr_revertible(self):
+        raw = (SKILL.parent / "references/grouped-merge.md").read_text(encoding="utf-8")
+        documented = re.search(r'git merge --no-ff -m "Merge pull request #N: <its title>" '
+                               r"<headRefOid>", raw)
+        self.assertIsNotNone(documented)
+        with tempfile.TemporaryDirectory() as directory:
+            def git(*arguments):
+                return subprocess.run(
+                    ["git", "-c", "user.name=Ship", "-c", "user.email=ship@example.com",
+                     "-c", "commit.gpgsign=false", *arguments],
+                    cwd=directory, check=True, text=True, capture_output=True).stdout.strip()
+
+            root = pathlib.Path(directory)
+            git("init", "-q", "-b", "main")
+            (root / "base").write_text("base\n")
+            git("add", "."), git("commit", "-qm", "base")
+            heads = {}
+            for number in (1, 2, 3):
+                git("switch", "-qc", f"feature-{number}", "main")
+                (root / f"file-{number}").write_text(f"{number}\n")
+                git("add", "."), git("commit", "-qm", f"feature {number}")
+                heads[number] = git("rev-parse", "HEAD")
+            git("switch", "-qc", "ship/group-20261224-1200", "main")
+            merges = {}
+            for number, head in heads.items():
+                git("merge", "--no-ff", "-m", f"Merge pull request #{number}: feature", head)
+                merges[number] = git("rev-parse", "HEAD")
+            self.assertEqual(git("rev-list", "--count", "--merges", "main..HEAD"), "3")
+            for head in heads.values():
+                git("merge-base", "--is-ancestor", head, "HEAD")
+            git("revert", "--no-edit", "-m", "1", merges[2])
+            self.assertEqual({path.name for path in root.glob("file-*")}, {"file-1", "file-3"})
 
     def test_every_reference_file_is_linked_with_its_condition(self):
         table = self.raw[self.raw.index("| File | Read it when |"):
