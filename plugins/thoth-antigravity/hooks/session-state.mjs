@@ -1,4 +1,16 @@
-import { appendFileSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmdirSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -21,6 +33,20 @@ export function readJson(file, fallback) {
   }
 }
 
+export function readJsonStrict(file) {
+  let raw;
+  try {
+    raw = readFileSync(file, "utf8");
+  } catch (error) {
+    return error?.code === "ENOENT" ? { status: "missing" } : { status: "invalid" };
+  }
+  try {
+    return { status: "ok", value: JSON.parse(raw) };
+  } catch {
+    return { status: "invalid" };
+  }
+}
+
 export function writeJson(file, value) {
   mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const temporary = `${file}.${String(process.pid)}.tmp`;
@@ -28,23 +54,181 @@ export function writeJson(file, value) {
   renameSync(temporary, file);
 }
 
-export function withLock(name, change) {
-  const lock = path.join(stateRoot(), `${name}.lock`);
-  mkdirSync(stateRoot(), { recursive: true, mode: 0o700 });
-  let locked = false;
-  for (let attempt = 0; attempt < 50 && !locked; attempt += 1) {
+function isPidDead(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return true;
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return error?.code === "ESRCH";
+  }
+}
+
+function tryPublishLock(candidate, lockDir) {
+  try {
+    renameSync(candidate, lockDir);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function reclaimDeadMarkers(lockDir) {
+  let entries;
+  try {
+    entries = readdirSync(lockDir);
+  } catch {
+    return false;
+  }
+  if (entries.length === 0) {
     try {
-      mkdirSync(lock, { mode: 0o700 });
-      locked = true;
+      rmdirSync(lockDir);
     } catch {
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+      return true;
+    }
+    return true;
+  }
+  let removedAny = false;
+  let hasLiveOwner = false;
+  for (const entry of entries) {
+    const full = path.join(lockDir, entry);
+    const ownerMatch = /^owner\.(\d+)\..+$/u.exec(entry);
+    if (ownerMatch) {
+      if (isPidDead(Number(ownerMatch[1]))) {
+        try {
+          unlinkSync(full);
+          removedAny = true;
+        } catch {
+          continue;
+        }
+      } else {
+        hasLiveOwner = true;
+      }
+    } else if (entry === "pid") {
+      let raw;
+      try {
+        raw = readFileSync(full, "utf8").trim();
+      } catch {
+        continue;
+      }
+      if (/^\d+$/u.test(raw)) {
+        if (isPidDead(Number(raw))) {
+          try {
+            unlinkSync(full);
+            removedAny = true;
+          } catch {
+            continue;
+          }
+        } else {
+          hasLiveOwner = true;
+        }
+      } else {
+        hasLiveOwner = true;
+      }
+    } else {
+      hasLiveOwner = true;
     }
   }
-  try {
-    return change();
-  } finally {
-    if (locked) rmdirSync(lock);
+  if (!hasLiveOwner) {
+    try {
+      rmdirSync(lockDir);
+    } catch {
+      return removedAny;
+    }
+    return true;
   }
+  return removedAny;
+}
+
+function prepareLockCandidate(name) {
+  const root = stateRoot();
+  mkdirSync(root, { recursive: true, mode: 0o700 });
+  const lockDir = path.join(root, `${name}.lock`);
+  const nonce = randomBytes(8).toString("hex");
+  const markerName = `owner.${String(process.pid)}.${nonce}`;
+  const staging = mkdtempSync(path.join(root, ".lock-"));
+  const candidate = path.join(staging, "lock");
+  return { lockDir, markerName, staging, candidate };
+}
+
+function releaseLock(lockDir, markerName) {
+  try {
+    unlinkSync(path.join(lockDir, markerName));
+  } catch {
+    void 0;
+  }
+  try {
+    rmdirSync(lockDir);
+  } catch {
+    void 0;
+  }
+}
+
+function acquireLockSync(name, { timeoutMs = 2000, pollMs = 20 } = {}) {
+  const { lockDir, markerName, staging, candidate } = prepareLockCandidate(name);
+  try {
+    mkdirSync(candidate, { mode: 0o700 });
+    writeFileSync(path.join(candidate, markerName), `${String(process.pid)}\n`, { mode: 0o600 });
+    const deadline = Date.now() + Math.max(0, timeoutMs);
+    const waitView = new Int32Array(new SharedArrayBuffer(4));
+    for (;;) {
+      if (tryPublishLock(candidate, lockDir)) return { lockDir, markerName };
+      if (reclaimDeadMarkers(lockDir) && tryPublishLock(candidate, lockDir)) return { lockDir, markerName };
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return null;
+      Atomics.wait(waitView, 0, 0, Math.min(pollMs, remaining));
+    }
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+async function acquireLockAsync(name, { timeoutMs = 10_000, pollMs = 25 } = {}) {
+  const { lockDir, markerName, staging, candidate } = prepareLockCandidate(name);
+  try {
+    mkdirSync(candidate, { mode: 0o700 });
+    writeFileSync(path.join(candidate, markerName), `${String(process.pid)}\n`, { mode: 0o600 });
+    const deadline = Date.now() + Math.max(0, timeoutMs);
+    for (;;) {
+      if (tryPublishLock(candidate, lockDir)) return { lockDir, markerName };
+      if (reclaimDeadMarkers(lockDir) && tryPublishLock(candidate, lockDir)) return { lockDir, markerName };
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return null;
+      await new Promise((resolve) => setTimeout(resolve, Math.min(pollMs, remaining)));
+    }
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+export function tryWithLock(name, change, options = {}) {
+  const held = acquireLockSync(name, options);
+  if (held === null) return { acquired: false };
+  try {
+    return { acquired: true, value: change() };
+  } finally {
+    releaseLock(held.lockDir, held.markerName);
+  }
+}
+
+export async function tryWithLockAsync(name, change, options = {}) {
+  const held = await acquireLockAsync(name, options);
+  if (held === null) return { acquired: false };
+  try {
+    return { acquired: true, value: await change() };
+  } finally {
+    releaseLock(held.lockDir, held.markerName);
+  }
+}
+
+export function withLock(name, change, options = {}) {
+  const result = tryWithLock(name, change, options);
+  if (!result.acquired) {
+    const error = new Error(`Lock unavailable: ${name}`);
+    error.code = "LOCK_UNAVAILABLE";
+    throw error;
+  }
+  return result.value;
 }
 
 export function answerOf(response) {
@@ -122,6 +306,29 @@ export function currentFlow(folder) {
 }
 
 export const wasOnFlow = (folder) => flowMarks(folder).some((mark) => typeof mark.flowId === "string");
+
+const LAST_REQUEST_FILE = "last-request.json";
+
+export function maxRequestTimeMs(requests) {
+  let max = -Infinity;
+  for (const request of requests) {
+    const ms = Date.parse(request?.at ?? "");
+    if (Number.isFinite(ms) && ms > max) max = ms;
+  }
+  return max;
+}
+
+export function lastRequestTimeMs(folder) {
+  if (typeof folder !== "string") return -Infinity;
+  const raw = readJson(path.join(folder, LAST_REQUEST_FILE), null);
+  const ms = typeof raw?.at === "string" ? Date.parse(raw.at) : Number.NaN;
+  return Number.isFinite(ms) ? ms : -Infinity;
+}
+
+export function rememberLastRequestTime(folder, ms) {
+  if (!Number.isFinite(ms)) return;
+  writeJson(path.join(folder, LAST_REQUEST_FILE), { at: new Date(ms).toISOString() });
+}
 
 export async function readHookInput() {
   const chunks = [];

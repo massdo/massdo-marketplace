@@ -95,6 +95,13 @@ export function thothToolBaseName(normalized) {
   return normalized.toolName.replace(GENERIC_THOTH_PREFIX, "");
 }
 
+export const PILOT_ONLY_THOTH_TOOLS = new Set(["thoth_next_step", "thoth_request_resume"]);
+
+export function isPilotOnlyThothTool(normalized) {
+  const base = thothToolBaseName(normalized);
+  return base !== null && PILOT_ONLY_THOTH_TOOLS.has(base);
+}
+
 export function formatPreToolAllowWithInjected(normalized, injected) {
   if (normalized.host === "antigravity") {
     const overwrite = normalized.isLazyMcp ? { Arguments: { ...normalized.toolInput, ...injected } } : { ...injected };

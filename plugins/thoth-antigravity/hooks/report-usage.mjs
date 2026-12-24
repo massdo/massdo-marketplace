@@ -6,15 +6,22 @@ import {
   agentStepFile,
   compareFlowMarks,
   flowMarks,
+  lastRequestTimeMs,
+  maxRequestTimeMs,
   readHookInput,
   readJson,
+  rememberLastRequestTime,
   sessionDir,
+  tryWithLock,
   wasOnFlow,
-  withLock,
   writeJson,
 } from "./session-state.mjs";
-import { sendRequests } from "./telemetry.mjs";
-import { antigravityTranscriptAdapter, hasPendingTranscriptCheck } from "./transcript-antigravity.mjs";
+import { buildSendings, drainPending, enqueueSendings } from "./telemetry.mjs";
+import {
+  antigravityTranscriptAdapter,
+  hasPendingTranscriptCheck,
+  reconcilePendingWithoutFlow,
+} from "./transcript-antigravity.mjs";
 import { claudeTranscriptAdapter } from "./transcript-claude.mjs";
 
 const ADAPTERS = {
@@ -49,29 +56,65 @@ function placeOf(folder, agentId, flows) {
 
 const input = normalizeHookInput(await readHookInput());
 const folder = sessionDir(input.sessionId);
-const active = wasOnFlow(folder) || (input.host === "antigravity" && hasPendingTranscriptCheck(folder));
+let active = wasOnFlow(folder);
+if (
+  !active &&
+  input.host === "antigravity" &&
+  input.transcriptPath !== null &&
+  input.sessionId !== null &&
+  hasPendingTranscriptCheck(folder)
+) {
+  const status = reconcilePendingWithoutFlow(input, folder);
+  active = status === "entered_flow" || status === "need_discovery";
+}
 if (input.transcriptPath !== null && input.sessionId !== null && active) {
   const adapter = ADAPTERS[input.host] ?? claudeTranscriptAdapter;
-  const transcripts = adapter.discoverTranscripts(input, folder);
-  if (wasOnFlow(folder)) {
+  const collected = tryWithLock(`session-${path.basename(folder)}`, () => {
+    const transcripts = adapter.discoverTranscripts(input, folder);
+    if (transcripts === null || !wasOnFlow(folder)) return false;
     const flows = flowMarks(folder);
     const requests = [];
-    for (const { file, agentId } of transcripts) {
+    const cursorUpdates = [];
+    for (const { file, agentId, maxOffset, stopAtStepIdx } of transcripts) {
       const key = createHash("sha256").update(file).digest("hex").slice(0, 16);
       const cursor = path.join(folder, `cursor-${key}.json`);
-      const read = withLock(`${path.basename(folder)}-${key}`, () => {
-        const since = adapter.readRequestsSince(file, readJson(cursor, { offset: 0 }).offset ?? 0, agentId);
-        writeJson(cursor, { offset: since.offset });
-        return since;
+      const storedCursor = readJson(cursor, { offset: 0 });
+      const previousOffset = storedCursor.offset ?? 0;
+      const previousAt = Number.isFinite(storedCursor.lastAt) ? storedCursor.lastAt : null;
+      const since = adapter.readRequestsSince(file, previousOffset, agentId, {
+        maxOffset,
+        stopAtStepIdx,
+        previousAt,
       });
+      const nextLastAt = Number.isFinite(since.lastAt) ? since.lastAt : previousAt;
+      if (since.offset !== previousOffset || nextLastAt !== previousAt) {
+        cursorUpdates.push({
+          cursor,
+          value: { offset: since.offset, ...(nextLastAt !== null ? { lastAt: nextLastAt } : {}) },
+        });
+      }
       const place = placeOf(folder, agentId, flows);
-      for (const request of read.requests) {
+      for (const request of since.requests) {
         const placed = { ...place(request), ...request };
         if (typeof placed.flowId === "string") requests.push(placed);
       }
     }
-    const sessionEnded = adapter.sessionEndedFor(input, folder, requests);
-    await sendRequests(input.sessionId, requests, sessionEnded);
+    const previousMaxMs = lastRequestTimeMs(folder);
+    const collectedMaxMs = Math.max(previousMaxMs, maxRequestTimeMs(requests));
+    const sessionEnded = adapter.sessionEndedFor(input, folder, requests, collectedMaxMs);
+    const sendings = buildSendings(input.sessionId, requests, sessionEnded);
+    if (sendings.length > 0 && !enqueueSendings(sendings)) return false;
+    for (const { cursor, value } of cursorUpdates) writeJson(cursor, value);
+    if (Number.isFinite(collectedMaxMs) && collectedMaxMs > previousMaxMs) {
+      rememberLastRequestTime(folder, collectedMaxMs);
+    }
+    if (sessionEnded !== null && adapter.acknowledgePendingSessionEnd) {
+      adapter.acknowledgePendingSessionEnd(folder);
+    }
+    return true;
+  });
+  if (collected.acquired && collected.value === true) {
+    await drainPending();
   }
 }
 const output = formatEmptyOutput(input);

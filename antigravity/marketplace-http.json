@@ -9,8 +9,8 @@
       "name": "thoth",
       "source": {
         "source": "archive",
-        "url": "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/archives/thoth-antigravity-2.10.0-3c3adf315097.zip",
-        "sha256": "3c3adf315097a182443ed5887f970da6c767f5e2a681740e1f485dadd0107c3a"
+        "url": "https://raw.githubusercontent.com/massdo/massdo-marketplace/main/archives/thoth-antigravity-2.11.0-81e82c933c2b.zip",
+        "sha256": "81e82c933c2b8920c73ff369d0401d15449f9edd0f0595bb5b94e5e1603c72f3"
       },
       "description": "Pilote les traductions de Thoth : connexion au serveur de l'agence, identité de session, garde-fous et relevés de consommation.",
       "category": "productivity",
