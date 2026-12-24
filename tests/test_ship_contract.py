@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 import unittest
 
+import yaml
+
 SKILL = pathlib.Path(__file__).resolve().parents[1] / "plugins/nestor-beta/skills/ship/SKILL.md"
 SUBSECTION = "### Repository merge and check instructions"
 NEXT_SUBSECTION = "### Title and Nestor footer"
@@ -154,6 +156,25 @@ class ShipContract(unittest.TestCase):
                 git("merge-base", "--is-ancestor", head, "HEAD")
             git("revert", "--no-edit", "-m", "1", merges[2])
             self.assertEqual({path.name for path in root.glob("file-*")}, {"file-1", "file-3"})
+
+    def test_an_agent_can_launch_ship_but_never_agrees_for_its_user(self):
+        frontmatter = yaml.safe_load(self.raw.split("---\n")[1])
+        self.assertNotIn("disable-model-invocation", frontmatter)
+        self.assertEqual(frontmatter["argument-hint"], "[list|yolo]")
+        self.assertIn("Do not use because work is finished", frontmatter["description"])
+        interface = yaml.safe_load((SKILL.parent / "agents/openai.yaml").read_text())
+        self.assertIs(interface["policy"]["allow_implicit_invocation"], True)
+        self.assertIn("$nestor-beta:ship", interface["interface"]["default_prompt"])
+        self.assertIn("the agreement still comes from a human: that agent passes the proposal on "
+                      "and never answers in their place, unless a goal the user gave to "
+                      "`delegate` clearly covers these merges", self.text)
+
+    def test_every_client_has_its_own_way_to_launch_ship(self):
+        for call in ("Claude Code: `/nestor-beta:ship [list|yolo]`",
+                     "Codex: `$nestor-beta:ship [list|yolo]`",
+                     "Antigravity: `/ship [list|yolo]`"):
+            with self.subTest(call=call):
+                self.assertIn(call, self.text)
 
     def test_yolo_is_a_bare_word_given_by_whoever_launches_ship(self):
         self.assertIn("**`yolo`**, in any case, without dashes: no question up to the merge",

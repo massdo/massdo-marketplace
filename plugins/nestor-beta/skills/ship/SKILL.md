@@ -1,15 +1,14 @@
 ---
 name: ship
-description: Review open pull requests, check their title's language and Nestor Task or Plan footer, and answer first with only the proposed action, such as which ones to merge into main, giving the readable details and each pull request's risk in words on request; then follow the repository's own release procedure. Run only after a direct user invocation, such as /nestor-beta:ship or $nestor-beta:ship; never invoke it autonomously. The optional list argument returns only the PR list in read-only mode. It needs Git, the GitHub CLI and the Nestor MCP server, and only targets main. Without list, every pull request edit, merge, tag, workflow run or publication waits for the user's agreement at that moment.
+description: Merge the repository's ready pull requests into main, then follow its own release procedure. Checks each open pull request, including its title's language and Nestor Task or Plan footer, answers first with only the proposed action, and brings several ready ones in through one grouped pull request with a merge commit for each, so that the CI runs once. Every edit, merge, tag, workflow run or publication waits for the user's agreement, except with the yolo argument, which goes up to the merge without a question; the list argument only reads. Use when the user or an agent explicitly asks to ship, to merge open pull requests into main or to list what is ready; an agent invokes it with the same arguments and passes yolo only when its user asked for it. Do not use because work is finished or a pull request is ready, to open or review a pull request, or for a branch other than main.
 argument-hint: "[list|yolo]"
-disable-model-invocation: true
 ---
 
 # Ship
 
-Diagnose the repository's open pull requests, propose one clear action and, once the user
-agrees, merge into `main`, then follow the release procedure the repository already has.
-Write everything in the user's language, block headings and reply words included.
+Diagnose the open pull requests, propose one clear action and, once the user agrees, merge into
+`main`, then follow the repository's own release procedure. Write everything in the user's
+language, block headings and reply words included.
 
 ## Identify the plugin version
 
@@ -17,8 +16,10 @@ Pass `{ "version_hash": "24144fc3607e7b988" }` on every Nestor MCP call.
 
 ## Modes
 
-`/nestor-beta:ship [list|yolo]` — Codex: `$nestor-beta:ship [list|yolo]`. The target is always
-`main`: never ask which branch. Other text after the name is the user's message, not a target.
+Claude Code: `/nestor-beta:ship [list|yolo]`. Codex: `$nestor-beta:ship [list|yolo]`. Antigravity:
+`/ship [list|yolo]`. Read the argument after the name, on a final `ARGUMENTS: …` line, or in the
+request that asked for ship. The target is always `main`: never ask which branch. Other text is the
+user's message, not a target.
 
 - **No argument:** sections 1 to 5. The first response is the proposed action alone.
 - **`list`:** only the block of every open PR, read-only, then stop before section 3.
@@ -50,6 +51,10 @@ again before any write.**
 - Trigger no deployment beyond the effects the repository's own workflows announce.
 - Report what you observed: open, queued or merged; tag, release or neither. Never report one
   as another, nor a queued merge as merged.
+- An agent can launch ship when its user or its instructions ask for it. Without `yolo`, the
+  agreement still comes from a human: that agent passes the proposal on and never answers in their
+  place, unless a goal the user gave to `delegate` clearly covers these merges. It passes `yolo`
+  only when that human, or their instructions, asked for it.
 - **With `yolo`, that word is the agreement** for everything up to the merge, as
   `references/yolo.md` bounds it: only what is ready, no PR from a fork, one rebuild of the group at
   most, no separate release step.
@@ -79,8 +84,6 @@ again before any write.**
 
 ## 1. Take inventory
 
-Start from the evidence, not from the user's description of it.
-
 1. **Repository.** Run `gh repo view --json nameWithOwner,url,isFork,parent,defaultBranchRef`
    and `git remote -v`. Pass `--repo OWNER/REPO` to every later `gh` call, and use the remote
    whose URL points at it — `REMOTE` below, not always `origin`: in a fork's clone, `origin`
@@ -98,12 +101,12 @@ Start from the evidence, not from the user's description of it.
    `git -C <path> status --porcelain=v1 --branch` shows uncommitted changes and
    `git -C <path> log --oneline HEAD --not --remotes` the unpushed commits;
    `git log --oneline --branches --not --remotes` covers branches checked out nowhere. A
-   missing upstream does not make a branch unpushed. You do not see another machine, or a
-   session that has not pushed: say so where you report local work.
+   missing upstream proves nothing. You do not see another machine or a session that has not
+   pushed: say so where you report local work.
 
 ## 2. Verify each pull request
 
-Read, for every open PR, the evidence that decides whether it can land on `main` now:
+For every open PR:
 
 ```bash
 gh pr view N --repo OWNER/REPO --json number,title,url,body,isDraft,baseRefName,headRefName,headRefOid,headRepository,headRepositoryOwner,mergeable,mergeStateStatus,reviewDecision,latestReviews,reviewRequests,statusCheckRollup
@@ -132,12 +135,12 @@ gh pr diff N --repo OWNER/REPO
   means no review needed only when the protections agree. Approvals must apply to this head.
 - **Dependencies.** A base that is another PR's head, a "depends on #N", the same lines or the
   same version bumped twice: each fixes an order, or a PR to recheck after the other merges.
-- **Local work.** Uncommitted changes or unpushed commits on the PR's own head branch mean its
-  remote head may not be what the author means to ship: say so in State and, when it blocks,
-  ask in the proposed action.
-- **Diff.** Look for what the title does not say, such as a workflow or release file. A test
-  result only declared in the description stays unverified. A diff made for another base does not
-  prove how it lands on `main`.
+- **Local work.** With uncommitted changes or unpushed commits on the PR's head branch, its remote
+  head may not be what the author means to ship: say so in State and, when it blocks, ask in the
+  proposed action.
+- **Diff.** Look for what the title does not say, such as a workflow or release file. A test result
+  only declared in the description stays unverified, and a diff against another base does not prove
+  how it lands on `main`.
 
 Unknown, inconclusive or missing is never a green light, "ready once" conditions excepted. When a
 check needs a checkout, use a clean temporary worktree at the examined head, outside the user's
@@ -201,8 +204,8 @@ project holds the repository. Then check:
 
 - **Format.** Exact slugs, never ids, separated by a comma and a space, none twice, on the last
   line once a trailing agent attribution block is ignored, as the `nestor-beta` skill defines it
-  ("Generated with …", a session link, a rule). Mention that block at most as one non-blocking
-  line in the details. Any other line after the footer, a second `nestor tasks:` line included,
+  ("Generated with …", a session link, a rule). That block is at most one non-blocking line in the
+  details. Any other line after the footer, a second `nestor tasks:` line included,
   makes it invalid.
 - **Existence.** Read the slugs with `get_item`, five per call in `ref`, with
   `scope: { mode: "project", projectId }` and `known` of the same length: the held matched
@@ -220,20 +223,15 @@ cannot be reached, the references stay unverified: say so, without treating it a
 
 ### State and risk
 
-Two separate axes, in words, never a number:
-
-- **State:** ready, "ready once …", blocked (with the cause and the action that unblocks it) or
-  out of selection, at the examined head and baseline.
-- **Risk:** what an error in this change would cost: low, medium or high, with its reason, on the
-  scale of `references/details.md`. It is given with the details and replaces no check, protection
-  or agreement.
-
-Any change of head or `main` invalidates the assessment.
+- **State:** ready, "ready once …", blocked (with the cause and the action that unblocks it) or out
+  of selection. It holds only for the examined head and baseline.
+- **Risk:** what an error in this change would cost, given with the details on the scale of
+  `references/details.md`. It replaces no check, protection or agreement.
 
 ## 3. Recognize the release procedure — before any merge
 
-A merge may itself publish, and the user has to know before agreeing. Look on `main`, and in every
-selected PR that touches them, for a workflow triggered by a push to `main`, a tag, a release or
+A merge may itself publish, and the user has to know before agreeing. Look on `main`, and in the
+selected PRs, for a workflow triggered by a push to `main`, a tag, a release or
 `workflow_dispatch`, a publishing script, or a release instruction. If there is one, read
 [references/release.md](references/release.md) and establish what the merge triggers. Otherwise a
 merge publishes nothing.
@@ -272,8 +270,8 @@ Shall I do it? Reply "yes" or "details".
 - **(f)** No PR left and `main` ahead of its latest release: propose the release step.
 - **(g)** Nothing to ship: one sentence, no block, no question.
 
-No SHA, check name, GitHub state, count or table there; local work only when it blocks. Those stay
-internal and are given on request, in plain words.
+No SHA, check name, GitHub state, count or table there, and local work only when it blocks: give them
+on request, in plain words.
 
 **Method.** The one the repository allows and documents: its instructions, the rules on `main` and
 `gh api repos/OWNER/REPO --jq '{merge: .allow_merge_commit, squash: .allow_squash_merge, rebase: .allow_rebase_merge}'`.
