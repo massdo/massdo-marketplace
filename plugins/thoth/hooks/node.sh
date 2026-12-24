@@ -10,6 +10,8 @@ thoth_node="$thoth_home/node/bin/node"
 thoth_status="$thoth_home/node.status"
 thoth_lock="$thoth_home/node.lock"
 thoth_tmp=""
+thoth_owner=""
+thoth_curl_pid=""
 
 drain() {
   cat >/dev/null 2>&1 || :
@@ -19,24 +21,79 @@ say() {
   mkdir -p "$thoth_home" && printf '%s\n' "$*" >"$thoth_status.$$" && mv -f "$thoth_status.$$" "$thoth_status"
 }
 
+pid_alive() {
+  case "${1:-}" in
+    "" | 0 | *[!0-9]*) return 1 ;;
+  esac
+  kill -0 "$1" 2>/dev/null || ps -p "$1" >/dev/null 2>&1
+}
+
 installing() {
   [ -d "$thoth_lock" ] || return 1
-  thoth_pid=$(cat "$thoth_lock/pid" 2>/dev/null) || thoth_pid=""
-  case "$thoth_pid" in
-    "") [ -z "$(find "$thoth_lock" -prune -mmin +1 2>/dev/null)" ] ;;
-    *[!0-9]*) return 1 ;;
-    *) kill -0 "$thoth_pid" 2>/dev/null ;;
-  esac
+  for thoth_marker in "$thoth_lock"/owner.* "$thoth_lock"/curl.*; do
+    [ -f "$thoth_marker" ] || continue
+    thoth_base=${thoth_marker##*/}
+    thoth_rest=${thoth_base#*.}
+    thoth_pid=${thoth_rest%%.*}
+    pid_alive "$thoth_pid" && return 0
+  done
+  if [ -f "$thoth_lock/pid" ]; then
+    thoth_pid=$(cat "$thoth_lock/pid" 2>/dev/null) || thoth_pid=""
+    pid_alive "$thoth_pid" && return 0
+  fi
+  return 1
+}
+
+clean_dead_markers() {
+  for thoth_marker in "$thoth_lock"/owner.* "$thoth_lock"/curl.*; do
+    [ -f "$thoth_marker" ] || continue
+    thoth_base=${thoth_marker##*/}
+    thoth_rest=${thoth_base#*.}
+    thoth_pid=${thoth_rest%%.*}
+    pid_alive "$thoth_pid" || rm -f "$thoth_marker" 2>/dev/null || :
+  done
+  if [ -f "$thoth_lock/pid" ]; then
+    thoth_pid=$(cat "$thoth_lock/pid" 2>/dev/null) || thoth_pid=""
+    pid_alive "$thoth_pid" || rm -f "$thoth_lock/pid" 2>/dev/null || :
+  fi
+  rmdir "$thoth_lock" 2>/dev/null || :
 }
 
 take_lock() {
   mkdir -p "$thoth_home" || return 1
-  if ! mkdir "$thoth_lock" 2>/dev/null; then
-    installing && return 1
-    rm -rf "$thoth_lock"
-    mkdir "$thoth_lock" 2>/dev/null || return 1
+  thoth_candidate=$(mktemp -d "$thoth_home/.lock-XXXXXXXX") || return 1
+  thoth_nonce=${thoth_candidate##*.lock-}
+  thoth_owner="owner.$$.$thoth_nonce"
+  if ! mkdir "$thoth_candidate/node.lock" 2>/dev/null ||
+    ! printf '%s\n' "$$" >"$thoth_candidate/node.lock/$thoth_owner"; then
+    rm -rf "$thoth_candidate"
+    thoth_owner=""
+    return 1
   fi
-  printf '%s\n' "$$" >"$thoth_lock/pid"
+  if mv "$thoth_candidate/node.lock" "$thoth_home/" 2>/dev/null; then
+    rm -rf "$thoth_candidate"
+    return 0
+  fi
+  if installing; then
+    rm -rf "$thoth_candidate"
+    thoth_owner=""
+    return 1
+  fi
+  clean_dead_markers
+  if mv "$thoth_candidate/node.lock" "$thoth_home/" 2>/dev/null; then
+    rm -rf "$thoth_candidate"
+    return 0
+  fi
+  rm -rf "$thoth_candidate"
+  thoth_owner=""
+  return 1
+}
+
+release_lock() {
+  [ -n "$thoth_curl_pid" ] && rm -f "$thoth_lock/curl.$thoth_curl_pid" 2>/dev/null || :
+  [ -n "$thoth_owner" ] && rm -f "$thoth_lock/$thoth_owner" 2>/dev/null || :
+  rmdir "$thoth_lock" 2>/dev/null || :
+  [ -n "$thoth_tmp" ] && rm -rf "$thoth_tmp" 2>/dev/null || :
 }
 
 launch_install() {
@@ -83,7 +140,7 @@ deny_guard() {
 install_node() {
   umask 077
   take_lock || exit 0
-  trap 'rm -rf "$thoth_lock" ${thoth_tmp:+"$thoth_tmp"}' EXIT
+  trap 'release_lock' EXIT
   thoth_os=$(uname -s 2>/dev/null) || thoth_os=""
   thoth_cpu=$(uname -m 2>/dev/null) || thoth_cpu=""
   case "$thoth_os $thoth_cpu" in
@@ -116,12 +173,16 @@ install_node() {
     say server
     exit 0
   fi
-  if [ -x "$thoth_node" ] && [ "$("$thoth_node" --version 2>/dev/null)" = "v$thoth_version" ]; then
-    rm -f "$thoth_status"
-    exit 0
-  fi
   thoth_package="node-v$thoth_version-$thoth_platform"
   thoth_part="$thoth_home/$thoth_package.tar.xz.part"
+  for thoth_old_part in "$thoth_home"/node-v*-darwin-*.tar.xz.part; do
+    [ -f "$thoth_old_part" ] || continue
+    [ "$thoth_old_part" = "$thoth_part" ] || rm -f "$thoth_old_part"
+  done
+  if [ -x "$thoth_node" ] && [ "$("$thoth_node" --version 2>/dev/null)" = "v$thoth_version" ]; then
+    rm -f "$thoth_part" "$thoth_status"
+    exit 0
+  fi
   thoth_try=0
   until archive_checked; do
     thoth_try=$((thoth_try + 1))
@@ -133,7 +194,12 @@ install_node() {
     thoth_curl=0
     curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -C - --connect-timeout 20 --speed-limit 1024 \
       --speed-time 60 -o "$thoth_part" "https://nodejs.org/dist/v$thoth_version/$thoth_package.tar.xz" \
-      2>/dev/null || thoth_curl=$?
+      </dev/null 2>/dev/null &
+    thoth_curl_pid=$!
+    printf '%s\n' "$thoth_curl_pid" >"$thoth_lock/curl.$thoth_curl_pid"
+    wait "$thoth_curl_pid" || thoth_curl=$?
+    rm -f "$thoth_lock/curl.$thoth_curl_pid"
+    thoth_curl_pid=""
     case "$thoth_curl" in
       0)
         if ! archive_checked; then

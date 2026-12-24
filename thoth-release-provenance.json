@@ -1,23 +1,23 @@
 {
   "schemaVersion": 1,
   "repository": "https://github.com/massdo/thoth",
-  "version": "2.10.0",
-  "sourceCommit": "5d4892f483bb2fbeb28315c67071b2ca2ae4d457",
+  "version": "2.11.0",
+  "sourceCommit": "4c3726f5d131f8a3b2feb27c12f44c81dfa01299",
   "targets": [
     {
       "host": "claude",
       "pluginDir": "plugins/thoth",
-      "fingerprint": "sha256:669eaa4df833a94a431c492db42ddf748dd5f45d6aabc764a10e70a6cdf4207a",
-      "archive": "archives/thoth-2.10.0-c7b2d8a03c8e.zip",
-      "archiveSha256": "c7b2d8a03c8e1df994aa71fd41febabc145eb319d3933946da83fd1a207d9cde",
+      "fingerprint": "sha256:44fda96ee9fab422bf1d62030c0c68f2a9f04599d23fc2516f92dfacd90eb23c",
+      "archive": "archives/thoth-2.11.0-2351e1125996.zip",
+      "archiveSha256": "2351e11259966bef70ec09bc7e3b0c4cd8999e26682414a18dd78c510a2ba9ba",
       "httpCatalog": ".claude-plugin/marketplace-http.json"
     },
     {
       "host": "antigravity",
       "pluginDir": "plugins/thoth-antigravity",
-      "fingerprint": "sha256:a1ca339505d8fdf5188272774f087b935db6d3a1b352d3acff75b881ceacb7f4",
-      "archive": "archives/thoth-antigravity-2.10.0-3c3adf315097.zip",
-      "archiveSha256": "3c3adf315097a182443ed5887f970da6c767f5e2a681740e1f485dadd0107c3a",
+      "fingerprint": "sha256:179e5001e6e49a29b0ebc9c14a3aeb7b519c77b3532cec2e1b05c3f15ac2f152",
+      "archive": "archives/thoth-antigravity-2.11.0-81e82c933c2b.zip",
+      "archiveSha256": "81e82c933c2b8920c73ff369d0401d15449f9edd0f0595bb5b94e5e1603c72f3",
       "httpCatalog": "antigravity/marketplace-http.json"
     }
   ]

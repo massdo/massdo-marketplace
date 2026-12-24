@@ -1,6 +1,8 @@
 import { closeSync, fstatSync, openSync, readdirSync, readSync } from "node:fs";
 import path from "node:path";
 
+import { lastRequestTimeMs, maxRequestTimeMs } from "./session-state.mjs";
+
 const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
 const text = (value) => (typeof value === "string" && value.length > 0 ? value.slice(0, 200) : undefined);
 const iterationsOf = (usage, type) =>
@@ -179,8 +181,14 @@ export function discoverTranscripts(input) {
   return [session];
 }
 
-export function sessionEndedFor(input) {
-  return input.eventName === "SessionEnd" ? { at: new Date().toISOString() } : null;
+export function sessionEndedFor(input, folder, requests = [], persistedMaxMs = -Infinity) {
+  if (input.eventName !== "SessionEnd") return null;
+  const maxReqMs = Math.max(
+    maxRequestTimeMs(requests),
+    lastRequestTimeMs(folder),
+    Number.isFinite(persistedMaxMs) ? persistedMaxMs : -Infinity,
+  );
+  return { at: new Date(Math.max(Date.now(), maxReqMs)).toISOString() };
 }
 
 export const claudeTranscriptAdapter = { discoverTranscripts, readRequestsSince, sessionEndedFor };
