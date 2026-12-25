@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location("validate_skills", ROOT / "scripts/validate_skills.py")
 skills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(skills)
@@ -19,6 +20,11 @@ provenance_spec = importlib.util.spec_from_file_location(
 )
 thoth_provenance = importlib.util.module_from_spec(provenance_spec)
 provenance_spec.loader.exec_module(thoth_provenance)
+nestor_spec = importlib.util.spec_from_file_location(
+    "nestor_provenance", ROOT / "scripts/nestor_provenance.py"
+)
+nestor_provenance = importlib.util.module_from_spec(nestor_spec)
+nestor_spec.loader.exec_module(nestor_provenance)
 
 
 class RepositoryValidation(unittest.TestCase):
@@ -53,7 +59,8 @@ class RepositoryValidation(unittest.TestCase):
         for source in (ROOT / ".githooks").iterdir():
             shutil.copy2(source, self.root / ".githooks" / source.name)
         for name in ("check.sh", "check-ci.sh", "check-commit.sh", "validate.py", "validate_skills.py",
-                     "plugin_release_history.py", "check_comments.py", "thoth_provenance.py"):
+                     "plugin_release_history.py", "check_comments.py", "thoth_provenance.py",
+                     "nestor_provenance.py"):
             shutil.copy2(ROOT / "scripts" / name, self.root / "scripts" / name)
         self.write(".gitignore", "__pycache__/\n")
         self.write("README.md", "Fixture marketplace\n")
@@ -703,6 +710,264 @@ class RepositoryValidation(unittest.TestCase):
         }
         self.json(thoth_provenance.PROVENANCE_FILE, provenance)
         return provenance
+
+    def write_nestor_plugin(self, name, *, version="1.0.0", source_commit="a" * 40,
+                            version_hash=None, body="Body.\n", files=None):
+        prefix = {"nestor": "1", "nestor-beta": "2"}[name]
+        version_hash = version_hash or prefix * 16
+        root = f"plugins/{name}"
+        for ecosystem in ("antigravity", "claude", "codex", "cursor", "kimi"):
+            self.json(f"{root}/.{ecosystem}-plugin/plugin.json", {"name": name, "version": version})
+        self.json(f"{root}/.mcp.json", {"mcpServers": {}})
+        self.json(f"{root}/plugin-release.json", {
+            "version": version, "version_hash": version_hash, "changelog": f"Release {version}",
+        })
+        self.write(f"{root}/skills/example/SKILL.md",
+                   "---\nname: example\ndescription: Fixture.\n---\n"
+                   f'Pass `{{ "version_hash": "{prefix}{version_hash}" }}`.\n{body}')
+        for rel, content in (files or {}).items():
+            self.write(f"{root}/{rel}", content)
+        plugin_root = self.root / root
+        rel_files = [path.relative_to(plugin_root).as_posix()
+                     for path in plugin_root.rglob("*") if path.is_file()]
+        return {
+            "version": version,
+            "sourceCommit": source_commit,
+            "fingerprint": thoth_provenance.plugin_fingerprint(plugin_root, rel_files),
+        }
+
+    def write_nestor_provenance(self, plugins):
+        document = {
+            "schemaVersion": 1,
+            "repository": "https://github.com/massdo/nestor-mcp",
+            "plugins": plugins,
+        }
+        self.json("nestor-release-provenance.json", document)
+        return document
+
+    def write_nestor_release(self, **options):
+        return self.write_nestor_provenance({
+            name: self.write_nestor_plugin(name, **options) for name in ("nestor", "nestor-beta")
+        })
+
+    def commit_nestor_release(self):
+        document = self.write_nestor_release()
+        self.commit("publish nestor", env={"NESTOR_PLUGIN_RELEASE": "1"})
+        return document, self.git("rev-parse", "HEAD").stdout.strip()
+
+    def nestor_errors(self, baseline=None):
+        return "\n".join(nestor_provenance.validate_nestor_provenance(self.root, baseline))
+
+    def assert_nestor_commit_blocked(self, *args, env=None):
+        failed = self.git("commit", "-qm", "blocked", *args, env=env, ok=False)
+        self.assertIn("read-only Nestor paths", failed.stderr)
+        self.assertIn("https://github.com/massdo/nestor-mcp", failed.stderr)
+        self.assertIn("pnpm plugin:release", failed.stderr)
+        self.assertIn("--no-verify", failed.stderr)
+        self.assertIn("NESTOR_PLUGIN_RELEASE=1", failed.stderr)
+
+    def test_nestor_lock_blocks_direct_changes_and_release_variable_opens_it(self):
+        _, release = self.commit_nestor_release()
+        skill = "skills/example/SKILL.md"
+        cases = [("edit provenance", lambda: self.write("nestor-release-provenance.json", "{}\n")),
+                 ("edit provenance casing", lambda: (
+                     self.git("rm", "-q", "--cached", "nestor-release-provenance.json"),
+                     self.git("update-index", "--add", "--cacheinfo",
+                              "100644," + self.git("hash-object", "-w", "README.md").stdout.strip()
+                              + ",NESTOR-RELEASE-PROVENANCE.JSON")))]
+        for name in ("nestor", "nestor-beta"):
+            root = f"plugins/{name}"
+            cases += [
+                (f"{name} edit", lambda root=root: self.write(f"{root}/{skill}", "edited\n")),
+                (f"{name} add", lambda root=root: self.write(f"{root}/added.md", "added\n")),
+                (f"{name} delete", lambda root=root: self.git("rm", "-q", f"{root}/{skill}")),
+                (f"{name} move out", lambda root=root: self.git("mv", f"{root}/{skill}", "moved.md")),
+                (f"{name} move in", lambda root=root: self.git("mv", "README.md", f"{root}/README.md")),
+            ]
+        for label, change in cases:
+            with self.subTest(change=label):
+                change()
+                if "casing" not in label:
+                    self.git("add", "-A")
+                self.assert_nestor_commit_blocked()
+                self.git("reset", "--hard", "-q", release)
+                self.git("clean", "-fdq")
+        self.write("README.md", "unrelated\n")
+        self.write("plugins/nestor-other.md", "not a Nestor plugin\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "unrelated change")
+
+    def test_nestor_release_commit_is_still_validated(self):
+        self.commit_nestor_release()
+        self.write("plugins/nestor/added.md", "tampered\n")
+        self.git("add", ".")
+        failed = self.git("commit", "-qm", "tampered", ok=False, env={"NESTOR_PLUGIN_RELEASE": "1"})
+        self.assertIn("fingerprint mismatch", failed.stderr)
+
+    def test_nestor_and_thoth_release_variables_never_open_the_other_lock(self):
+        self.write_nestor_release()
+        self.git("add", ".")
+        self.assert_nestor_commit_blocked(env={"THOTH_PLUGIN_RELEASE": "1"})
+        self.git("reset", "--hard", "-q", self.base)
+        self.git("clean", "-fdq")
+        self.write_thoth_release(version="2.7.0")
+        self.git("add", ".")
+        failed = self.git("commit", "-qm", "blocked", ok=False, env={"NESTOR_PLUGIN_RELEASE": "1"})
+        self.assertIn("read-only Thoth paths", failed.stderr)
+
+    def test_nestor_partial_commit_reads_the_temporary_index(self):
+        self.commit_nestor_release()
+        self.write("plugins/nestor/added.md", "staged\n")
+        self.git("add", "plugins/nestor/added.md")
+        self.write("README.md", "unrelated\n")
+        self.git("commit", "--only", "-qm", "partial", "--", "README.md")
+        self.assert_nestor_commit_blocked("--only", "--", "plugins/nestor/added.md")
+
+    def test_nestor_merge_allows_verbatim_and_blocks_edited_squash_and_cherry_pick(self):
+        self.git("switch", "-qc", "feature")
+        self.write("feature.md", "feature work\n")
+        self.commit("feature work")
+        feature = self.git("rev-parse", "HEAD").stdout.strip()
+        self.git("switch", "-q", "main")
+        self.commit_nestor_release()
+        self.git("switch", "-q", "feature")
+        self.git("merge", "--no-ff", "--no-edit", "main")
+        self.git("reset", "--hard", "-q", feature)
+        self.git("merge", "--no-ff", "--no-commit", "main")
+        self.git("commit", "-qm", "verbatim merge")
+        self.git("reset", "--hard", "-q", feature)
+        self.git("merge", "--no-ff", "--no-commit", "main")
+        self.write("plugins/nestor/skills/example/SKILL.md", "edited during merge\n")
+        self.git("add", ".")
+        self.assert_nestor_commit_blocked()
+        self.git("merge", "--abort")
+        self.git("merge", "--squash", "main")
+        self.assert_nestor_commit_blocked()
+        self.git("reset", "--hard", "-q", feature)
+        self.git("cherry-pick", "--no-commit", "main")
+        self.assert_nestor_commit_blocked()
+
+    def test_nestor_fingerprint_matches_the_release_command_vector(self):
+        root = "plugins/nestor"
+        self.write(f"{root}/.antigravity-plugin/plugin.json", '{"name":"nestor","version":"0.13.0"}\n')
+        self.write(f"{root}/.mcp.json",
+                   '{"mcpServers":{"nestor":{"url":"https://journal.mcp-marketplace.org/mcp"}}}\n')
+        self.write(f"{root}/skills/demo/SKILL.md", "---\nname: demo\ndescription: Demo.\n---\nBody.\n")
+        fingerprint, errors = nestor_provenance.published_fingerprint(self.root, "nestor")
+        self.assertEqual(errors, [])
+        self.assertEqual(
+            fingerprint, "sha256:06cd4702cd15bfbab48ac3be84b7b4161743202c68242cbc40d4adff5aa0e9f3"
+        )
+
+    def test_nestor_provenance_schema(self):
+        document = self.write_nestor_release()
+        self.check("--baseline", self.base, "--require-release")
+        nestor, beta = document["plugins"]["nestor"], document["plugins"]["nestor-beta"]
+        cases = (
+            (document | {"schemaVersion": True}, "schemaVersion must be integer 1"),
+            (document | {"schemaVersion": 2}, "schemaVersion must be integer 1"),
+            (document | {"repository": "https://github.com/other/nestor-mcp"}, "repository="),
+            (document | {"extra": 1}, "expected exactly"),
+            ({"schemaVersion": 1, "plugins": document["plugins"]}, "expected exactly"),
+            (document | {"plugins": []}, "plugins must list exactly"),
+            (document | {"plugins": {"nestor": nestor}}, "plugins must list exactly"),
+            (document | {"plugins": document["plugins"] | {"demo": nestor}}, "plugins must list exactly"),
+            (document | {"plugins": {"nestor": nestor | {"extra": 1}, "nestor-beta": beta}},
+             "nestor: keys="),
+            (document | {"plugins": {"nestor": nestor, "nestor-beta": {"version": "1.0.0"}}},
+             "nestor-beta: keys="),
+            (document | {"plugins": {"nestor": nestor | {"version": "1.0.1"}, "nestor-beta": beta}},
+             "does not match plugin-release.json"),
+            (document | {"plugins": {"nestor": nestor | {"sourceCommit": "A" * 40}, "nestor-beta": beta}},
+             "sourceCommit="),
+            (document | {"plugins": {"nestor": nestor | {"sourceCommit": "a" * 39}, "nestor-beta": beta}},
+             "sourceCommit="),
+            (document | {"plugins": {"nestor": nestor | {"fingerprint": "sha256:" + "0" * 64},
+                                     "nestor-beta": beta}}, "fingerprint mismatch"),
+            ([], "must be a JSON object"),
+        )
+        for mutated, expected in cases:
+            with self.subTest(expected=expected, mutated=mutated):
+                self.json("nestor-release-provenance.json", mutated)
+                self.assertIn(expected, self.nestor_errors())
+        self.write("nestor-release-provenance.json", "{invalid\n")
+        self.assertIn("invalid JSON", self.nestor_errors())
+        (self.root / "nestor-release-provenance.json").unlink()
+        self.assertIn("missing", self.nestor_errors())
+        self.assertIn("nestor-release-provenance.json", self.check(ok=False).stderr)
+
+    def test_nestor_provenance_covers_every_published_file(self):
+        self.write_nestor_release()
+        self.assertEqual(self.nestor_errors(), "")
+        manifest = "plugins/nestor/.codex-plugin/plugin.json"
+        original = (self.root / manifest).read_text()
+        self.write(manifest, original + "\n")
+        self.assertIn("nestor: fingerprint mismatch", self.nestor_errors())
+        self.write(manifest, original)
+        for path, expected in (
+            (".hidden", "hidden root entry"),
+            (".thoth-plugin/plugin.json", "hidden root entry"),
+            ("skills/caf\u00e9.md", "non-ASCII path"),
+            ("skills/.DS_Store", "system file"),
+            ("skills/Thumbs.db", "system file"),
+            ("desktop.ini", "system file"),
+            ("skills/._SKILL.md", "system file"),
+        ):
+            with self.subTest(path=path):
+                self.write(f"plugins/nestor/{path}", "x\n")
+                self.assertIn(expected, self.nestor_errors())
+                (self.root / "plugins/nestor" / path).unlink()
+        link = self.root / "plugins/nestor/link.md"
+        link.symlink_to("plugin-release.json")
+        self.assertIn("non-regular entry", self.nestor_errors())
+        link.unlink()
+        self.write(".gitignore", "__pycache__/\nplugins/*/.claude-plugin/types/\n")
+        self.write("plugins/nestor/.claude-plugin/types/generated.d.ts", "export {};\n")
+        self.assertEqual(self.nestor_errors(), "")
+
+    def test_nestor_published_copy_rejects_source_placeholders(self):
+        for text, expected in (
+            ("Version 0.0.0.\n", "source version 0.0.0"),
+            ("Pass 10000000000000000 on each call.\n", "source hash 0000000000000000"),
+            ("Pass 0000000000000000 on each call.\n", "source hash 0000000000000000"),
+        ):
+            with self.subTest(text=text):
+                self.write_nestor_release(body=text)
+                self.assertIn(expected, self.nestor_errors())
+        self.write_nestor_release(body="Version 10.0.0, address 0.0.0.0.\n")
+        self.assertEqual(self.nestor_errors(), "")
+
+    def test_nestor_provenance_follows_the_baseline(self):
+        document, release = self.commit_nestor_release()
+        self.assertEqual(self.nestor_errors(release), "")
+        beta = document["plugins"]["nestor-beta"]
+
+        (self.root / "nestor-release-provenance.json").unlink()
+        self.assertIn("cannot be deleted", self.nestor_errors(release))
+
+        same_version = self.write_nestor_plugin("nestor", source_commit="b" * 40, body="Changed.\n")
+        self.write_nestor_provenance({"nestor": same_version, "nestor-beta": beta})
+        self.assertIn("nestor: files changed without a new version", self.nestor_errors(release))
+
+        same_source = self.write_nestor_plugin("nestor", version="1.0.1", body="Changed.\n")
+        self.write_nestor_provenance({"nestor": same_source, "nestor-beta": beta})
+        self.assertIn("nestor: files changed without a new sourceCommit", self.nestor_errors(release))
+
+        published = self.write_nestor_plugin("nestor", version="1.0.1", source_commit="b" * 40,
+                                             body="Changed.\n")
+        self.write_nestor_provenance({"nestor": published, "nestor-beta": beta})
+        self.assertEqual(self.nestor_errors(release), "")
+
+        self.write_nestor_provenance({
+            "nestor": published, "nestor-beta": beta | {"sourceCommit": "b" * 40},
+        })
+        self.assertIn("nestor-beta: entry changed while version 1.0.0 did not",
+                      self.nestor_errors(release))
+
+    def test_nestor_change_without_provenance_is_rejected_against_the_baseline(self):
+        self.check("--baseline", self.base)
+        self.write("plugins/nestor/README.md", "direct edit\n")
+        self.assertIn("changed without provenance", self.nestor_errors(self.base))
 
     def test_thoth_absence_without_protected_changes_passes_and_direct_edits_fail(self):
         self.check("--baseline", self.base)

@@ -26,11 +26,13 @@ trap 'rm -rf -- "$snapshot"' EXIT
 trap 'exit 1' HUP INT TERM
 git checkout-index --all --prefix="$snapshot/"
 
-if [ ! -f "$snapshot/scripts/thoth_provenance.py" ]; then
-    echo 'FAIL missing scripts/thoth_provenance.py in staged index.' >&2
-    exit 1
-fi
-"$VALIDATION_PYTHON" "$snapshot/scripts/thoth_provenance.py" lock --repo "$root"
+for lock in thoth_provenance.py nestor_provenance.py; do
+    if [ ! -f "$snapshot/scripts/$lock" ]; then
+        echo "FAIL missing scripts/$lock in staged index." >&2
+        exit 1
+    fi
+    "$VALIDATION_PYTHON" "$snapshot/scripts/$lock" lock --repo "$root"
+done
 
 export GIT_DIR="$git_dir" GIT_WORK_TREE="$snapshot"
 cd "$snapshot"

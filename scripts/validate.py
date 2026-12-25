@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from nestor_provenance import validate_nestor_provenance
 from plugin_release_history import load_history
 from thoth_provenance import MANIFEST_NAME_ALIASES, validate_thoth_provenance
 
@@ -525,6 +526,7 @@ for path in ROOT.rglob("*"):
     check(bearer_header not in content, f"Secret-like header in {path}")
 
 errors.extend(validate_thoth_provenance(ROOT, BASELINE))
+errors.extend(validate_nestor_provenance(ROOT, BASELINE))
 
 if errors:
     for error in errors:

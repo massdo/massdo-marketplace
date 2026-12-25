@@ -12,6 +12,8 @@ import subprocess
 import sys
 import zipfile
 import zlib
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 PROVENANCE_FILE = "thoth-release-provenance.json"
@@ -676,8 +678,28 @@ def collect_merge_commits(repo_dir: Path) -> list[str]:
     return commits
 
 
-def check_commit_lock(repo_dir: Path) -> int:
-    if os.environ.get("THOTH_PLUGIN_RELEASE") == "1":
+@dataclass(frozen=True)
+class CommitLock:
+    product: str
+    release_variable: str
+    is_protected: Callable[[str], bool]
+    redirect: str
+
+
+THOTH_LOCK = CommitLock(
+    product="Thoth",
+    release_variable="THOTH_PLUGIN_RELEASE",
+    is_protected=is_protected_path,
+    redirect=(
+        "Thoth files in massdo-marketplace are read-only release artifacts. "
+        "Publish changes from https://github.com/massdo/thoth with "
+        "`npm run plugin:release -- --commit`."
+    ),
+)
+
+
+def check_commit_lock(repo_dir: Path, lock: CommitLock) -> int:
+    if os.environ.get(lock.release_variable) == "1":
         return 0
 
     head = run_git_text(["rev-parse", "--verify", "HEAD"], cwd=repo_dir, check=False)
@@ -691,7 +713,7 @@ def check_commit_lock(repo_dir: Path) -> int:
         cwd=repo_dir,
     )
     protected = sorted({
-        path for path in diff.stdout.split("\0") if path and is_protected_path(path)
+        path for path in diff.stdout.split("\0") if path and lock.is_protected(path)
     })
     if not protected:
         return 0
@@ -706,37 +728,33 @@ def check_commit_lock(repo_dir: Path) -> int:
         ):
             return 0
 
-    print("FAIL direct modification of read-only Thoth paths is blocked:", file=sys.stderr)
+    print(f"FAIL direct modification of read-only {lock.product} paths is blocked:", file=sys.stderr)
     for path in protected:
         print(f"  - {path}", file=sys.stderr)
-    print(
-        "Thoth files in massdo-marketplace are read-only release artifacts. "
-        "Publish changes from https://github.com/massdo/thoth with "
-        "`npm run plugin:release -- --commit`.",
-        file=sys.stderr,
-    )
+    print(lock.redirect, file=sys.stderr)
     print(
         "Verbatim merges carrying MERGE_HEAD are allowed automatically; "
         "`git merge --squash`, `git cherry-pick`, and `git revert` are blocked without MERGE_HEAD.",
         file=sys.stderr,
     )
     print(
-        "Never bypass this lock with `--no-verify` or by setting THOTH_PLUGIN_RELEASE=1 manually.",
+        "Never bypass this lock with `--no-verify` or by setting "
+        f"{lock.release_variable}=1 manually.",
         file=sys.stderr,
     )
     return 1
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_lock_command(description: str | None, lock: CommitLock) -> int:
+    parser = argparse.ArgumentParser(description=description)
     subparsers = parser.add_subparsers(dest="command", required=True)
     lock_parser = subparsers.add_parser("lock")
     lock_parser.add_argument("--repo", type=Path, default=Path.cwd())
     args = parser.parse_args()
     if args.command == "lock":
-        return check_commit_lock(args.repo)
+        return check_commit_lock(args.repo, lock)
     return 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(run_lock_command(__doc__, THOTH_LOCK))
