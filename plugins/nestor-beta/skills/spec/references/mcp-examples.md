@@ -18,7 +18,7 @@ Create an autonomous code Task in the backlog. Its repository belongs to the Tas
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Reject invalid export dates",
@@ -48,7 +48,7 @@ six fields for that group, and it inherits the root repository.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Export dated records",
@@ -73,7 +73,7 @@ once all ids are known:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -98,7 +98,7 @@ for full member content and matched preconditions, including completed work to p
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "rootItemId": "4W1R",
     "depth": 6,
@@ -123,7 +123,7 @@ and inherited repository instead of supplying the autonomous Git context below.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -158,7 +158,7 @@ Never patch `type` or migrate historical Task children automatically.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -186,7 +186,7 @@ autonomous Task without a question, using the latest pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "approve",
@@ -208,13 +208,10 @@ stop sends no further call.
 
 ## Conflicts and failures
 
-A stale pair returns `CONFLICT` with `details.current`, the current item in the
-`get_item` format. Reapply the intended change to that state and retry the same operation
-once with its `item.version` and `etag`, never with the refused pair or the stale change
-as is. Without `details.current`, read the item once with `get_item` and the held pair in
-`known`, then retry once. Ask the user first only when the intervening change raises a
-decision they have not settled, then resume without a general confirmation. A second
-refusal stops: report the confirmed ids and the exact unfinished node or edge.
+Follow `update_item`'s conflict contract on a stale pair. Ask the user first only when
+the intervening change raises a decision they have not settled, then resume without a
+general confirmation. A second refusal stops: report the confirmed ids and the exact
+unfinished node or edge.
 
 A failed or lost write keeps the writes confirmed before it. Establish what exists, then
 resume from the confirmed identities without creating them again.
@@ -227,7 +224,7 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "25d0ab1264156e9ab",
+    "version_hash": "27eb7ae1bfa16b2d3",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "inspect"

@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25d0ab1264156e9ab" }` on every Nestor MCP call.
+Pass `{ "version_hash": "27eb7ae1bfa16b2d3" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -42,10 +42,8 @@ or `--worktree`, naming the invalid input. Without a resolved target, ask for
 
 ## 1. Read and prepare before Git
 
-Read the reference with `get_item(ref, scope: { mode: "global" }, known, version_hash)`.
-Send the held matched `{ version, etag }` pair only with the necessary complete content;
-otherwise send `known: null`. An unchanged response retains that content and pair and
-refreshes the project name. A full response replaces them. Group known refs by up to five.
+Read the reference with `get_item(ref, scope: { mode: "global" }, known, version_hash)`
+following the `get_item` contract. Group known refs by up to five.
 
 Read the server's published contracts. Require `manage_build` operations `inspect`,
 `reserve`, `next`, `block`, `resume`, `complete`, `release` and `transfer`, plus the code-work
@@ -176,14 +174,11 @@ it in place after delivery: its branch is the open PR's head. Without `--worktre
 branch that `git worktree list --porcelain` shows checked out in another worktree is
 continued there rather than switched to, for the same Git reason.
 
-For every MCP mutation, use the matched pair belonging to the addressed item. Keep each
-successful response's item version and ETag together. If a needed object's content or pair
-is absent, read it once; never reuse a Task's pair for its context. On `CONFLICT` with
-`details.current`, reconcile that state and retry once with its fresh pair, without an
-extra read or blindly replaying the refused operation. Without that payload, conditionally
-read once with `known` and retry once. A second refusal stops execution. Never bypass an
-approval or ownership failure. A lost response has unknown outcome: reconcile confirmed
-state before repeating any mutation, especially reserve or transfer.
+For every MCP mutation, use the matched pair belonging to the addressed item and follow
+the tool's optimistic-precondition contract; never reuse a Task's pair for its context.
+A second refusal stops execution. Never bypass an approval or ownership failure. A lost
+response has unknown outcome: reconcile confirmed state before repeating any mutation,
+especially reserve or transfer.
 
 ## 3. Implement and audit the active Task
 

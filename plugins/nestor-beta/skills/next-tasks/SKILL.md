@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25d0ab1264156e9ab" }` on every Nestor MCP call.
+Pass `{ "version_hash": "27eb7ae1bfa16b2d3" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -85,8 +85,7 @@ the server returns, even without an active Task; do not filter it by progress.
 
 Keep the server's canonical order and pagination; add neither a sort nor a volume limit.
 When `hasMore` is true, say results remain and follow its cursor until the view is complete.
-A short pagination reference needs only `cursor` and `version_hash`; a legacy cursor
-retains the original criteria. Keep relations across pages. If a page cannot be read,
+Keep relations across pages. If a page cannot be read,
 show the available work as partial, never as the whole view or as an empty view.
 
 ## Show the hierarchy
@@ -99,9 +98,7 @@ After reading the pages, group each item by its explicit relation:
 - An item with no parent relation is autonomous or a root Plan.
 
 Read missing ancestors, recursively, through grouped `get_item` calls of at most five
-refs in the same project scope. Send `known: null` when complete content or a matched
-pair is absent; otherwise send the held pair. Keep unchanged content and refresh its
-project. Mark those ancestors as **context outside the view**, retaining their actual
+refs in the same project scope, following the `get_item` contract. Mark those ancestors as **context outside the view**, retaining their actual
 type and state. Do not expand their other descendants or query their backlog. If an
 ancestor cannot be read, keep the child's parent reference explicitly unresolved and
 mark the presentation partial; never turn the child into an autonomous entry.
