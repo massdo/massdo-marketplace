@@ -45,3 +45,20 @@ class BuildContract(unittest.TestCase):
         interface = yaml.safe_load((BUILD / "agents/openai.yaml").read_text())
         self.assertIs(interface["policy"]["allow_implicit_invocation"], True)
         self.assertIn("$nestor-beta:build", interface["interface"]["default_prompt"])
+
+    def test_a_pull_request_with_an_open_question_stays_in_draft(self):
+        normalized = " ".join((BUILD / "SKILL.md").read_text().split())
+        deliver = normalized[normalized.index("## 4. Deliver"):normalized.index("## 5. Block")]
+        resume = normalized[normalized.index("## 5. Block"):normalized.index("## User messages")]
+        messages = normalized[normalized.index("## User messages"):]
+        for section in (deliver, resume):
+            self.assertIn("by the `nestor-beta` skill's open-question rule", section)
+        self.assertIn("otherwise open it normally", deliver)
+        self.assertIn("`gh pr view --json url,state,isDraft,", deliver)
+        self.assertIn("in draft exactly when an open question remains", deliver)
+        self.assertIn("leave a PR drafted for another reason as it is", deliver)
+        self.assertLess(deliver.index("first put the PR in draft with its question"),
+                        deliver.index('then record `review: "requested"`'))
+        self.assertIn("Without an open PR, never create one to ask the question.", resume)
+        self.assertIn("remove the question and mark the PR ready", resume)
+        self.assertIn("cite that question instead of proposing the merge", messages)

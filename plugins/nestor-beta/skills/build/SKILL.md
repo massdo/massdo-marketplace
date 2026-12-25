@@ -211,6 +211,8 @@ For the active Task, before completion:
 1. Push the common branch without force or history rewriting. Open or update its common PR
    with `gh`, explicitly using `targetBranch` as base when creating it. Keep hooks enabled.
    Adjust the title and description, in that language, to the complete current scope.
+   If an open question remains, open the PR in draft or convert it, with the question on top,
+   by the `nestor-beta` skill's open-question rule; otherwise open it normally.
 2. End its description with one visible last line, the last you write:
 
    ```
@@ -221,8 +223,10 @@ For the active Task, before completion:
    and add the Tasks and Plans the changes actually contribute to; dependencies alone do
    not belong. Keep all Nestor references in this footer. A
    trailing agent attribution block that the environment adds under it is tolerated.
-3. Read back `gh pr view --json url,state,title,body,baseRefName,headRefName,headRefOid`.
+3. Read back `gh pr view --json url,state,isDraft,title,body,baseRefName,headRefName,headRefOid`.
    Verify OPEN, target base, common head branch, descriptive title in that language and footer.
+   Verify that the PR is in draft exactly when an open question remains; leave a PR drafted
+   for another reason as it is.
    Check the full local commit SHA against the pushed remote head and PR head. Correct
    metadata and reread when needed. A trailing agent attribution block under the footer is
    not a metadata defect: never rewrite the description only to remove it. A failed push,
@@ -232,7 +236,8 @@ For the active Task, before completion:
    ownership and `completionEvidence`: an observed result for every exact `doneWhen`
    criterion and every exact step verification command, the full pushed commit SHA, and
    the verified open PR. Use `review: "none"` only when every criterion passes. When work
-   stands but human review is required, record `review: "requested"`; the returned
+   stands but human review is required, first put the PR in draft with its question by the
+   same rule, then record `review: "requested"`; the returned
    `need_review` suspends the whole cascade. Never claim unexecuted checks passed or
    manufacture evidence. A failing required check cannot complete the Task.
 
@@ -259,6 +264,9 @@ For a persistent obstacle on an active building Task, call `manage_build(operati
 `blockage: { reason, resumeCondition }`. Use the closing rule below and stop. It retains
 the reservation and suspends every remaining Task. Ordinary correctable errors need no
 persistent blockage. An interruption also retains the reservation; do not silently release.
+If a blockage or stop awaits a user decision and the common PR is already open, first put it
+in draft with the question by the `nestor-beta` skill's open-question rule. Without an open
+PR, never create one to ask the question.
 
 On an explicit continuation, read the selection, root context, remaining Tasks and shared
 Git references with conditional reads. Keep completed Tasks and their evidence; never
@@ -283,7 +291,8 @@ Task only after acceptance. An already building unblocked Task can continue with
 reservation without an invalid resume call; if no Task is active and work remains in a
 selected Plan, use next with the selection's current pair. Use `complete(review: "accepted")`
 only after a person's actual acceptance of the reviewed work, with valid evidence; never
-grant that acceptance yourself to skip review.
+grant that acceptance yourself to skip review. Once the answer is applied or the review
+accepted, remove the question and mark the PR ready by the same open-question rule.
 
 If planned work must change, release explicitly before seeking revised specification and
 approval; do not edit frozen work. An explicit abandonment may also release the context:
@@ -293,7 +302,8 @@ the server retains completed work and restores eligible unfinished Tasks to read
 
 Keep the final message to one or two sentences: explain what the delivered work changes
 for the user, cite the contributing work using Nestor's item citation rule, give the PR
-link, then the next choice if one exists, such as reviewing and merging the PR. This
+link, then the next choice if one exists, such as reviewing and merging the PR. When the PR
+is in draft for an open question, cite that question instead of proposing the merge. This
 closing replaces Nestor's per-mutation report and goes to whoever asked for the build, the
 user or an agent, as its result.
 
