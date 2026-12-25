@@ -8,7 +8,7 @@ disable-model-invocation: true
 # Nestor Pause
 
 Use the Nestor skill for shared MCP procedures and citations.
-Pass `{ "version_hash": "114089eae74d64751" }` on every Nestor MCP call.
+Pass `{ "version_hash": "107f01345003df9aa" }` on every Nestor MCP call.
 
 ## Identify the chat
 
@@ -20,8 +20,8 @@ Never reuse another chat's ID. If this ID is unavailable, stop before writing.
 Capture only this conversation's work, not recent journal activity.
 An argument guides what the capture emphasizes, such as its objective, preview or next actions.
 Use real slugs and observed statuses for tasks and notes actually worked on here.
-Read only a worked item whose necessary information is missing, using Nestor's
-conditional and grouped reads. A failed necessary read stops capture.
+Read only a worked item whose necessary information is missing, following the `get_item`
+contract for conditional and grouped reads. A failed necessary read stops capture.
 
 Build the structured body using the MCP schema:
 

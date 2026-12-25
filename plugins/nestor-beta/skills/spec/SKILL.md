@@ -25,7 +25,7 @@ it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25d0ab1264156e9ab" }` on every Nestor MCP call.
+Pass `{ "version_hash": "27eb7ae1bfa16b2d3" }` on every Nestor MCP call.
 
 ## Starting point
 
@@ -35,12 +35,10 @@ Preserve everything after the first colon in the project value. With no idea, as
 in one line.
 
 A single token resembling an item identity is a reference. Read it with `get_item`,
-passing the received value in `ref`, `scope: { mode: "global" }`, `known` and
-`version_hash`. Never choose an input field from the reference's spelling. Send the held
-matched `{ version, etag }` pair with complete content, otherwise `known: null`. An
-`unchanged: true` response retains that content and pair and refreshes the project name;
-a full response replaces them. An unmistakable slug or full id that is not found ends
-the session. An ambiguous short word not found can instead be a one-word idea.
+passing the received value in `ref`, `scope: { mode: "global" }`, `known` (following the
+`get_item` contract) and `version_hash`. Never choose an input field from the reference's
+spelling. An unmistakable slug or full id that is not found ends the session. An
+ambiguous short word not found can instead be a one-word idea.
 
 Once an existing item's content is read, read its links. When the catalogue exposes
 `get_relations`, read their first page with the item's id in `ref`, its scope and
@@ -201,13 +199,9 @@ Write with the resolved scope and version hash:
 3. Once all dependency ids exist, patch the concerned Tasks with their justified edges.
    Finish every remaining descendant in this invocation before approving.
 
-For every mutation use the latest confirmed version/ETag pair. On `CONFLICT`, take
-`details.current`, reconcile intervening changes, and retry once with its fresh pair;
-do not replay a stale change unchanged. Only when that payload is missing, read once
-with the held pair in `known` (null only if content or pair is absent). A successful
-mutation returns the next pair: no preventive or post-success read is needed. When an
-intervening change raises a decision the user has not settled, ask that one question,
-then resume saving and approving; never replace it with a general confirmation.
+Follow `update_item`'s optimistic-precondition and conflict contract for every mutation.
+When an intervening change raises a decision the user has not settled, ask that one
+question, then resume saving and approving; never replace it with a general confirmation.
 
 If a write fails, stop; retain the confirmed identities and exact unfinished node or edge
 for recovery, and use the closing rule below. A lost response has an unknown outcome; establish what exists before resuming.

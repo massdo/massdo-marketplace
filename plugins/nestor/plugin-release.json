@@ -1,5 +1,5 @@
 {
-  "version": "0.13.0",
-  "version_hash": "14089eae74d64751",
-  "changelog": "Add the /nestor:dashboard skill to open the Nestor web dashboard in the default browser."
+  "version": "0.14.0",
+  "version_hash": "07f01345003df9aa",
+  "changelog": "The nestor skill now holds the rules shared by several tools: content written by others, work with contacts and missing values. It no longer repeats what the tool descriptions say."
 }

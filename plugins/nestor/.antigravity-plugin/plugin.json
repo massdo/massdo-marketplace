@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "nestor",
   "displayName": "Nestor",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Use the canonical Nestor journal for tasks, notes, reminders, projects, and history.",
   "author": {
     "name": "Dorian Massoulier"

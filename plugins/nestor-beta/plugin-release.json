@@ -1,5 +1,5 @@
 {
-  "version": "0.29.0",
-  "version_hash": "5d0ab1264156e9ab",
-  "changelog": "build and deliver-task now put the PR in draft, with the question at the top of its description, when a decision is left to you; once your answer is applied, the agent marks it ready for review again."
+  "version": "0.30.0",
+  "version_hash": "7eb7ae1bfa16b2d3",
+  "changelog": "build, spec, clean-task and next-tasks no longer repeat the reading and conflict rules that the Nestor tool descriptions already give."
 }
