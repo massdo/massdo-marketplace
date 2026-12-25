@@ -30,6 +30,30 @@ class FooterContract(unittest.TestCase):
             with self.subTest(marker=marker):
                 self.assertIn(marker, definition)
 
+    def test_nestor_beta_defines_the_open_question_rule_once(self):
+        text = skill("nestor-beta")
+        heading = "## Keep a pull request with an open question in draft\n"
+        self.assertEqual(text.count(heading), 1)
+        start = text.index(heading)
+        end = text.index("## Keep branches, commits and titles descriptive")
+        self.assertLess(text.index("## Trace tasks in the pull request footer"), start)
+        self.assertLess(start, end)
+        rule = " ".join(text[start:end].split())
+        for phrase in (
+            "Without an open question, open the pull request normally.",
+            "`**Open question:** <question>`",
+            "`gh pr create --draft`",
+            "`gh pr ready <n> --undo`",
+            "The agent that applies the user's answer, in any conversation,",
+            "then runs `gh pr ready <n>` once no `**Open question:**` line remains",
+            "Never answer the question yourself to lift the draft.",
+            "A draft without an `**Open question:**` line was drafted for another reason: never mark it ready.",
+            "Read the draft state back after each change.",
+            "is not in draft and must not be merged",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, rule)
+
 
 if __name__ == "__main__":
     unittest.main()

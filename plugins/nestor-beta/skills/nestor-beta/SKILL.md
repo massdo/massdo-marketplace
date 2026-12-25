@@ -57,6 +57,32 @@ to a session or page of such an agent (for example `claude.ai/code` or
 Keep the footer true as the pull request evolves: keep every slug already listed and add
 the new ones, and adjust the title when the scope changes.
 
+## Keep a pull request with an open question in draft
+
+A draft pull request with a question at the top of its description means that the user must
+decide something. Without an open question, open the pull request normally.
+
+An **open question** is a decision that only the user can make and that must be made before
+the merge. A requested human review (`need_review`) is one, and so is a real defect that you
+hand back to the user uncorrected: the question is then whether to fix it, and how, or to
+accept it. A remark, an audit point set aside, a defect you fix yourself or a pending CI is
+not one.
+
+- **To draft.** Open the pull request with `gh pr create --draft`, or convert the existing
+  one with `gh pr ready <n> --undo`. Start its description with one line per question,
+  `**Open question:** <question>`: keep the marker in English and write the question in the
+  description's language. The `nestor tasks:` footer stays the last line you write.
+- **Back to ready.** The agent that applies the user's answer, in any conversation, pushes
+  the change it requires, if any, removes that question's line, then runs `gh pr ready <n>`
+  once no `**Open question:**` line remains, without asking for another confirmation. Never
+  answer the question yourself to lift the draft.
+- **Other drafts.** A draft without an `**Open question:**` line was drafted for another
+  reason: never mark it ready.
+- **Check.** Where the environment refuses `gh pr`, use the equivalent it provides. Read the
+  draft state back after each change. If the pull request cannot be put in draft, keep the
+  question at the top of the description and say in the final message that the pull request
+  is not in draft and must not be merged.
+
 ## Keep branches, commits and titles descriptive
 
 A Nestor id or slug never goes in a branch name, a commit subject or a pull request title:
