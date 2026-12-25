@@ -9,6 +9,7 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -756,7 +757,8 @@ class RepositoryValidation(unittest.TestCase):
         return document, self.git("rev-parse", "HEAD").stdout.strip()
 
     def nestor_errors(self, baseline=None):
-        return "\n".join(nestor_provenance.validate_nestor_provenance(self.root, baseline))
+        with mock.patch.dict(os.environ, self.env, clear=True):
+            return "\n".join(nestor_provenance.validate_nestor_provenance(self.root, baseline))
 
     def assert_nestor_commit_blocked(self, *args, env=None):
         failed = self.git("commit", "-qm", "blocked", *args, env=env, ok=False)
