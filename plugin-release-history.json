@@ -873,5 +873,12 @@
     "version_hash": "f9da6cc1c382872e",
     "commit": "b19f52cdf2d2cbad9ad82e25428a92758e2c4835",
     "validation_run": "https://github.com/massdo/massdo-marketplace/actions/runs/51582414351"
+  },
+  {
+    "name": "nestor",
+    "version": "0.13.0",
+    "version_hash": "14089eae74d64751",
+    "commit": "323638b1a0d2d5fa9b66d63db1d93e657398afd3",
+    "validation_run": "https://github.com/massdo/massdo-marketplace/actions/runs/51066140284"
   }
 ]

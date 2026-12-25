@@ -19,7 +19,7 @@ explainer shows.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "114089eae74d64751" }` on every Nestor MCP call.
+Pass `{ "version_hash": "107f01345003df9aa" }` on every Nestor MCP call.
 
 ## Argument
 
@@ -61,11 +61,8 @@ valid, produce nothing, and stop. An empty answer produces nothing either.
 **Raw text.** No MCP call. Explain the text the user gave, in the user's language.
 
 **A reference.** Resolve it in two exact reads, item first, and stop at the first hit.
-Call `get_item` with the token in `ref`, the global `scope`, `known` and `version_hash`.
-Send the matched `{ version, etag }` pair when the necessary item content is held;
-otherwise send `known: null`. With `unchanged: true`, keep the held content and pair and
-refresh the project name; a full response replaces them. Never omit `known` or use null
-to re-read held content with its pair. Global scope reaches every item that belongs to
+Call `get_item` with the token in `ref`, the global `scope`, `known` (following the
+`get_item` contract) and `version_hash`. Global scope reaches every item that belongs to
 no project or to a live project. On `AMBIGUOUS`, list the candidate ids and stop.
 
 Only when `get_item` returns `NOT_FOUND`, call `get_project { name }` with the token.
@@ -191,8 +188,7 @@ subject, the reads made and the ones left incomplete, the formats delivered and,
 prose; the reader has it.
 
 When the user then asks about one item, call `get_item` with that id or slug in `ref`,
-the resolved `scope`, `known` and `version_hash`, under the conditional-read rules above.
-A tree or a list alone supplies no matched pair, so send `known: null` unless the
-necessary content and pair are held from another response. An explainer never becomes a
-journal write on its own: a task or a note the user wants from it is a new, explicit
-request.
+the resolved `scope`, `known` and `version_hash`. A tree or a list alone supplies no
+matched pair, so send `known: null` unless the necessary content and pair are held from
+another response. An explainer never becomes a journal write on its own: a task or a note
+the user wants from it is a new, explicit request.

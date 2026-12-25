@@ -7,8 +7,8 @@ disable-model-invocation: true
 
 # Nestor Resume
 
-Use the Nestor skill for shared MCP procedures, conditional reads and citations.
-Pass `{ "version_hash": "114089eae74d64751" }` on every Nestor MCP call.
+Use the Nestor skill for shared MCP procedures and citations.
+Pass `{ "version_hash": "107f01345003df9aa" }` on every Nestor MCP call.
 This workflow is read-only. Start no work and invoke no other skill.
 
 ## Find the transmission
@@ -20,8 +20,8 @@ and known; omit type and chatId. A transmission restores directly. NOT_FOUND,
 AMBIGUOUS or another item type shows the list. Other errors stop the workflow.
 
 Without an argument, call get_item with global scope, type transmission, this chat's real
-technical ID as chatId, and known; omit ref. Preserve the ID exactly and follow
-Nestor's conditional-read rules. A successful read restores directly.
+technical ID as chatId, and known; omit ref. Preserve the ID exactly and follow the
+`get_item` contract. A successful read restores directly.
 NOT_FOUND, or an unavailable chat ID, shows the list. Other errors stop the workflow.
 
 ## List and select

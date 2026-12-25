@@ -3,9 +3,9 @@
   "repository": "https://github.com/massdo/nestor-mcp",
   "plugins": {
     "nestor": {
-      "version": "0.13.0",
-      "sourceCommit": "a3feaa30932ab814a3350fade153c86416e517fc",
-      "fingerprint": "sha256:2654721d1d5d1f9663d0232eb0cc13a0653df922dcda5bc0ace302571040e4cd"
+      "version": "0.14.0",
+      "sourceCommit": "a602f7fd649359bd69bec9c7d3e237aecfd9ca5c",
+      "fingerprint": "sha256:0a843bb2cf8cb009327d198e6c73cf402601ccbd59512a30972f9bba3c244225"
     },
     "nestor-beta": {
       "version": "0.29.0",
