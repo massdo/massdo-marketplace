@@ -226,7 +226,7 @@ For the active Task, before completion:
 3. Read back `gh pr view --json url,state,isDraft,title,body,baseRefName,headRefName,headRefOid`.
    Verify OPEN, target base, common head branch, descriptive title in that language and footer.
    Verify that the PR is in draft exactly when an open question remains; leave a PR drafted
-   for another reason as it is.
+   for another reason as it is. If it cannot be drafted, follow that rule's failure case.
    Check the full local commit SHA against the pushed remote head and PR head. Correct
    metadata and reread when needed. A trailing agent attribution block under the footer is
    not a metadata defect: never rewrite the description only to remove it. A failed push,
