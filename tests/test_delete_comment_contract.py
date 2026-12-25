@@ -1,10 +1,14 @@
+import importlib.util
 import re
 import unittest
+from pathlib import Path
 
 import yaml
 
-from test_spec_contract import ROOT, skills
-
+ROOT = Path(__file__).resolve().parent.parent
+spec = importlib.util.spec_from_file_location("validate_skills", ROOT / "scripts/validate_skills.py")
+skills = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(skills)
 SKILL = ROOT / "plugins/massdo-skills/skills/delete-comment"
 
 
