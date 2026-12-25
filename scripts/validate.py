@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from nestor_provenance import validate_nestor_provenance
 from plugin_release_history import load_history
 from thoth_provenance import MANIFEST_NAME_ALIASES, validate_thoth_provenance
 
@@ -291,69 +292,6 @@ for plugin in plugin_dirs:
 
     if namesake_skill.is_file():
         skill_text = namesake_skill.read_text(encoding="utf-8")
-        if name == "nestor":
-            section = re.search(
-                r"^## antipattern\n(?P<entries>.*?)(?=^## |\Z)",
-                skill_text,
-                re.MULTILINE | re.DOTALL,
-            )
-            check(
-                section is not None,
-                "nestor: namesake skill has no `## antipattern` section",
-            )
-            for antipattern in (
-                "search_for_known_identity",
-                "search_project_for_named_project",
-                "get_item_burst",
-                "preventive_get_item_before_update",
-                "post_success_get_item",
-                "stale_version_etag_pair",
-                "mixed_version_etag_reads",
-                "update_without_held_pair",
-            ):
-                check(
-                    section is not None
-                    and re.search(
-                        rf"^- `{antipattern}`: \S",
-                        section.group("entries"),
-                        re.MULTILINE,
-                    )
-                    is not None,
-                    f"nestor: namesake skill omits antipattern {antipattern!r}",
-                )
-            check(
-                "never call `search_items` or `list_items` to reach an item whose id "
-                "or slug is already known" in skill_text,
-                "nestor: skill does not forbid searching for a known identity",
-            )
-            check(
-                "never call `search_project` to resolve a project the user names"
-                in skill_text,
-                "nestor: skill does not forbid search_project for a named project",
-            )
-            check(
-                "never call `get_item` immediately before `update_item`" in skill_text,
-                "nestor: skill does not forbid the preventive get_item pattern",
-            )
-            check(
-                "never call `get_item` after a successful `update_item`" in skill_text,
-                "nestor: skill does not forbid the post-success get_item pattern",
-            )
-            check(
-                "Never call `update_item` without `expectedVersion` and `expectedEtag`"
-                in skill_text,
-                "nestor: skill does not require a held pair before update_item",
-            )
-            check(
-                "Take that current item from `details.current` when the conflict includes it."
-                in skill_text,
-                "nestor: skill does not take the current item from a precondition conflict",
-            )
-            check(
-                "Call `get_item` once only when the rejection has no `details.current`"
-                in skill_text,
-                "nestor: skill drops the empty-conflict get_item fallback",
-            )
         frontmatter = re.match(r"^---\n(?P<body>.*?)\n---\n", skill_text, re.DOTALL)
         plugin_version = None
         if frontmatter is not None:
@@ -573,58 +511,6 @@ for plugin in plugin_dirs:
                 f"{name}/plugin-release.json",
             )
 
-for name in ("nestor", "nestor-beta"):
-    for resource in sorted((PLUGINS / name).rglob("*.md")):
-        text = resource.read_text(encoding="utf-8")
-        where = resource.relative_to(ROOT)
-        check("get_item_version" not in text,
-              f"{where}: obsolete get_item_version instruction")
-        check("call `update_item` without a precondition" not in text,
-              f"{where}: obsolete update_item without a precondition instruction")
-        check("including a missing precondition" not in text,
-              f"{where}: obsolete missing precondition fallback instruction")
-        for block in re.findall(r"```json\n(.*?)\n```", text, re.DOTALL):
-            try:
-                example = json.loads(block)
-            except json.JSONDecodeError:
-                check(False, f"{where}: invalid JSON example")
-                continue
-            if not isinstance(example, dict):
-                continue
-            if example.get("unchanged") is True:
-                check(not ({"item", "title", "body", "tags", "relations", "etag"} & example.keys()),
-                      f"{where}: unchanged example must not repeat content or ETag")
-            if set(example) == {"tool", "arguments"} and isinstance(example["arguments"], dict):
-                tool, example = example["tool"], example["arguments"]
-            elif "ref" in example:
-                tool = "get_item"
-            else:
-                continue
-            check(example.get("version_hash") == plugin_hash_prefixes[name] + published_hashes.get(name, ""),
-                  f"{where}: {tool} example version_hash does not match its plugin release")
-            if tool == "get_relations":
-                check("known" not in example, f"{where}: get_relations example must not carry known")
-            if tool != "get_item" or "ref" not in example:
-                continue
-            check("known" in example, f"{where}: get_item example omits known")
-            refs, known = example["ref"], example.get("known")
-            pairs = [known]
-            if isinstance(refs, list):
-                check(1 <= len(refs) <= 5, f"{where}: get_item example needs 1 to 5 refs")
-                check(all(isinstance(ref, str) for ref in refs),
-                      f"{where}: get_item refs must be strings")
-                check(isinstance(known, list) and len(known) == len(refs),
-                      f"{where}: known must align with ref position by position")
-                pairs = known if isinstance(known, list) else []
-            else:
-                check(isinstance(refs, str), f"{where}: get_item ref must be a string or array")
-            for pair in pairs:
-                check(pair is None or (
-                    isinstance(pair, dict) and set(pair) == {"version", "etag"}
-                    and type(pair["version"]) is int and pair["version"] >= 1
-                    and isinstance(pair["etag"], str) and bool(pair["etag"])
-                ), f"{where}: known needs null or a complete version/ETag pair")
-
 try:
     releases = [{"name": plugin.name, **read_json(plugin / "plugin-release.json")}
                 for plugin in plugin_dirs if (plugin / "plugin-release.json").is_file()]
@@ -640,6 +526,7 @@ for path in ROOT.rglob("*"):
     check(bearer_header not in content, f"Secret-like header in {path}")
 
 errors.extend(validate_thoth_provenance(ROOT, BASELINE))
+errors.extend(validate_nestor_provenance(ROOT, BASELINE))
 
 if errors:
     for error in errors:

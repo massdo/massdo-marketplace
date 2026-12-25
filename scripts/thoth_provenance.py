@@ -2,17 +2,24 @@
 
 """Validate Thoth release provenance and enforce the local commit lock."""
 
-import argparse
 import hashlib
 import json
 import os
 import re
 import stat
 import subprocess
-import sys
 import zipfile
 import zlib
 from pathlib import Path
+
+from commit_lock import check_commit_lock as run_commit_lock
+from commit_lock import (
+    collect_merge_commits,
+    read_index_entries,
+    read_tree_entries,
+    run_git_text,
+    run_lock_cli,
+)
 
 PROVENANCE_FILE = "thoth-release-provenance.json"
 EXPECTED_REPOSITORY = "https://github.com/massdo/thoth"
@@ -57,7 +64,6 @@ SEMVER_RE = re.compile(r"\d+\.\d+\.\d+")
 SHA40_RE = re.compile(r"[0-9a-f]{40}")
 SHA64_RE = re.compile(r"[0-9a-f]{64}")
 FINGERPRINT_RE = re.compile(r"sha256:[0-9a-f]{64}")
-GITHEAD_ENV_RE = re.compile(r"^GITHEAD_([0-9a-f]{40})$")
 ARCHIVE_CANONICAL_RE = re.compile(
     r"^archives/thoth(?:-antigravity)?-\d+\.\d+\.\d+-([0-9a-f]{12})\.zip$"
 )
@@ -132,16 +138,6 @@ def plugin_fingerprint(plugin_root: Path, rel_files: list[str]) -> str:
 def parse_semver(version: str) -> tuple[int, int, int]:
     parts = version.split(".")
     return (int(parts[0]), int(parts[1]), int(parts[2]))
-
-
-def run_git_text(args: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", *args],
-        cwd=cwd,
-        capture_output=True,
-        text=True,
-        check=check,
-    )
 
 
 def run_git_bytes(args: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[bytes]:
@@ -617,125 +613,35 @@ def validate_thoth_provenance(root: Path, baseline: str | None) -> list[str]:
     return errors
 
 
-def read_index_entries(
-    repo_dir: Path, paths: list[str]
-) -> tuple[dict[str, tuple[str, str] | None], set[str]]:
-    listed = run_git_text(["ls-files", "--stage", "-z", "--", *paths], cwd=repo_dir)
-    entries: dict[str, tuple[str, str] | None] = {path: None for path in paths}
-    unmerged: set[str] = set()
-    for record in listed.stdout.split("\0"):
-        if not record:
-            continue
-        meta, path = record.split("\t", 1)
-        mode, oid, stage = meta.split(" ", 2)
-        if stage != "0":
-            unmerged.add(path)
-            continue
-        entries[path] = (mode, oid)
-    return entries, unmerged
-
-
-def read_tree_entries(
-    repo_dir: Path, commit: str, paths: list[str]
-) -> dict[str, tuple[str, str] | None]:
-    listed = run_git_text(["ls-tree", "-r", "-z", commit, "--", *paths], cwd=repo_dir)
-    entries: dict[str, tuple[str, str] | None] = {path: None for path in paths}
-    for record in listed.stdout.split("\0"):
-        if not record:
-            continue
-        meta, path = record.split("\t", 1)
-        mode, _obj_type, oid = meta.split(" ", 2)
-        entries[path] = (mode, oid)
-    return entries
-
-
-def collect_merge_commits(repo_dir: Path) -> list[str]:
-    merge_head_raw = run_git_text(["rev-parse", "--git-path", "MERGE_HEAD"], cwd=repo_dir).stdout.strip()
-    merge_head_path = Path(merge_head_raw)
-    if not merge_head_path.is_absolute():
-        merge_head_path = repo_dir / merge_head_path
-    if merge_head_path.is_file():
-        return [
-            line.strip()
-            for line in merge_head_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
-    commits: list[str] = []
-    for key in sorted(os.environ):
-        match = GITHEAD_ENV_RE.fullmatch(key)
-        if match is None:
-            continue
-        sha = match.group(1)
-        verified = run_git_text(
-            ["rev-parse", "--verify", "--end-of-options", f"{sha}^{{commit}}"],
-            cwd=repo_dir,
-            check=False,
-        )
-        if verified.returncode == 0:
-            commits.append(verified.stdout.strip())
-    return commits
+THOTH_LOCK_HEADER = "FAIL direct modification of read-only Thoth paths is blocked:"
+THOTH_LOCK_MESSAGES = (
+    "Thoth files in massdo-marketplace are read-only release artifacts. "
+    "Publish changes from https://github.com/massdo/thoth with "
+    "`npm run plugin:release -- --commit`.",
+    "Verbatim merges carrying MERGE_HEAD are allowed automatically; "
+    "`git merge --squash`, `git cherry-pick`, and `git revert` are blocked without MERGE_HEAD.",
+    "Never bypass this lock with `--no-verify` or by setting THOTH_PLUGIN_RELEASE=1 manually.",
+)
 
 
 def check_commit_lock(repo_dir: Path) -> int:
-    if os.environ.get("THOTH_PLUGIN_RELEASE") == "1":
-        return 0
-
-    head = run_git_text(["rev-parse", "--verify", "HEAD"], cwd=repo_dir, check=False)
-    if head.returncode == 0:
-        base = head.stdout.strip()
-    else:
-        base = run_git_text(["hash-object", "-t", "tree", "/dev/null"], cwd=repo_dir).stdout.strip()
-
-    diff = run_git_text(
-        ["diff", "--cached", "--name-only", "--no-renames", "-z", base],
-        cwd=repo_dir,
+    return run_commit_lock(
+        repo_dir,
+        is_protected=is_protected_path,
+        release_env_var="THOTH_PLUGIN_RELEASE",
+        header=THOTH_LOCK_HEADER,
+        message_lines=THOTH_LOCK_MESSAGES,
     )
-    protected = sorted({
-        path for path in diff.stdout.split("\0") if path and is_protected_path(path)
-    })
-    if not protected:
-        return 0
-
-    merge_commits = collect_merge_commits(repo_dir)
-    if merge_commits:
-        index_entries, unmerged = read_index_entries(repo_dir, protected)
-        tree_maps = [read_tree_entries(repo_dir, commit, protected) for commit in merge_commits]
-        if not unmerged and all(
-            any(tree_map.get(path) == index_entries.get(path) for tree_map in tree_maps)
-            for path in protected
-        ):
-            return 0
-
-    print("FAIL direct modification of read-only Thoth paths is blocked:", file=sys.stderr)
-    for path in protected:
-        print(f"  - {path}", file=sys.stderr)
-    print(
-        "Thoth files in massdo-marketplace are read-only release artifacts. "
-        "Publish changes from https://github.com/massdo/thoth with "
-        "`npm run plugin:release -- --commit`.",
-        file=sys.stderr,
-    )
-    print(
-        "Verbatim merges carrying MERGE_HEAD are allowed automatically; "
-        "`git merge --squash`, `git cherry-pick`, and `git revert` are blocked without MERGE_HEAD.",
-        file=sys.stderr,
-    )
-    print(
-        "Never bypass this lock with `--no-verify` or by setting THOTH_PLUGIN_RELEASE=1 manually.",
-        file=sys.stderr,
-    )
-    return 1
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    lock_parser = subparsers.add_parser("lock")
-    lock_parser.add_argument("--repo", type=Path, default=Path.cwd())
-    args = parser.parse_args()
-    if args.command == "lock":
-        return check_commit_lock(args.repo)
-    return 1
+    return run_lock_cli(
+        __doc__,
+        is_protected=is_protected_path,
+        release_env_var="THOTH_PLUGIN_RELEASE",
+        header=THOTH_LOCK_HEADER,
+        message_lines=THOTH_LOCK_MESSAGES,
+    )
 
 
 if __name__ == "__main__":
