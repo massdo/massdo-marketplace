@@ -74,8 +74,7 @@ class RepositoryValidation(unittest.TestCase):
         for source in (ROOT / ".githooks").iterdir():
             shutil.copy2(source, self.root / ".githooks" / source.name)
         for name in SCRIPT_NAMES:
-            if (ROOT / "scripts" / name).exists():
-                shutil.copy2(ROOT / "scripts" / name, self.root / "scripts" / name)
+            shutil.copy2(ROOT / "scripts" / name, self.root / "scripts" / name)
         self.write(".gitignore", "__pycache__/\n")
         self.write("README.md", "Fixture marketplace\n")
         self.json("plugin-release-history.json", [])
@@ -923,7 +922,8 @@ class RepositoryValidation(unittest.TestCase):
         reverted = self.git("revert", "--no-edit", release, ok=False)
         self.assert_nestor_blocked_output(reverted)
         self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), release)
-        self.git("revert", "--abort")
+        self.git("reset", "--hard", "-q", release)
+        self.git("clean", "-fdq")
 
     def test_prepare_commit_msg_blocks_clean_thoth_cherry_pick_and_revert(self):
         self.git("switch", "-qc", "feature")
@@ -943,7 +943,8 @@ class RepositoryValidation(unittest.TestCase):
         reverted = self.git("revert", "--no-edit", release, ok=False)
         self.assertIn("read-only Thoth paths", reverted.stderr)
         self.assertEqual(self.git("rev-parse", "HEAD").stdout.strip(), release)
-        self.git("revert", "--abort")
+        self.git("reset", "--hard", "-q", release)
+        self.git("clean", "-fdq")
 
     def test_nestor_fingerprint_matches_the_release_command_vector(self):
         root = "plugins/nestor"
@@ -1102,9 +1103,17 @@ class RepositoryValidation(unittest.TestCase):
                       self.nestor_errors(release))
 
         self.write_nestor_provenance({"nestor": published, "nestor-beta": beta})
+        self.write("Plugins/Nestor/extra.md", "non-canonical\n")
         self.stage_noncanonical_entry("Plugins/Nestor/extra.md")
         self.assertIn("non-canonical casing", self.nestor_errors(release))
-        self.git("rm", "-q", "--cached", "Plugins/Nestor/extra.md")
+        self.git("rm", "-fq", "Plugins/Nestor/extra.md")
+        self.write("NESTOR-RELEASE-PROVENANCE.JSON", (self.root / "nestor-release-provenance.json").read_text())
+        self.stage_noncanonical_entry(
+            "NESTOR-RELEASE-PROVENANCE.JSON",
+            (self.root / "nestor-release-provenance.json").read_text(),
+        )
+        self.assertIn("non-canonical casing", self.nestor_errors(release))
+        self.git("rm", "-q", "--cached", "NESTOR-RELEASE-PROVENANCE.JSON")
 
     def test_nestor_change_without_provenance_is_rejected_against_the_baseline(self):
         self.check("--baseline", self.base)
@@ -1187,8 +1196,7 @@ class RepositoryValidation(unittest.TestCase):
         for source in (ROOT / ".githooks").iterdir():
             shutil.copy2(source, fresh / ".githooks" / source.name)
         for name in SCRIPT_NAMES:
-            if (ROOT / "scripts" / name).exists():
-                shutil.copy2(ROOT / "scripts" / name, fresh / "scripts" / name)
+            shutil.copy2(ROOT / "scripts" / name, fresh / "scripts" / name)
         (fresh / "plugins/thoth").mkdir(parents=True)
         (fresh / "plugins/thoth/README.md").write_text("direct initial\n", encoding="utf-8")
         for args in (
