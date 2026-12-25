@@ -62,3 +62,14 @@ class BuildContract(unittest.TestCase):
         self.assertIn("Without an open PR, never create one to ask the question.", resume)
         self.assertIn("remove the question and mark the PR ready", resume)
         self.assertIn("cite that question instead of proposing the merge", messages)
+
+    def test_an_answer_reaches_the_pull_request_of_completed_work(self):
+        normalized = " ".join((BUILD / "SKILL.md").read_text().split())
+        prepare = normalized[normalized.index("## 1. Read"):normalized.index("## 2. Validate")]
+        resume = normalized[normalized.index("## 5. Block"):normalized.index("## User messages")]
+        self.assertIn("stop before reserve or Git, except to apply the answer to an open question "
+                      "as section 5 describes.", prepare)
+        self.assertIn("then stop before Git. One exception: when its open PR carries an open question "
+                      "and the user's answer is given, apply that answer by the `nestor-beta` skill's "
+                      "open-question rule, without rebuilding the Task or reserving again, then stop.",
+                      resume)

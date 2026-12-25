@@ -71,7 +71,8 @@ or readiness check, including Spec; it is not an automatic response to a build r
 
 If the full read shows the requested Task completed, or a Plan subtree with at least one
 code Task and all its code Tasks completed, use the closing rule below and stop before
-reserve or Git. Release a retained owned reservation explicitly through section 5 if present. If any
+reserve or Git, except to apply the answer to an open question as section 5 describes.
+Release a retained owned reservation explicitly through section 5 if present. If any
 Task in the requested work is `need_review`, suspend the build; only explicit review
 acceptance or correction work may continue through section 5. These observations do not
 replace the server's eligibility decision for unfinished work.
@@ -272,8 +273,11 @@ On an explicit continuation, read the selection, root context, remaining Tasks a
 Git references with conditional reads. Keep completed Tasks and their evidence; never
 rebuild them or recreate children. If the selected work is already completed, release its
 retained reservation with the current context pair and ownership, then stop before Git.
-Otherwise reconcile the held reservation's `contextId`, `selectionId` and ordered `taskIds`
-with those reads. Validate the repository, current checkout, pushed head and open PR against
+One exception: when its open PR carries an open question and the user's answer is given,
+apply that answer by the `nestor-beta` skill's open-question rule, without rebuilding the
+Task or reserving again, then stop.
+For unfinished work, reconcile the held reservation's `contextId`, `selectionId` and ordered
+`taskIds` with those reads. Validate the repository, current checkout, pushed head and open PR against
 the shared Git references again, including section 2.4's prerequisite checks. With
 `--worktree`, find the worktree on the work branch through `git worktree list --porcelain`
 first, and recreate it from the pushed work branch when none remains. Do not call
