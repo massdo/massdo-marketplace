@@ -142,3 +142,20 @@ class DeliverTaskContract(unittest.TestCase):
             normalized,
         )
         self.assertIn("or explicit audit instructions signal the code rail", normalized)
+
+    def test_a_decision_left_by_the_code_audit_puts_the_pull_request_in_draft(self):
+        normalized = " ".join((SKILL / "SKILL.md").read_text().split())
+        fixes = normalized[normalized.index("4. **Code audit**"):normalized.index("### Audit plan and cycles Parse")]
+        audits = normalized[normalized.index("### Audit plan and cycles Parse"):normalized.index("### Specification advisor")]
+        finish = normalized[normalized.index("## Finish"):]
+        self.assertIn(
+            "In both schedules, when the code audit leaves a decision to the user, including any real defect "
+            "given to them, however large, first put the pull request back in draft with the question at the "
+            "top of its description, by the `nestor-beta` skill's open-question rule; then give it to the user "
+            "and stop.",
+            audits,
+        )
+        self.assertIn("Keep the `**Open question:**` lines and the draft state, unless you are given the "
+                      "user's answer", fixes)
+        self.assertIn("mark the pull request ready by the same skill's open-question rule", fixes)
+        self.assertIn("the next step is the answer to that question, not the merge", finish)

@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f9da6cc1c382872e" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25d0ab1264156e9ab" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -154,6 +154,8 @@ a question to the user or a stop given here.
      The footer follows the `nestor-beta` skill's rule: a
      trailing agent attribution block that the environment adds under it is tolerated, never
      rewritten away.
+   - Keep the `**Open question:**` lines and the draft state, unless you are given the user's
+     answer: then apply it and mark the pull request ready by the same skill's open-question rule.
 
 An agent that cannot launch a subagent, because its client has none or it is one itself, does
 the build and the corrections in this conversation.
@@ -212,6 +214,11 @@ aside with their reason.
     model, and effort (stopping early when no remaining round uses a different one), and run
     the next round that uses a different auditor, model, or effort.
 
+In both schedules, when the code audit leaves a decision to the user, including any real defect
+given to them, however large, first put the pull request back in draft with the question at the
+top of its description, by the `nestor-beta` skill's open-question rule; then give it to the
+user and stop.
+
 ### Specification advisor
 
 Use the client's native advisor capability first; never require a CLI when a native advisor
@@ -237,6 +244,7 @@ In a few sentences, say what the delivery changes, cite the delivered Task or Pl
 item citation rule and give the pull request link, which audit rounds ran (or were skipped)
 when customized, any audit points set aside and any corrections pushed after the last audit.
 End with the next step: review and merge, with `ship` when the target is `main`, the only
-branch it handles. Never merge, wait for CI, publish or deploy.
+branch it handles. If the pull request is in draft for an open question, the next step is the
+answer to that question, not the merge. Never merge, wait for CI, publish or deploy.
 
 On the non-code rail, finish as [references/non-code.md](references/non-code.md) says.
