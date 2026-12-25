@@ -363,7 +363,7 @@ class RepositoryValidation(unittest.TestCase):
     def test_release_gate_allows_repository_only_changes_and_new_plugins(self):
         self.write("README.md", "Repository documentation changed\n")
         self.check("--baseline", self.base, "--require-release")
-        shutil.copytree(ROOT / "plugins/nestor", self.root / "plugins/nestor")
+        shutil.copytree(ROOT / "plugins/massdo-skills", self.root / "plugins/massdo-skills")
         self.check("--baseline", self.base, "--require-release")
 
     def test_release_gate_requires_baseline(self):
