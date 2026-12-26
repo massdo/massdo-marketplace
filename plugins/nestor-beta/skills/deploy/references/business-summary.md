@@ -20,7 +20,7 @@ Gather facts from all three sources together:
 1. **Merged pull requests** in the range between the production version and `targetVersion`.
 2. **Nestor Tasks and Plans** named in each PR's `nestor tasks:` footer. Resolve the Nestor project
    once via `get_project` using `REPO` as exact `name`, then fetch slugs in batches of up to five
-   via `get_item` with `{ "version_hash": "2774fc8e996351079" }`. Always ignore any
+   via `get_item` with `{ "version_hash": "206601fb13f8983b3" }`. Always ignore any
    `trailing agent attribution block` under the footer, as `nestor-beta` defines it.
 3. **The real Git diff** across the full range. Never trust a PR description when the diff says
    something different.

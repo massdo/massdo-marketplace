@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
+Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -112,6 +112,10 @@ For a root Plan:
   reserved: say so and stop.
 
 Never take over another execution's reservation.
+
+At the entry of step 2 or step 4, a triage already recorded in the most recent linked audit
+note lets you resume directly at the correction step without re-running the audit, following
+[references/triage.md](references/triage.md).
 
 Before the first step, resolve what the chain needs and proceed directly without asking the
 user unless blocked:
@@ -218,6 +222,18 @@ point against the repository. Retain only real defects of normal operation (wron
 inconsistent state, regression, unmet criterion, decision left to the build) and set the others
 aside with their reason.
 
+Before launching round 1 of either phase (after synchronising `git.targetBranch` in step 2),
+check whether the most recent linked audit note holds a resumable triage following
+[references/triage.md](references/triage.md). After every `spec` or `code` audit round and
+before any correction, next round, build, putting the pull request in draft, or finishing,
+append the triage to that audit note with `update_item` (`operation: "append_body"`), without
+altering the original report and never writing it into the Task or Plan body, even when no
+defect is retained (`Retained (to fix): none`). Whenever any point is given to the user, stop
+without correcting retained defects before the user answers so the anchor stays valid. If the
+write fails (or a conflict shows a triage block already exists), display the triage, report the
+problem and stop before any correction or subsequent step, as
+[references/triage.md](references/triage.md) specifies.
+
 - **Default schedule.** Run round 1 and correct its retained defects. Repeat once with the same
   words only when corrections changed the approach or behavior, not for a local touch-up. After
   that second audit, correct a remaining real defect if a local touch-up is enough; otherwise
@@ -271,7 +287,8 @@ read-only agent (no file edits, no mutating commands, no Nestor writes) followin
 
 In a few sentences, say what the delivery changes, cite the delivered Task or Plan by Nestor's
 item citation rule and give the pull request link, which audit rounds ran (or were skipped)
-when customized, any audit points set aside and any corrections pushed after the last audit.
+when customized, any audit points set aside (including those from a triage resumed from an
+audit note) and any corrections pushed after the last audit.
 End with the next step: review and merge, with `ship` when the target is `main`, the only
 branch it handles. If the pull request is in draft for an open question, the next step is the
 answer to that question, not the merge. Never merge, wait for CI, publish or deploy.
