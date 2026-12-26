@@ -12,7 +12,31 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
+
+## Model selection
+
+This rule governs every audit and every read-only advisor consultation, in every client:
+
+1. **No model named by the user.** Launch a subagent of the current client with the calling
+   agent's own model and effort. A stronger model or higher effort is allowed; a weaker model
+   or lower effort is forbidden. Let the subagent inherit the model when the client allows it;
+   otherwise name the calling agent's model explicitly.
+2. **Model or effort named by the user.** Use that exact choice, even when it is weaker or
+   lower than the calling agent's own model or effort.
+3. **Model, version or effort unavailable in the client.** If the current client does not offer
+   the requested model, or its subagent mechanism cannot pass the exact requested version or
+   effort, find an installed CLI (`codex`, `claude`, or `agy`) that offers it and run through
+   that CLI, even without the word `cli`. Another version is not the same model: when the user
+   asks for a specific version that the client does not offer, switch to a CLI instead of
+   substituting another version.
+4. **No eligible CLI can run the request.** When every eligible CLI is unavailable (missing
+   from `PATH`, not signed in, model or effort refused, or quota exhausted), fall back to the
+   calling agent's own model and effort as in rule 1 — or, when the calling agent cannot launch
+   a native subagent, to its own client's CLI at its own model and effort. State in one
+   sentence what was requested, what ran instead and why. Do not stop the work and do not ask a
+   question for this reason. A fallback only changes the model, never the outcome: a run that
+   crashes, times out or returns an empty result still fails.
 
 ## Invocation
 
@@ -36,8 +60,12 @@ Read the rest by meaning, not by position, once:
   plain words in the request (for example asking to target another branch instead of `main`).
 - `--worktree`: build and code-audit fixes run in a linked Git worktree.
 - Audit instructions: plain-language audit counts, phases and per-round models, or raw `audit`
-  words such as `cli codex astra high`, parsed into an audit plan as `### Audit plan and cycles`
-  describes. Never pass target instructions or raw prose to `audit`.
+  words such as `cli <agent> <model> <effort>`, parsed into an audit plan as
+  `### Audit plan and cycles` describes. These instructions configure the `spec` and `code`
+  audit rounds; never pass target instructions, advisor choices or raw prose to `audit`.
+- Advisor instructions: the user may also name a model, effort or CLI in plain words for the
+  specification advisor separately from the audit instructions; otherwise the advisor follows
+  rule 1 of `## Model selection`.
 
 The reference must be a Task, code or ordinary, outside any Plan, or a root Plan (a Plan with
 no `parentPlanId`). Before any write, refuse a Task attached to a Plan, a sub-plan or any other
@@ -92,8 +120,8 @@ user unless blocked:
   Use the explicit target parsed in `## Invocation`, else the recorded `git.targetBranch`,
   else `main`. Only if an explicit target differs from a different recorded `git.targetBranch`
   that the request did not explicitly override, ask which to keep before any work.
-- Audit plan: parse the audit instructions and validate every round that can run from this
-  starting point before any write, as `### Audit plan and cycles` describes.
+- Audit plan: parse the audit instructions and check the structural consistency of the schedule
+  before any write, as `### Audit plan and cycles` describes.
 - Checkout: it must be that of the repository the item records; without one, `spec` resolves it.
   When not starting at step 4, if launched from a linked worktree
   (`git rev-parse --path-format=absolute --git-dir` differs from
@@ -169,33 +197,24 @@ holds only the clean `audit` words for that run, or nothing for `audit`'s defaul
 
 - **Default versus explicit.** Raw `audit` words or a single model given without a round count
   or sequence keep the default schedule. Only an explicit count (`0`, `1`, `2 audits`, `up to 3
-  audits`) or a sequence of models (`opus then codex astra`) creates an explicit schedule.
+  audits`) or a sequence of models (`<model A> then <model B>`) creates an explicit schedule.
 - **Scope.** Instructions naming a phase (`spec` or specification versus `PR`, code, or pull
   request) configure only that phase. The unmentioned phase keeps the default schedule, using
   any global audit words given alongside. Instructions naming no phase, such as raw `audit`
-  words (`cli codex astra high`), a count (`2 audits`, `0 audit`, `no audit`), or a model
-  sequence (`2 audits: opus then codex astra`), apply to both phases.
-- **Ambiguity.** If a count contradicts the listed models (such as 2 rounds with 3 models) or
-  two models appear without showing whether they are sequential rounds, ask one short question
-  before any write and stop.
-- **Per-round mode and pre-validation.** Before step 1 (or before step 4 when resuming there),
-  validate every round that can run against `audit`'s mode files (`references/subagent.md` and
-  `references/cli.md`) and verify that each required CLI command is on `PATH`:
-  - With `cli`, validate the round's words against `references/cli.md` alone.
-  - Without `cli`, if the round's words are valid for the current client's subagent
-    (`references/subagent.md`) and this agent can launch subagents, keep them without `cli`.
-  - Without `cli`, if the round names an agent, model, or effort that the current client's
-    subagent cannot run (or this agent cannot launch subagents and the round names a model or
-    agent), and `references/cli.md` accepts those words cleanly, prepend `cli` for that round
-    automatically instead of asking.
-  - Without `cli`, if this agent cannot launch subagents and the round names no model or agent,
-    ask for `cli` before any work.
-  - Otherwise, or when a required CLI command is missing from `PATH`, ask in one line with the
-    accepted values and stop before any write.
+  words (`cli <agent> <model> <effort>`), a count (`2 audits`, `0 audit`, `no audit`), or a
+  model sequence (`2 audits: <model A> then <model B>`), apply to both phases.
+- **Structural validation.** Before any write, check only that the audit schedule is
+  structurally consistent. If a count contradicts the listed models (such as `2 audits` with 3
+  models), if two models appear without showing whether they are sequential rounds, or if one
+  round states two conflicting agents, models or efforts, ask one short question before any
+  write and stop. Never ask a question because a model name is unknown in the current client,
+  never check `PATH`, never rewrite a round's words and never stop for an absent CLI: pass
+  each round's own clean words as-is to the `audit` skill, which resolves the client, CLI and
+  rule 4 fallback itself.
 
-For every scheduled round, run `audit` with the reference and that round's words. A failed
-audit stops the chain: it never counts as an audit without defects. Check every reported point
-against the repository. Retain only real defects of normal operation (wrong result, loss,
+For every scheduled round, run `audit` with the reference and that round's words as-is. A
+failed audit stops the chain: it never counts as an audit without defects. Check every reported
+point against the repository. Retain only real defects of normal operation (wrong result, loss,
 inconsistent state, regression, unmet criterion, decision left to the build) and set the others
 aside with their reason.
 
@@ -221,22 +240,32 @@ user and stop.
 
 ### Specification advisor
 
-Use the client's native advisor capability first; never require a CLI when a native advisor
-works:
+When in doubt during specification or specification audit corrections, consult an independent
+read-only agent (no file edits, no mutating commands, no Nestor writes) following
+`## Model selection`:
 
-- If the client exposes a native `advisor` tool (such as Claude Code), use it directly.
-- In Antigravity, this skill explicitly authorises calling `swarm` for the specification
-  advisor: inspect available models with `swarm` (`action: "models"`, `all: true`), then add
-  one read-only advisor worker (`workspace: "inherit"`, no file edits, no Nestor writes). Pin
-  it to a Claude Fable model if the account's Antigravity models include one; otherwise pin it
-  to `claude-opus-5-5-high`. Kill the worker once specification and its audit corrections
-  finish, or on stop.
-- In another client with native subagents, consult a read-only subagent of that client.
-- **Second opinion or inconclusive answer**: if the primary advisor is unavailable, gives an
-  inconclusive answer, or a second opinion is needed before deciding or escalating, consult
-  Codex CLI with `gpt-6.3-astra` at `high` (read-only and isolated, using the Codex command in
-  the CLI mode file of the `audit` skill, when `codex` is on `PATH`). If that still leaves a
-  major blockage unsettled, ask the user that single decision and stop for their answer.
+- **Default (no advisor model, effort or CLI named).** Consult a native read-only subagent of
+  the current client with the calling agent's own model and effort (or stronger model / higher
+  effort, never weaker or lower), letting it inherit the model when the client allows it or
+  naming the calling agent's model explicitly otherwise.
+- **Explicit advisor model, effort or CLI.** Use that exact choice (rule 2): through a native
+  read-only subagent when the current client offers the requested model (or no model was named)
+  and its subagent mechanism can pass the exact requested version and exact requested effort;
+  otherwise delegate to [references/advisor.md](references/advisor.md) (rule 3).
+- **CLI consultation or agent without native subagents.** Read
+  [references/advisor.md](references/advisor.md) only when a consultation runs through a CLI —
+  under rule 3 (when the current client does not offer the requested model, or when its
+  subagent mechanism cannot pass the exact requested version or exact requested effort), when
+  `cli` or another client is named for the advisor, or when the calling agent cannot launch a
+  native subagent (the client has none or the calling agent is already a subagent).
+- **Rule 4 fallback and escalation.** If no eligible CLI can run the advisor consultation,
+  fall back to a native read-only subagent at the calling agent's own model and effort (or,
+  when the calling agent cannot launch a native subagent, to its own client's CLI at its own
+  model and effort) and state in one sentence what was requested, what ran instead and why. If
+  an agent that cannot launch a native subagent also lacks its own client's CLI, continue the
+  specification without an advisor, state so in one sentence, and escalate to the user only on
+  a major blockage. If a major blockage still remains unsettled after consulting the advisor,
+  ask the user that single decision and stop for their answer.
 
 ## Finish
 

@@ -8,14 +8,15 @@ argument-hint: "[yolo]"
 
 Discover the repository's own release or publishing procedure on `REMOTE/main`, verify what is
 already published, propose one clear action and, once the user agrees, publish and verify the real
-result. Write everything in the user's language, block headings and reply words included.
+result. Write everything in the user's language, block headings and reply words included, except
+the English uppercase workflow title.
 
 This skill is completely agnostic: it holds no project-specific procedure, version scheme, host, or
 publishing tool. Every release step comes from the target repository's documentation and CI.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -157,11 +158,13 @@ Apply this boundary strictly without guessing:
 
 ## 4. Propose, execute, verify, and recover
 
-1. **Propose (outside `yolo`).** Present one `## ▶ PROPOSED ACTION` block naming the component or
-   target, version/tag/commit, notes summary, exact documented command or workflow, and a `⚠` line
-   stating what gets published. When `called by ship` as the first actionable step outside `yolo`
-   with a `sequence`, display the full `sequence` in this single `## ▶ PROPOSED ACTION` block so
-   the user agrees once without a second confirmation.
+1. **Propose (outside `yolo`).** Open every message (including `yolo` stops and final report) with
+   the workflow header in a fenced code block — `━━━ RELEASE WORKFLOW ━━━━━━━━━━━━━━━━━━` alone
+   when invoked directly, `ship`'s `## Header` diagram when `called by ship`, or the caller's
+   `DEPLOY WORKFLOW` title (or `ship`'s header when `deploy` itself runs with `called by ship`)
+   without adding a second header when `called by deploy` — followed by the previous result (if
+   any) and one `## ▶ PROPOSED ACTION` block naming the component or target, version/tag/commit,
+   notes summary, exact documented command or workflow, and a `⚠` line stating what gets published.
 2. **Execute** only the documented procedure after agreement (or within `references/yolo.md` bounds).
    If a step is interrupted or fails, re-read the real remote state (commits, tags, releases,
    workflow runs, registry) before any retry.
@@ -179,8 +182,10 @@ Apply this boundary strictly without guessing:
 
 When invoked with `called by ship, step k/n` or `called by deploy, step k/n`:
 
-- Accept verbatim `component`, optional `sequence` (shown in the single `## ▶ PROPOSED ACTION` block
-  when this is the first actionable step outside `yolo`), and `baselineMainSha`.
+- Accept verbatim `component`, `sequence` with each step's state to render `ship`'s `## Header`
+  when `called by ship`, and `baselineMainSha`. When `called by deploy`, keep the caller's
+  `DEPLOY WORKFLOW` title (or `ship`'s header when `deploy` is `called by ship`) and never add
+  `RELEASE WORKFLOW`.
 - **If `REMOTE/main` moved since `baselineMainSha`:** outside `yolo`, re-evaluate the new
   `REMOTE/main` in the proposal (or pin `baselineMainSha` if the procedure allows it and matches the
   chosen scope); in `yolo`, release only a head whose CI is green and that passes the four blocking

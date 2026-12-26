@@ -32,7 +32,8 @@ in it and its CI did not fail, else to replace it.
    and remove the worktree.
 2. A PR that conflicts leaves the group (`git merge --abort`), and its State names the PR it
    conflicts with. Fewer than two PRs left: no group.
-3. Except with `yolo`, propose, naming every PR in order:
+3. Except with `yolo`, open with the workflow header (`MERGE WORKFLOW` alone, or `ship`'s
+   `## Header` when `called by ship`), then propose, naming every PR in order:
 
 ```text
 ## ▶ PROPOSED ACTION
