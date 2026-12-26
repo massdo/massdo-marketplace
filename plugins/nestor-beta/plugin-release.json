@@ -1,5 +1,5 @@
 {
-  "version": "0.32.0",
-  "version_hash": "774fc8e996351079",
-  "changelog": "Add workflow headers, five-section deploy summaries, and deploy yolo report audit; make audit and deliver-task skills model-agnostic with read-only advisor fallback."
+  "version": "0.33.0",
+  "version_hash": "06601fb13f8983b3",
+  "changelog": "Persist audit triage in the audit note before corrections and resume directly at the correction step in deliver-task."
 }

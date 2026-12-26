@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
+Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
 
 ## Modes
 

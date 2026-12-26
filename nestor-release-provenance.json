@@ -8,9 +8,9 @@
       "fingerprint": "sha256:0a843bb2cf8cb009327d198e6c73cf402601ccbd59512a30972f9bba3c244225"
     },
     "nestor-beta": {
-      "version": "0.32.0",
-      "sourceCommit": "e74d40fe79f8ed982078a374a15127a6482a0bb2",
-      "fingerprint": "sha256:5fbe6737bb12ba0186bc282686c786d95a5131a1520d9fcfddbb9f94a2c577af"
+      "version": "0.33.0",
+      "sourceCommit": "07affc23e0a590e8fc6f51b8545e3d7df8fd3092",
+      "fingerprint": "sha256:25cb4b34f07661e367b95db8432e9eed22d3a5b2dc34bc4d7f0ce52bef5fca86"
     }
   }
 }
