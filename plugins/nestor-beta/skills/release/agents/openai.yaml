@@ -1,0 +1,7 @@
+interface:
+  display_name: "Release"
+  short_description: "Follow the repository's release or publishing procedure on remote main"
+  default_prompt: "Use $nestor-beta:release [yolo] to discover the repository's documented release or publishing procedure on remote main, propose the exact release action, and publish tags, GitHub Releases, or linked packages and plugins after agreement; with yolo, publish automatically only when checks are green and no blocking gate applies."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,6 +1,6 @@
 # List mode
 
-`ship list` answers with the block of every open PR, in the format, order and risk scale of
+`merge list` answers with the block of every open PR, in the format, order and risk scale of
 `details.md`, and nothing else: no header, end of report, proposed action, question or progress
 narration. No open PR: say only that. If the repository, the authentication or `main` cannot be
 resolved, or the target is ambiguous, give one concise error and stop, without asking.
@@ -24,4 +24,5 @@ remote.
   `git ls-remote <head-repository-url> refs/heads/BRANCH`, a fork's own repository included, and
   only when that object is local. Cached remote refs prove nothing: otherwise the push state is
   unknown, in State.
-- **Release:** look only at a workflow or release file that a PR changes, for its risk.
+- **Post-merge effects:** look only at a workflow, release or deployment file that a PR changes, for
+  its risk.
