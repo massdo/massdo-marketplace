@@ -1,5 +1,5 @@
 {
-  "version": "0.30.0",
-  "version_hash": "7eb7ae1bfa16b2d3",
-  "changelog": "build, spec, clean-task and next-tasks no longer repeat the reading and conflict rules that the Nestor tool descriptions already give."
+  "version": "0.31.0",
+  "version_hash": "92d1a30d36c43aa4",
+  "changelog": "Split ship into three standalone skills (merge, release, and deploy) and turned ship into an orchestrator that chains them following each repository's rules."
 }

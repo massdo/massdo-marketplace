@@ -18,8 +18,11 @@ commits, its merge command squashes or rebases, `main` has a merge queue, or its
 it. When `main` requires reviews, the grouped PR waits for its own; with `yolo`, which waits for
 nobody, merge one by one instead, since the originals already carry their reviews.
 
-A grouped PR that ship already opened (`ship/group-…` branch) is never a candidate for a new group:
-propose to merge it if every original head is still in it and its CI did not fail, else to replace it.
+Recognize an existing grouped PR opened earlier by checking three signals together: its branch
+prefix (`merge/group-…` or legacy `ship/group-…`), the `#N` original PR references listed in its
+description, and Git ancestry (`git merge-base --is-ancestor <headRefOid> <grouped head>`). Such a
+grouped PR is never a candidate for a new group: propose to merge it if every original head is still
+in it and its CI did not fail, else to replace it.
 
 ## Try it, then propose
 
@@ -43,7 +46,7 @@ Shall I do it? Reply "yes", "one by one" or "details".
   branch, for those PRs at those heads.
 - **"one by one"** is the agreement to merge the same list in the same order, one PR after the other,
   with the branch updates and the CI each one needs, even if not announced, by the documented method
-  or else with a merge commit. When this publishes more than the group does, the ⚠ line says so.
+  or else with a merge commit. When this publishes more than the group does, the `⚠` line says so.
 - **A plain refusal** brings back the one-by-one proposal, which waits for its own agreement, unless
   the user wants nothing merged.
 
@@ -51,7 +54,7 @@ Shall I do it? Reply "yes", "one by one" or "details".
 
 1. Read every original again: base, head, title, footer, reviews and conditions still hold.
 2. Fetch and read the baseline again as in section 1. In a clean temporary worktree, create
-   `ship/group-<YYYYMMDD-HHMM>`, or the name the repository's convention requires, from that SHA of
+   `merge/group-<YYYYMMDD-HHMM>`, or the name the repository's convention requires, from that SHA of
    `REMOTE/main`, never from the local `main`. Then merge each verified head in order:
 
    ```bash

@@ -1,7 +1,7 @@
 interface:
   display_name: "Ship"
-  short_description: "Merge the ready PRs into main, together, with one CI run"
-  default_prompt: "Use $nestor-beta:ship [list|yolo] to propose the next action on open pull requests, such as merging the ready ones into main through one grouped pull request, and follow the repository's release procedure, asking me before each merge or release step; with yolo, go up to the merge without a question, and with list, only read."
+  short_description: "Orchestrate merge, release, and deploy following the repository's rules"
+  default_prompt: "Use $nestor-beta:ship [list|yolo] to read the repository's rules on remote main and orchestrate merge, release, and deploy in the project's documented order, asking before each actionable step; with yolo, chain merge yolo, release yolo, and deploy yolo while enforcing data, payment, server configuration, and human-only blocking gates; with list, delegate read-only to merge."
 
 policy:
   allow_implicit_invocation: true

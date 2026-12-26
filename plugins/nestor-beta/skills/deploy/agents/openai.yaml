@@ -1,0 +1,7 @@
+interface:
+  display_name: "Deploy"
+  short_description: "Put a version in production with a business summary and manual test checklist"
+  default_prompt: "Use $nestor-beta:deploy [yolo] to follow the repository's documented deployment procedure on remote main, present a user-facing business summary before agreement, verify the version in production, handle documented rollback on failure, and deliver a manual testing checklist; with yolo, deploy code-only changes without asking while blocking on data, payment, server configuration, or human-only protections."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Merge"
+  short_description: "Merge the ready PRs into main, together, with one CI run"
+  default_prompt: "Use $nestor-beta:merge [list|yolo] to propose the next action on open pull requests, such as merging the ready ones into main through one grouped pull request, asking me before each edit or merge; with yolo, go up to the merge without a question, and with list, only read."
+
+policy:
+  allow_implicit_invocation: true

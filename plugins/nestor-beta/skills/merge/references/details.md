@@ -9,10 +9,10 @@
    - **Risk:** with its reason in one sentence.
    - **Task:** the items of its footer, cited with Nestor's item citation rule, or the missing
      footer and the decision it needs.
-3. **End.** **If I merge**: what the merges start — CI, a release, a deployment, or nothing
-   published. **Next**: the step after them. Local work — name the worktrees that hold some, count
-   the clean ones — and how far `main` is ahead of its latest release, in one sentence when they
-   matter. Then the same proposed action block.
+3. **End.** **If I merge**: what the merges start automatically — CI, a release, a deployment, or
+   nothing published. **Next**: any remaining manual step such as `release` or `deploy`, named
+   without running it. Local work — name the worktrees that hold some, count the clean ones — in
+   one sentence when it matters. Then the same proposed action block.
 
 SHAs, check names, GitHub states, protections, refusals and sources (file and line) appear only when
 the user asks again or when they block a PR, and then in plain words.
@@ -25,8 +25,8 @@ gets one.
 - **Low:** complete, favorable evidence on a targeted change.
 - **Medium:** evidence missing or inconclusive, such as no CI, thin coverage, unknown rules on `main`
   or unknown mergeability. Checks you observed yourself, local or optional, can supply it.
-- **High:** a broad or sensitive change — a workflow, a release, authentication, a data migration —
-  with weak coverage, or a diff that contradicts its description.
+- **High:** a broad or sensitive change — a workflow, a release, authentication, payments, server
+  configuration, a data migration — with weak coverage, or a diff that contradicts its description.
 
 These are anchors, not a formula. No CI is a coverage limit, not a failed check. A low risk replaces
 no check, protection or agreement.
@@ -62,7 +62,7 @@ REPO: 1 PR ready to merge, 2 blocked, 1 out of selection
 
 If I merge: the tests run again on main; nothing is published or deployed.
 
-Next: releasing these changes, since main will then be ahead of its latest release, v1.3.2.
+Next: run `release` or `deploy` afterwards if the repository documents them.
 
 Local work: two commits in the `docs-draft` worktree are on no remote branch yet.
 ```
