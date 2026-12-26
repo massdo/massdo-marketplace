@@ -34,5 +34,6 @@ against is that title and that description.
 ## Report
 
 At the end, give the report as is to whoever asked for the audit, the user or an agent, then
-one sentence that links the pull request. Do not narrate the calls or any technical
-identifier beyond that link.
+one sentence that links the pull request (plus the one-sentence rule 4 fallback explanation —
+what was requested, what ran instead and why — when a fallback occurred). Do not narrate the
+calls or any technical identifier beyond that link.

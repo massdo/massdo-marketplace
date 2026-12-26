@@ -79,14 +79,19 @@ mode, their changes in the diff are neither issues nor outside the scope.
 
 Once the mode file returns the report, log it in a note in the audited item's project and
 link that note to the item. Title it `Audit <model> <effort> — <item title>`, with the model
-and the effort that the mode file chose, as it reads them, such as `sol6.2`, `astra 6.3` or
-`opus`; leave out each one that it did not choose, down to `Audit — <item title>` when it
-chose neither. Its body is one header line, an empty line, then the report as is. The header
-line gives the local date and time, the client that ran the subagent or the CLI command, the
-model and the effort when chosen, the mode, the item's slug, the repository, the audited
-SHAs and, in code mode, the pull request URL when there is one.
+and the effort that actually ran; omit each one that is unknown (for example when `--model`
+was omitted on a CLI default and the CLI did not report which model ran, keep the CLI and
+chosen effort in the header and omit the unknown model from both title and header, down to
+`Audit — <item title>` when neither is known). Its body starts with one header line, an empty
+line, then the report as is. The header line gives the local date and time, the client that
+ran the subagent or the CLI command, the model and the effort that actually ran when known,
+the mode, the item's slug, the repository, the audited SHAs and, in code mode, the pull
+request URL when there is one. When a rule 4 fallback occurred, include the one-sentence
+fallback explanation (what was requested, what ran instead and why) in the note right under
+the header line before the report.
 
 ## Report
 
 At the end, give the report as is to whoever asked for the audit, the user or an agent, then
-one sentence that cites the note and the audited item.
+one sentence that cites the note and the audited item (plus the one-sentence rule 4 fallback
+explanation when a fallback occurred).

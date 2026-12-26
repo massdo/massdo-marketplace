@@ -8,7 +8,8 @@ argument-hint: "[list|yolo]"
 
 Orchestrate end-to-end delivery from open pull requests to production by following the repository's
 own rules on `REMOTE/main` and delegating each step to `merge`, `release`, and `deploy`. Write
-everything in the user's language, block headings and reply words included.
+everything in the user's language, block headings and reply words included, except the English
+uppercase workflow header title and step names defined in `## Header`.
 
 This skill is an agnostic orchestrator: it contains no project-specific procedure, no hardcoded
 component-type rules, and no hardcoded special ordering beyond the fallback default
@@ -17,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -37,13 +38,96 @@ request that asked for ship. The target branch is always `main`: never ask which
 **After a compaction or a resumed session, read this file and the active delegated skill again
 before any write.**
 
+## Header
+
+Open **every message** sent during `ship` with the workflow header: every proposal, answer to a
+question, step result, stop, failure, and final report.
+
+Active `MERGE` step:
+
+```text
+━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
+
+  ╔═════════╗
+  ║  MERGE  ║ ──▶  RELEASE  ──▶  DEPLOY
+  ╚═════════╝
+```
+
+Active `RELEASE` step:
+
+```text
+━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
+
+               ╔═══════════╗
+  ✓ MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY
+               ╚═══════════╝
+```
+
+Active `DEPLOY` step:
+
+```text
+━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
+
+                              ╔══════════╗
+  ✓ MERGE  ──▶  ✓ RELEASE ──▶ ║  DEPLOY  ║
+                              ╚══════════╝
+```
+
+Skipped step with nothing to do (`– MERGE`) and active `RELEASE`:
+
+```text
+━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
+
+               ╔═══════════╗
+  – MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY
+               ╚═══════════╝
+```
+
+Finished delivery (single line, no frame):
+
+```text
+━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
+
+  ✓ MERGE  ──▶  ✓ RELEASE  ──▶  ✓ DEPLOY
+```
+
+Rules for the header:
+
+- **Step states:** the active step is framed; a completed step bears `✓`; a checked step that had
+  nothing to do (for example `merge` with zero open PRs) bears `–`, as in `– MERGE`; an upcoming
+  step carries no mark.
+- **Formatting and order:** put only the header inside a fenced code block so the box aligns. Write
+  everything else outside that block in normal Markdown so links stay clickable. Order every
+  message as: header, result of the previous action, business summary if `deploy` gives one, then
+  the step's action block (`## ▶ PROPOSED ACTION` or the step's decision block).
+- **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, and `DEPLOY` in English and uppercase
+  regardless of the user's language; write everything else in the user's language.
+- **Dynamic sequence and wrapping:** follow the target repository's real derived sequence and
+  order; omit any step absent from that sequence. When the same skill repeats for different
+  components, append the component name verbatim after the step name (for example `RELEASE api`).
+  If the diagram line exceeds 60 columns, continue on a new row starting with `──▶`.
+- **Failures, stops, and completion:** a step that fails, stops, or is waiting stays framed and
+  never bears `✓`. Once every step finishes, drop the frame and render the diagram on a single line
+  with `✓` or `–` before each step.
+- **Unknown sequence:** until the sequence is known (for example on an ambiguous repository or a
+  missing rule), show only the title line (`━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━`).
+- **Replacing the old sequence line:** the header diagram replaces listing `sequence` inside the
+  first `## ▶ PROPOSED ACTION` block. Replying "yes" still confirms only the single proposed step.
+  If repository rules change mid-flight, the next header shows the updated sequence and the message
+  states the change.
+- **`yolo` mode:** display the header on every stop and on the final report.
+- **`list` mode:** `ship list` and `merge list` stay unchanged with no header, because `list` runs
+  no step.
+- **`called by deploy`:** when `release` runs with `called by deploy`, keep the caller's
+  `DEPLOY WORKFLOW` title line (or `ship`'s header when `deploy` itself runs with `called by ship`)
+  and never add a second header.
+
 ## Consent
 
 - Outside `yolo`, an invocation never merges, releases, or deploys on its own. Each actionable step
   asks once before changing anything outside this machine.
-- The first actionable step outside `yolo` displays the derived `sequence` inside its single
-  `## ▶ PROPOSED ACTION` block so the user confirms step 1 once without a second confirmation
-  question. Every later actionable step keeps its own single agreement.
+- The header diagram displays the derived `sequence`, so the user confirms step 1 once without a
+  second confirmation question. Every later actionable step keeps its own single agreement.
 - An agent can launch `ship` when its user or its instructions ask for it. Without `yolo`, the
   agreement still comes from a human: that agent passes each proposal on and never answers in their
   place, unless a goal the user gave to `delegate` clearly covers every step of the derived
@@ -98,10 +182,10 @@ before any write.**
 Run each step `k` of `n` in order, passing the unified relay payload:
 
 - `called by ship, step k/n`
-- `sequence`: passed to the first actionable step outside `yolo` so it displays the full sequence in
-  its single `## ▶ PROPOSED ACTION` block without a second confirmation. If step 1 has nothing to do
-  (such as `0 open PRs targeting main` in `merge`), it finishes with one status line and the
-  remaining `sequence` moves to the first actionable step.
+- `sequence`: passed to every step together with each step's current state (`✓` completed, `–`
+  checked with nothing to do, active, or upcoming) so the step renders `ship`'s `## Header`
+  diagram. When a step has nothing to do (such as `0 open PRs targeting main` in `merge`), mark it
+  `–` in `sequence` and continue with the remaining steps.
 - `component` verbatim (when the step targets a specific component from the derived list)
 - `baselineMainSha`
 - `targetVersion` and `publishedTag` (populated from a prior `release` targeting that same
@@ -119,9 +203,9 @@ Apply these exact handoffs between steps:
      unblocking proposal.
    - **Re-evaluate rules on `baselineMainSha`:** before running the remaining steps, re-read the
      repository's rules and step conditions on the new `baselineMainSha`. If a merged PR altered the
-     documented order or a condition, update the remaining sequence: outside `yolo`, inform the user
-     in the next step's proposal; in `yolo`, stop if the updated rules become contradictory,
-     incomplete, or hit a blocking gate.
+     documented order or a condition, update the remaining sequence: outside `yolo`, show the
+     updated sequence in the next header and inform the user in the message; in `yolo`, stop if the
+     updated rules become contradictory, incomplete, or hit a blocking gate.
 2. **After `release`:**
    - Receive `{ publishedRef, publishedTag, updatedMainSha, targetVersion }`.
    - Associate `{ publishedRef, publishedTag, targetVersion }` with the `component` that this
@@ -148,8 +232,9 @@ Apply these exact handoffs between steps:
   - Stops immediately when any of these occurs: nothing remains to ship; a second grouped-PR failure
     or an unattributable failure; a merge still pending in a merge queue; red CI on `main`; any stop
     condition of `merge`; missing or contradictory rules (opt-out); an unreadable version in
-    production; or any of the four blocking gates (data changes or database migrations, payment
-    changes, server configuration changes, or steps reserved for a human).
+    production; a deploy report audit `NO GO` (or unavailable audit); or any of the four blocking
+    gates (data changes or database migrations, payment changes, server configuration changes, or
+    steps reserved for a human).
 
 ## 4. Handle failure or waiting
 

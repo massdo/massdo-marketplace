@@ -1,5 +1,5 @@
 {
-  "version": "0.31.0",
-  "version_hash": "92d1a30d36c43aa4",
-  "changelog": "Split ship into three standalone skills (merge, release, and deploy) and turned ship into an orchestrator that chains them following each repository's rules."
+  "version": "0.32.0",
+  "version_hash": "774fc8e996351079",
+  "changelog": "Add workflow headers, five-section deploy summaries, and deploy yolo report audit; make audit and deliver-task skills model-agnostic with read-only advisor fallback."
 }

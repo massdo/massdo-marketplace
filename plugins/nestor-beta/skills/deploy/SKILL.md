@@ -9,15 +9,16 @@ argument-hint: "[yolo]"
 Discover the repository's own deployment procedure on `REMOTE/main`, verify what is currently in
 production, present a user-facing business summary, deploy after agreement, verify the new version
 in production, and deliver a manual testing checklist. Write everything in the user's language,
-block headings and reply words included. Always use the wording `in production` (never `online`),
-and in French always « en production » (never « en ligne »).
+block headings and reply words included, except the English uppercase workflow title. Always use
+the wording `in production` (never `online`), and in French always « en production » (never
+« en ligne »).
 
 This skill is completely agnostic: it contains no project-specific procedure, host, provider, or
 deployment tool. Every deployment step comes from the target repository's documentation and CI.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -38,6 +39,7 @@ Read a reference file only when its condition holds:
 | --- | --- |
 | [references/business-summary.md](references/business-summary.md) | building the business summary (step 4) and manual testing checklist (step 8) |
 | [references/missing-procedure.md](references/missing-procedure.md) | nothing to deploy, missing or conflicting procedure, auto-deployment triggered by merge, unreadable production version, missing rollback, human-only step, or incompatible machine |
+| [references/report-audit.md](references/report-audit.md) | the argument is `yolo`, once the report is ready |
 | [references/yolo.md](references/yolo.md) | the argument is `yolo`, before anything else |
 
 **After a compaction or a resumed session, read this file and the reference files in use
@@ -146,12 +148,18 @@ uploading, or modifying production. Any failing check stops the deployment immed
    `nestor tasks:` footers).
 2. In standalone mode (invoked directly, not `called by ship`), include any documented linked
    packages or plugins to publish in the summary and agreement scope.
-3. If no rollback procedure is documented, state it explicitly in the risks before asking.
-4. Outside `yolo`, present the business summary followed by one `## ▶ PROPOSED ACTION` block and
-   wait for agreement. When `called by ship` as the first actionable step outside `yolo` with a
-   `sequence`, display the full `sequence` in this single `## ▶ PROPOSED ACTION` block so the user
-   confirms once without a second question.
-5. In `yolo`, apply every rule in [references/yolo.md](references/yolo.md) before proceeding.
+3. If no rollback procedure is documented, announce it in the Rollback section with the
+   `ROLLBACK NOT PROVEN` verdict defined in
+   [references/business-summary.md](references/business-summary.md).
+4. Open every message (including `yolo` stops and final report) with the workflow header in a
+   fenced code block — `━━━ DEPLOY WORKFLOW ━━━━━━━━━━━━━━━━━━━` alone when invoked directly, or
+   `ship`'s `## Header` diagram when `called by ship` — placed first, followed by any previous step
+   result, then before the business summary. Outside `yolo`, present the five-section report
+   defined in [references/business-summary.md](references/business-summary.md) ending with section
+   5 (`GO / NO GO`), and wait for `GO`, `NO GO`, or `"details"`.
+5. In `yolo`, once the five-section report is ready, run the independent report audit in
+   [references/report-audit.md](references/report-audit.md) (before stopping on any protection),
+   then apply every rule in [references/yolo.md](references/yolo.md) before proceeding.
 
 ## 5. Execute the documented procedure
 
@@ -211,10 +219,9 @@ actual deployment and production state before making any new attempt.
 
 When invoked with `called by ship, step k/n`:
 
-- Accept optional verbatim `component`, optional `sequence` (shown in the single
-  `## ▶ PROPOSED ACTION` block when this is the first actionable step outside `yolo`),
-  `baselineMainSha`, `targetVersion` / `publishedTag`, `previousProductionVersion`,
-  `autoTriggeredRuns`, `mergedPrs`, and `mergedWithReservation`.
+- Accept optional verbatim `component`, `sequence` with each step's state to render `ship`'s
+  `## Header` (never add `DEPLOY WORKFLOW`), `baselineMainSha`, `targetVersion` / `publishedTag`,
+  `previousProductionVersion`, `autoTriggeredRuns`, `mergedPrs`, and `mergedWithReservation`.
 - Never run standalone linked package or plugin publications when `called by ship` (with or without
   `component`), and leave all sibling steps owned by `ship` to `ship`; when a verbatim `component`
   is given, scope strictly to that `component`.

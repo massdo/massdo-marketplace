@@ -11,7 +11,7 @@ The user hands over the work and wants back only what they must do or decide.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
 
 ## Goal
 

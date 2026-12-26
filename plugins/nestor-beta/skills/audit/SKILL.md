@@ -1,21 +1,45 @@
 ---
 name: audit
-description: Have an independent agent audit one Nestor Plan or Task, or one pull request given by its number, by default a subagent of the current client; only the word cli among the arguments runs a Codex, Claude or Antigravity (agy) CLI process instead, Codex sol6.2 at xhigh by default. The other arguments choose the agent, model and effort by their meaning. For a Plan or Task, it audits the stored specification against the repository until the item is delivered, then the delivered code against that specification; the report is logged in a Nestor note linked to the audited item. For a pull request number, it audits that pull request's changes against its title and description. Use when the user or an agent asks to audit an item reference or a pull request number; an agent invokes it on its own with the same arguments and ends with the report as the result. Do not use for a review that the agent makes itself.
+description: "Have an independent agent audit one Nestor Plan or Task, or one pull request by number, by default a subagent of the current client at the calling agent's model and effort or higher. Other arguments choose a CLI, model or effort by meaning: the word cli, another client name, or a model, version or effort unavailable in the client routes through an installed Codex, Claude or Antigravity (agy) CLI, falling back to the calling agent's model and effort when unavailable. For a Plan or Task, it audits the stored specification against the repository until delivered, then the delivered code against that specification, and logs the report in a linked Nestor note. For a pull request number, it audits its changes against its title and description. Use when the user or an agent asks to audit an item reference or pull request number; an agent invokes it on its own with the same arguments and ends with the report as the result. Do not use for a self-review."
 argument-hint: "<plan-or-task-id-or-slug|pr-number> [cli] [codex|claude|agy] [model] [effort]"
 ---
 
 # Nestor Audit
 
 Have one Plan or Task, or one pull request, audited by an independent agent: by default a
-subagent of the current client, or, with the word `cli`, a Codex, Claude or Antigravity
-agent that runs in its own process. The report on a Plan or Task is then logged in a Nestor note linked to
-that item. The calling agent reads the audited work, pins the commits, writes the brief,
-launches the audit, waits for its end and gives the report. This file only routes the
-audit: each step lives in the reference files it names.
+subagent of the current client, or a Codex, Claude or Antigravity CLI process when requested
+or required by the model selection rule. The report on a Plan or Task is then logged in a
+Nestor note linked to that item. The calling agent reads the audited work, pins the commits,
+writes the brief, launches the audit, waits for its end and gives the report. This file sets
+the model selection rule and routes the audit: each step lives in the reference files it names.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
+
+## Model selection
+
+This rule governs every audit and every read-only advisor consultation, in every client:
+
+1. **No model named by the user.** Launch a subagent of the current client with the calling
+   agent's own model and effort. A stronger model or higher effort is allowed; a weaker model
+   or lower effort is forbidden. Let the subagent inherit the model when the client allows it;
+   otherwise name the calling agent's model explicitly.
+2. **Model or effort named by the user.** Use that exact choice, even when it is weaker or
+   lower than the calling agent's own model or effort.
+3. **Model, version or effort unavailable in the client.** If the current client does not offer
+   the requested model, or its subagent mechanism cannot pass the exact requested version or
+   effort, find an installed CLI (`codex`, `claude`, or `agy`) that offers it and run through
+   that CLI, even without the word `cli`. Another version is not the same model: when the user
+   asks for a specific version that the client does not offer, switch to a CLI instead of
+   substituting another version.
+4. **No eligible CLI can run the request.** When every eligible CLI is unavailable (missing
+   from `PATH`, not signed in, model or effort refused, or quota exhausted), fall back to the
+   calling agent's own model and effort as in rule 1 — or, when the calling agent cannot launch
+   a native subagent, to its own client's CLI at its own model and effort. State in one
+   sentence what was requested, what ran instead and why. Do not stop the work and do not ask a
+   question for this reason. A fallback only changes the model, never the outcome: a run that
+   crashes, times out or returns an empty result still fails.
 
 ## 1. Invocation
 
@@ -38,19 +62,33 @@ The first word is either a Nestor reference — an id, an id prefix or an exact 
 pull request number: digits only, with or without a leading `#`. Without a reference or a
 number, ask for one in one line and stop.
 
-The word `cli` or `CLI`, anywhere among the other words, is the only one that runs the audit
-through a CLI; without it, a subagent of the current client audits. The mode file reads
-every other word: an agent, a model or an effort.
+The word `cli` or `CLI`, anywhere among the other words, starts in CLI mode
+([references/cli.md](references/cli.md)); without it, start in subagent mode
+([references/subagent.md](references/subagent.md)). The mode file reads every other word: a
+client, a model or an effort.
 
-Read the files in this order, and neither the other mode file nor the other branch file:
+Mode handoff is allowed only when `## Model selection` calls for it:
 
-1. The mode file, [references/subagent.md](references/subagent.md), or
-   [references/cli.md](references/cli.md) with the word `cli`, to validate the words before
-   any read or write.
+- [references/subagent.md](references/subagent.md) delegates to
+  [references/cli.md](references/cli.md) when the current client does not offer the requested
+  model (rule 3), when its subagent mechanism cannot pass the exact requested version or exact
+  requested effort, when another client is named even without `cli`, or when the calling agent
+  cannot launch a native subagent.
+- [references/cli.md](references/cli.md) delegates back to
+  [references/subagent.md](references/subagent.md) for the rule 4 fallback when no eligible CLI
+  can run the request and the calling agent can launch a native subagent.
+
+Read the files in this order, reading the other mode file only on a handoff above and never
+reading the other branch file:
+
+1. The initial mode file, [references/subagent.md](references/subagent.md), or
+   [references/cli.md](references/cli.md) with the word `cli`, to validate the words and
+   resolve the execution mode before any read or write.
 2. The branch file, [references/nestor-item.md](references/nestor-item.md) for a reference,
    or [references/pull-request.md](references/pull-request.md) for a number, to read the
    audited work, pin its commits and write its part of the brief.
 3. [references/brief.md](references/brief.md), to complete the brief.
-4. The mode file again, to launch the audit and wait for the report.
+4. The active mode file, to launch the audit and wait for the report (following a rule 4
+   handoff if all eligible CLIs are unavailable).
 5. The branch file again, to end the audit: the linked note and the citation for a Plan or
    Task, the link to the pull request for a number.

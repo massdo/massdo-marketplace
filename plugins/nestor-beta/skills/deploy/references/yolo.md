@@ -17,11 +17,15 @@ All of these must hold:
 - Every pre-deployment check passes without sending anything.
 - Only code changes are in the diff, every change is explainable, and none of the four blocking
   gates applies.
+- The independent report audit in [references/report-audit.md](report-audit.md) returned `GO` for
+  this exact report and `targetVersion` (after at most one report correction and second audit on
+  `report error`-only `NO GO`). An audit `GO` never lifts any of the four blocking gates.
 - If `REMOTE/main` moved after `baselineMainSha`, either `baselineMainSha` is pinned with green CI
   or the new `REMOTE/main` has green CI and passes all protections below.
 
 When all hold, deploy without asking, verify the version in production, and then send the business
-summary and manual testing checklist.
+summary and manual testing checklist (including one line stating the report audit result and any
+correction made).
 
 ## What blocks `deploy yolo` (stop and ask for agreement)
 
@@ -35,6 +39,9 @@ explicit agreement (or hand over the exact human step) whenever any of the follo
    request required by the repository's rules.
 5. **Unreadable version in production** — impossible to prove that the delta is code-only.
 6. **Any unexplained change in the diff.**
+7. **A report audit `NO GO` (`real risk` or second `NO GO`) or an unavailable/failed audit** (run
+   the audit first so that even when a blocking gate stops deployment, the user receives an
+   already-audited report; place the `AUDIT: NO GO` block before section 5).
 
 Also stop without guessing on a missing or incomplete procedure (opt-out), contradictory procedures,
 multiple ambiguous targets, an incompatible machine, or failing pre-deployment checks.
@@ -42,9 +49,10 @@ multiple ambiguous targets, an incompatible machine, or failing pre-deployment c
 ## Rollback absence and `mergedWithReservation` in `yolo`
 
 - **No rollback procedure documented:** the absence of a documented rollback procedure alone does
-  not block a code-only deployment whose checks are green. However, it must appear in the risks of
-  the final report, and if deployment fails, `deploy` must describe the state in production and ask
-  for the user's validation.
+  not block a code-only deployment whose checks are green. However, it must appear in the Rollback
+  section of the final report with `ROLLBACK NOT PROVEN` (using sections 1 to 3 and the manual
+  testing checklist, without section 5), and if deployment fails, `deploy` must describe the state
+  in production and ask for the user's validation.
 - **PRs received in `mergedWithReservation`:** allowed through `deploy yolo` only if their diff is
   fully explainable, code-only, and touches none of the four blocking gates. Always keep them listed
   in the risks of the final report.

@@ -7,11 +7,12 @@ argument-hint: "[list|yolo]"
 # Merge
 
 Diagnose the open pull requests, propose one clear action and, once the user agrees, merge into
-`main`. Write everything in the user's language, block headings and reply words included.
+`main`. Write everything in the user's language, block headings and reply words included, except
+the English uppercase workflow title.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "292d1a30d36c43aa4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2774fc8e996351079" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -20,7 +21,8 @@ Claude Code: `/nestor-beta:merge [list|yolo]`. Codex: `$nestor-beta:merge [list|
 request that asked for merge. The target is always `main`: never ask which branch. Other text is
 the user's message, not a target.
 
-- **No argument:** sections 1 to 5. The first response is the proposed action alone.
+- **No argument:** sections 1 to 5. Each message opens with the workflow header, then the proposed
+  action alone.
 - **`list`:** only the block of every open PR, read-only, then stop before section 3.
 - **`yolo`**, in any case, without dashes: no question up to the merge, all ready PRs in one grouped
   PR, then a report. Take it only from the arguments or the direct request of whoever launched
@@ -245,8 +247,10 @@ automatically. Otherwise a merge publishes and deploys nothing.
 
 ## 4. Propose, then merge
 
-**The proposal.** The first response, and every later proposal, is this block alone, preceded only
-by the result of the previous action in one or two sentences with its link:
+**The proposal.** Open every message (outside `list`, including `yolo` stops and final report)
+with the workflow header in a fenced code block — `━━━ MERGE WORKFLOW ━━━━━━━━━━━━━━━━━━━━` alone
+when invoked directly, or `ship`'s `## Header` diagram when `called by ship` — then the previous
+result (if any) in one or two sentences with its link, then this block and nothing else:
 
 ```text
 ## ▶ PROPOSED ACTION
@@ -279,9 +283,6 @@ Shall I do it? Reply "yes" or "details".
   are open and stop without saying "nothing to ship"; if `called by ship`, report that single status
   line and return `{ baselineMainSha, mergedPrs: [], mergedWithReservation: [], leftOutPrs: [], autoTriggeredRuns: [] }`
   so `ship` continues.
-- **(g)** When `called by ship` as the first actionable step outside `yolo` with a `sequence`, show
-  that full `sequence` inside this single `## ▶ PROPOSED ACTION` block so the user confirms step 1
-  once without a second question.
 
 No SHA, check name, GitHub state, count or table there, and local work only when it blocks: give
 them on request, in plain words.
@@ -346,9 +347,8 @@ What remains, a retry, a revert or a cleanup is a new action and needs a new agr
 
 When invoked with `called by ship, step k/n`:
 
-- Accept an optional `sequence` describing the remaining delivery steps. When this is the first
-  actionable step outside `yolo`, include `sequence` in the single `## ▶ PROPOSED ACTION` block and
-  ask once for step 1.
+- Accept `sequence` with each step's state to render `ship`'s `## Header` (never add
+  `MERGE WORKFLOW`).
 - Return `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns }`
   (entries tagged with `effect`: `deploy` vs `release`, and target `component` when distinguished,
   excluding plain CI test runs) to `ship` after section 5 (or immediately when `0 open PRs targeting
