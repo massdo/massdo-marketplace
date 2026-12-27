@@ -31,6 +31,13 @@ CLIENT_FORBIDDEN_PATTERNS = [
 ]
 
 
+BETA_INVENTORY_SCOPE_PHRASE = "(identity, scope, and source when shown)"
+
+
+def beta_setup_text_for_skill_check(text):
+    return text.replace(BETA_INVENTORY_SCOPE_PHRASE, "")
+
+
 def extract_prompt_blocks(section):
     return [
         match.group(1).strip()
@@ -103,12 +110,30 @@ class SetupContract(unittest.TestCase):
         allowed = {"nestor-beta"} | shared_skills
         checked = sorted(beta_skills - allowed)
         self.assertTrue(checked)
+        self.assertEqual(SETUP_BETA.count(BETA_INVENTORY_SCOPE_PHRASE), 1)
+        checked_text = beta_setup_text_for_skill_check(SETUP_BETA)
         for skill in checked:
             with self.subTest(skill=skill):
                 self.assertNotRegex(
-                    SETUP_BETA,
+                    checked_text,
                     re.compile(rf"(?<![\w-]){re.escape(skill)}(?![\w-])", re.IGNORECASE),
                 )
+
+    def test_beta_setup_skill_check_allows_inventory_scope_but_rejects_skill_mentions(self):
+        pattern = re.compile(r"(?<![\w-])scope(?![\w-])", re.IGNORECASE)
+        self.assertNotRegex(
+            beta_setup_text_for_skill_check(
+                f"Take inventory {BETA_INVENTORY_SCOPE_PHRASE} before modifying anything."
+            ),
+            pattern,
+        )
+        for sample in (
+            "Install `scope` from plugins/nestor-beta/skills.",
+            "Run /nestor-beta:scope after setup.",
+            "Skills include scope and spec.",
+        ):
+            with self.subTest(sample=sample):
+                self.assertRegex(beta_setup_text_for_skill_check(sample), pattern)
 
     def test_setup_files_name_no_client_commands_or_paths(self):
         setup_files = (
