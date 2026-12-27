@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -33,12 +33,13 @@ stop without searching:
 > id or task slug is needed to build ! :)
 
 The first argument identifies a Plan or code Task. The literal `prod` defaults the target
-to `main`; a non-empty `target:<branch>` overrides it. Preserve everything after the first
+to `main`; a non-empty `target:<branch>` overrides it (for own-git sub-plans, these apply
+only to the root Plan; see [sub-plan builds](references/sub-plan-build.md)). Preserve everything after the first
 colon, including `/`. An empty `target:` leaves the target unspecified. The literal
 `--worktree` moves the work into a linked Git worktree, as section 2 describes; without it,
 the build works in the current checkout. Reject unknown arguments and a repeated `target:`
-or `--worktree`, naming the invalid input. Without a resolved target, ask for
-`target:<branch>` during preparation and stop there until the answer comes back.
+or `--worktree`, naming the invalid input. Without a resolved target (when required), ask
+for `target:<branch>` during preparation and stop there until the answer comes back.
 
 ## 1. Read and prepare before Git
 
@@ -46,17 +47,20 @@ Read the reference with `get_item(ref, scope: { mode: "global" }, known, version
 following the `get_item` contract. Group known refs by up to five.
 
 Read the server's published contracts. Require `manage_build` operations `inspect`,
-`reserve`, `next`, `block`, `resume`, `complete`, `release` and `transfer`, plus the code-work
+`delivery`, `reserve`, `next`, `block`, `resume`, `complete`, `release` and `transfer`, plus the code-work
 fields of `get_item` and `update_item`. If unavailable, stop before Git or writes; never
 fall back to status patches. Read [the MCP call examples](references/mcp-examples.md) when
-preparing calls; the current catalogue takes precedence.
+preparing calls; the current catalogue takes precedence. Read
+[sub-plan builds](references/sub-plan-build.md) whenever the Plan has `ownGit: true`, a
+root Plan groups own-git sub-plans, or an attached Task belongs to an own-git sub-plan.
 
 Keep the selection id distinct from the shared context id and the active Task id. For a
 Plan, read its mixed tree with `get_tree` and the complete member objects. Follow any
 truncated or hidden subtree until the read is complete. For an attached Task, follow
-`planId` and `parentPlanId` to the root Plan to read its inherited Git context. Historical
-`parentTaskId` relations do not establish a Plan. Refuse ordinary Tasks and other item
-types; do not convert, approve, or rewrite a specification to force a build.
+`planId` and `parentPlanId` to the root Plan to read its effective Git context (from the
+nearest own-git Plan up to the root; legacy sub-plans without `ownGit` inherit the root
+Plan). Refuse grouping plans (`kind: "group"` in `delivery`), ordinary Tasks and other
+item types; do not convert, approve, or rewrite a specification to force a build.
 
 For an explicit continuation of an existing owned reservation, reconcile its state through
 section 5 first. Do not attempt a fresh reservation or restart already completed work.
@@ -96,14 +100,18 @@ language they are written in does not count. Without such a rule, they are in En
    may stay dirty and on any branch.
 2. Run `git fetch --prune origin`, then
    `git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin`, excluding symbolic
-   `HEAD`. Resolve the requested target exactly. Without one, show available branches and
-   ask for `target:<branch>`. For a missing name, propose only a case-insensitive exact or
-   unique one-edit match and stop there until it is confirmed; otherwise request an
-   available target.
-   An empty remote list ends preparation. Never silently substitute a branch.
-3. Read the root Plan's shared `git.targetBranch`, `git.workBranch` and `git.pullRequestUrl`
-   (or the autonomous Task's Git fields). An attached direct build reuses that context;
-   it does not create an independent PR. Read open PR footers with
+   `HEAD`. For own-git sub-plans, resolve targets per
+   [sub-plan builds](references/sub-plan-build.md) (section 2). Otherwise resolve the
+   requested target exactly. Without one, show available branches and ask for
+   `target:<branch>`. For a missing name, propose only a case-insensitive exact or unique
+   one-edit match and stop there until it is confirmed; otherwise request an available
+   target. An empty remote list ends preparation. Never silently substitute a branch.
+3. Read the nearest own-git Plan's shared `git.targetBranch`, `git.workBranch` and
+   `git.pullRequestUrl` (root Plan for flat plans and legacy sub-plans, or the autonomous
+   Task's Git fields). For an own-git leaf sub-plan, follow
+   [sub-plan builds](references/sub-plan-build.md) for parent branches, prerequisite merges
+   and target resolution (`parent.workBranch`). An attached direct build reuses its nearest
+   own-git context; it does not create an independent PR. Read open PR footers with
    `gh pr list --state open --limit 1000 --json number,url,headRefName,baseRefName,body` and
    compare the actual contributing family with those references, reading each footer above
    any trailing agent attribution block as the `nestor-beta` skill defines it. Conflicting
@@ -122,7 +130,9 @@ language they are written in does not count. Without such a rule, they are in En
    prerequisite, read its completion evidence and verify the required result in this ref,
    using its recorded commit where applicable. A completed status or open PR alone is
    insufficient. If a required result is absent, stop; never merge or cherry-pick it
-   automatically. After reservation and checkout, confirm the files, symbols and relevant
+   automatically (for own-git sub-plans, verify and merge prerequisites per
+   [sub-plan builds](references/sub-plan-build.md), section 3). After reservation and
+   checkout, confirm the files, symbols and relevant
    checks again in the actual working tree before editing. Anchors or results that an
    earlier internal Task must produce are checked when the dependent Task becomes active.
 5. With no existing reservation, call `manage_build(operation: "reserve", id: selectionId)`
@@ -155,10 +165,12 @@ replace its credential. Never fabricate an execution id or proof.
 
 Reuse the shared work branch and PR resolved in step 2.3, whether recorded or found through
 the footer. After reservation, save recovered `git.workBranch` and `git.pullRequestUrl`
-together on the context through an owned `update_item` patch before editing. Create one
-descriptive branch from `origin/<targetBranch>`, such as `feat/csv-export`, for the entire
-root Plan only when neither recorded references nor a matching PR supply a work branch;
-record `git.workBranch` on its context through an owned `update_item` patch. A reserved Git
+together on the context through an owned `update_item` patch before editing. Create one descriptive branch from `origin/<targetBranch>`, such as `feat/csv-export`, for
+the shared context Plan only when neither recorded references nor a matching PR supply a
+work branch, and record `git.workBranch` on that context through an owned `update_item`
+patch (for own-git sub-plans, follow [sub-plan builds](references/sub-plan-build.md),
+section 3: branch from `origin/<parent.workBranch>` and record `git.workBranch` only after
+prerequisite merges succeed). A reserved Git
 patch may update workBranch and pullRequestUrl; repository, target, planned work, membership and
 dependencies stay frozen. Revalidate the checkout and anchors before the first edit.
 
@@ -194,7 +206,9 @@ per section and retain the command and real output for completionEvidence and th
 failures without inventing a successful result. Run the Task's atomic checks and all
 required repository checks before recording completion.
 
-Audit the actual diffs yourself: run `git log origin/<targetBranch>..HEAD`, then `git show`
+Audit the actual diffs yourself: run `git log origin/<targetBranch>..HEAD` (or
+`git log <prereqBaseSha>..HEAD` for own-git sub-plans per
+[sub-plan builds](references/sub-plan-build.md), section 4), then `git show`
 for every commit. Check scope, unrelated files and weakened tests against the installed
 Karpathy checklist. Rerun every declared verification from the specification and check
 each `doneWhen` criterion against observations. Commit audit fixes separately, one concern
@@ -216,8 +230,9 @@ For the active Task, before completion:
    ```
 
    Use exact returned slugs, once each, comma-space separated. Keep existing contributors
-   and add the Tasks and Plans the changes actually contribute to; dependencies alone do
-   not belong. Keep all Nestor references in this footer. A
+   and add the Tasks and Plans the changes actually contribute to (for an own-git sub-plan
+   PR, only that sub-plan and its tasks; never a parent or prerequisite); dependencies
+   alone do not belong. Keep all Nestor references in this footer. A
    trailing agent attribution block that the environment adds under it is tolerated.
 3. Read back `gh pr view --json url,state,isDraft,title,body,baseRefName,headRefName,headRefOid`.
    Verify OPEN, target base, common head branch, descriptive title in that language and footer.

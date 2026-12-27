@@ -14,7 +14,7 @@ modify other items.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Invocation
 

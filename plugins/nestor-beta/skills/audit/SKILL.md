@@ -1,7 +1,7 @@
 ---
 name: audit
 description: "Have an independent agent audit one Nestor Plan or Task, or one pull request by number, by default a subagent of the current client at the calling agent's model and effort or higher. Other arguments choose a CLI, model or effort by meaning: the word cli, another client name, or a model, version or effort unavailable in the client routes through an installed Codex, Claude or Antigravity (agy) CLI, falling back to the calling agent's model and effort when unavailable. For a Plan or Task, it audits the stored specification against the repository until delivered, then the delivered code against that specification, and logs the report in a linked Nestor note. For a pull request number, it audits its changes against its title and description. Use when the user or an agent asks to audit an item reference or pull request number; an agent invokes it on its own with the same arguments and ends with the report as the result. Do not use for a self-review."
-argument-hint: "<plan-or-task-id-or-slug|pr-number> [cli] [codex|claude|agy] [model] [effort]"
+argument-hint: "<plan-or-task-id-or-slug|pr-number> [since:<sha>] [cli] [codex|claude|agy] [model] [effort]"
 ---
 
 # Nestor Audit
@@ -15,7 +15,7 @@ the model selection rule and routes the audit: each step lives in the reference 
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -43,8 +43,8 @@ This rule governs every audit and every read-only advisor consultation, in every
 
 ## 1. Invocation
 
-- Claude Code: `/nestor-beta:audit <ref|PR> [cli] [agent] [model] [effort]`.
-- Codex: `$nestor-beta:audit <ref|PR> [cli] [agent] [model] [effort]`.
+- Claude Code: `/nestor-beta:audit <ref|PR> [since:<sha>] [cli] [agent] [model] [effort]`.
+- Codex: `$nestor-beta:audit <ref|PR> [since:<sha>] [cli] [agent] [model] [effort]`.
 - Cursor: select the skill, then supply the arguments.
 
 An agent can also invoke the skill on its own, with the same arguments, when an audit is
@@ -61,6 +61,11 @@ for the audit.
 The first word is either a Nestor reference — an id, an id prefix or an exact slug — or a
 pull request number: digits only, with or without a leading `#`. Without a reference or a
 number, ask for one in one line and stop.
+
+Before forwarding the remaining words to the mode file, extract any optional `since:<sha>`
+token (a commit SHA for a targeted incremental code audit after a prerequisite propagation
+or assembly-conflict fix). Pass `since:<sha>` to the branch file and
+[references/brief.md](references/brief.md), never as a model, client or effort word.
 
 The word `cli` or `CLI`, anywhere among the other words, starts in CLI mode
 ([references/cli.md](references/cli.md)); without it, start in subagent mode

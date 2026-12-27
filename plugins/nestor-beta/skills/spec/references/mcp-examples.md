@@ -18,7 +18,7 @@ Create an autonomous code Task in the backlog. Its repository belongs to the Tas
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Reject invalid export dates",
@@ -41,14 +41,20 @@ Approve it next, with the pair this creation returned.
 ## Idea with several deliverables
 
 Create the root Plan first. Plans accept no `backlog`, `scheduledAt` or `template`.
-Create a sub-plan with `parentPlanId` when appropriate; its specification fills the same
-six fields for that group, and it inherits the root repository.
+Keep a cohesive Plan that fits in one reviewable PR flat with direct code Tasks. When the
+work warrants several PRs, create own-git sub-plans top-down with `parentPlanId` and
+`git: {}` (without `repository`, which belongs only on the root Plan) on every
+intermediate group and leaf. Respect non-mixed structure: a Plan holds either direct code
+Tasks or own-git sub-plans, never both and never a mix of own-git and legacy sub-plans
+(keep legacy mode by omitting `git` on an existing Plan that already has a completed
+direct Task or completed legacy sub-plan). Each sub-plan fills the same six specification
+fields for its own scope and inherits the root repository.
 
 ```json
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Export dated records",
@@ -65,6 +71,31 @@ six fields for that group, and it inherits the root repository.
 }
 ```
 
+For a multi-PR Plan, create each own-git sub-plan (groups and leaves) top-down with
+`parentPlanId` and `git: {}` (no `repository` field):
+
+```json
+{
+  "tool": "create_item",
+  "arguments": {
+    "version_hash": "2fa084743f5bd1368",
+    "scope": { "mode": "global" },
+    "type": "plan",
+    "title": "Validate export date input",
+    "parentPlanId": "4W1R",
+    "git": {},
+    "specification": {
+      "objective": "Reject invalid dates before querying records.",
+      "requirements": ["Reject malformed or out-of-range dates."],
+      "architecture": "Add date validation to the export input parser.",
+      "dataHandling": "Validate input in memory without storing new state.",
+      "errorHandling": "Return the documented validation error on invalid dates.",
+      "verificationPlan": ["pnpm test -- export-date"]
+    }
+  }
+}
+```
+
 Attach each complete code Task to the returned Plan id. New Tasks carry `backlog: true`;
 attached Tasks inherit the repository and need no duplicate Git context. Save dependencies
 once all ids are known:
@@ -73,7 +104,7 @@ once all ids are known:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -98,7 +129,7 @@ for full member content and matched preconditions, including completed work to p
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "rootItemId": "4W1R",
     "depth": 6,
@@ -123,7 +154,7 @@ and inherited repository instead of supplying the autonomous Git context below.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -158,7 +189,7 @@ Never patch `type` or migrate historical Task children automatically.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -186,7 +217,7 @@ autonomous Task without a question, using the latest pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "approve",
@@ -216,7 +247,23 @@ unfinished node or edge.
 A failed or lost write keeps the writes confirmed before it. Establish what exists, then
 resume from the confirmed identities without creating them again.
 
-## Requested readiness check
+## Expected PR order and requested readiness check
+
+After approving a Plan composed of own-git sub-plans, `spec` may call `delivery` (read-only,
+no version or ETag) to list the exact expected pull requests, parallel groups and merge
+order in the closing message:
+
+```json
+{
+  "tool": "manage_build",
+  "arguments": {
+    "version_hash": "2fa084743f5bd1368",
+    "scope": { "mode": "global" },
+    "id": "4W1R",
+    "operation": "delivery"
+  }
+}
+```
 
 Only when the user explicitly asks whether the saved work can be built, inspect it:
 
@@ -224,7 +271,7 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "206601fb13f8983b3",
+    "version_hash": "2fa084743f5bd1368",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "inspect"

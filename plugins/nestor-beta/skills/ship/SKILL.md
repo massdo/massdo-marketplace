@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -148,8 +148,9 @@ Rules for the header:
 - It never invents a missing procedure or skips past an opt-out.
 - It never bypasses the four blocking gates (data changes or database migrations, payment changes,
   server configuration changes, or steps reserved for a human), even in `yolo` or under `delegate`.
-- It never says "nothing to ship" unless there are zero open PRs targeting `main`, nothing to
-  release, and production already equals `main`.
+- It never says "nothing to ship" unless there are zero open PRs targeting `main` (including no
+  ready or blocked own-git sub-plan tree targeting `main`), nothing to release, and production
+  already equals `main`.
 
 ## 1. Derive the delivery sequence from `REMOTE/main`
 
@@ -197,6 +198,9 @@ Apply these exact handoffs between steps:
 
 1. **After `merge`:**
    - Receive `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns }`.
+   - An own-git sub-plan tree targeting `main` (ready or blocked) counts as work to merge: `merge`
+     never reports `0 open PRs targeting main` while such a tree exists, and outside `yolo` a ready
+     tree awaiting agreement or a blocked tree stops `ship` before `release` and `deploy`.
    - When `merge` reports `0 open PRs targeting main`, do not stop with "nothing to ship": continue
      with the remaining steps (`release`, `deploy`) using `baselineMainSha`.
    - Outside `yolo`, if all open PRs targeting `main` are blocked in `merge`, stop on `merge`'s
@@ -218,7 +222,8 @@ Apply these exact handoffs between steps:
    - Pass `previousProductionVersion`, `autoTriggeredRuns`, and `mergedPrs` to `deploy` so `deploy`
      waits if needed, verifies production, and delivers the manual testing checklist.
 4. **Nothing to ship:** announce "nothing to ship" in one concise sentence ONLY when `0 open PRs
-   targeting main`, nothing is to release, and production already equals `main`.
+   targeting main` (no standalone PR and no own-git sub-plan tree targeting `main`), nothing is to
+   release, and production already equals `main`.
 
 ## 3. `ship list` and `ship yolo`
 
