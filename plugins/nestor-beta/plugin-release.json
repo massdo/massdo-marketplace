@@ -1,5 +1,5 @@
 {
-  "version": "0.33.0",
-  "version_hash": "06601fb13f8983b3",
-  "changelog": "Persist audit triage in the audit note before corrections and resume directly at the correction step in deliver-task."
+  "version": "0.34.0",
+  "version_hash": "fa084743f5bd1368",
+  "changelog": "Support per-sub-plan pull requests, concurrent sub-plan delivery, bottom-up assembly in merge and ship, and safe post-merge branch and worktree cleanup."
 }

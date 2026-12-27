@@ -44,6 +44,24 @@ Nothing is displayed before the writes, even with this request. The detail follo
 status sentence, without the `detail` offer. Its repository, scheduling, identity and
 unrelated content stay intact.
 
+## Multi-PR Plan with own-git sub-plans
+
+The user invokes Spec on an idea spanning date validation, CSV serialization (which can
+progress alongside audit logging), and final integration tests.
+
+> A: [saves the root Plan, creates each own-git sub-plan top-down with `git: {}` and no `repository`, creates code Tasks and dependencies, approves the root Plan once, then reads `manage_build(operation: "delivery")` to list the expected PRs and merge order]
+> A: `gray_xerinae (dated CSV export)` is saved, ready to build.
+> Expected PRs and merge order:
+> 1. `amber_fox (date validation)` -> root Plan branch
+> 2. In parallel after `amber_fox`: `cobalt_duck (CSV serializer)` and `olive_wren (export audit log)` -> root Plan branch
+> 3. `silver_lynx (export integration checks)` -> root Plan branch
+> 4. `gray_xerinae (dated CSV export)` -> `main` (assembled on merge)
+> Type detail to see the detail.
+
+Nothing is displayed before the writes and approval. The expected PRs and merge order appear
+immediately after the status sentence, before `Type detail to see the detail.` (and are also
+included when the user requested the detail during the interview).
+
 ## Nine paths
 
 For each row, check both the visible exchange and the complete saved work. In every path,
@@ -83,7 +101,12 @@ No write follows an explicit stop received before saving.
 Every Plan and sub-plan keeps all six fields: `objective`, `requirements`, `architecture`,
 `dataHandling`, `errorHandling` and `verificationPlan`. Every code Task keeps its complete
 `context`, `steps[{action, verification}]` and `doneWhen`, plus justified dependencies.
-No child is left to specify later. Completed work is preserved.
+No child is left to specify later. Completed work is preserved. Own-git sub-plans carry
+`git: {}` without `repository`, never mix with direct code Tasks or legacy sub-plans under
+the same parent (staying legacy on an existing Plan that already contains a completed direct
+Task or completed legacy sub-plan), express ordering strictly through acyclic Task
+dependencies without overlapping files across independent sub-plans, and list expected PRs
+and merge order in the closing after approval.
 
 The `detail` offer and its answer change the display only and never condition a write.
 Use the resolved scope and each item's current matched version/ETag pair for writes;

@@ -25,7 +25,7 @@ it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Starting point
 
@@ -111,8 +111,27 @@ this skill again for each child.
 Choose the domain objects by deliverable:
 
 - One deliverable from an idea produces one autonomous Task with `template: "code"`.
-- Several deliverables produce a `type: "plan"` root and code Tasks. Use a sub-plan when
-  a group warrants its own specification; avoid a level containing a single task.
+- Several deliverables produce a `type: "plan"` root and code Tasks. Keep a cohesive Plan
+  that fits in one reviewable pull request flat with direct code Tasks; do not fragment a
+  small Plan into sub-plans.
+- When the work warrants several pull requests, decompose the root Plan into own-git
+  sub-plans, each delivering its own pull request targeting its parent Plan's branch. Size
+  each own-git sub-plan qualitatively (without an arbitrary line-count threshold): it must
+  carry one cohesive responsibility understandable on its own by a reviewer, leave the
+  repository buildable and testable on its branch once its prerequisites are merged, and be
+  split whenever it mixes independent features, unrelated layers, or two long independent
+  tasks that can advance in parallel.
+- Avoid a level containing a single task, with exactly two exceptions: (1) two long
+  independent tasks become two own-git sub-plans so they advance and review in parallel;
+  (2) shared cross-cutting work (an upfront foundation or a final integration/verification
+  stage) inside a Plan of own-git sub-plans becomes its own sub-plan to respect the
+  non-mixed structure below.
+- Respect non-mixed structure: a Plan holds either direct code Tasks or own-git sub-plans,
+  never both and never a mix of own-git and legacy sub-plans. Every sub-plan in an own-git
+  tree (intermediate groups and leaves alike) takes `git: {}` without `repository`, created
+  or patched top-down before approval. Legacy exception: on an existing Plan that already
+  contains a `completed` direct code Task or a `completed` legacy sub-plan, stay in legacy
+  mode and omit `git` on sub-plans so approval does not fail on mixed completed work.
 - An existing Plan stays the selected Plan; an existing Task stays the selected Task.
 
 A Plan holds the objective, requirements, architecture and documented choices, data
@@ -130,8 +149,14 @@ decision, title-only placeholder or child to specify in a later session.
 Record dependencies on each Task as `dependencies[{taskId, justification}]`. Explain
 the prerequisite result actually needed, with a non-empty justification, and show these
 edges with the specification. Review their usefulness; structural acceptance by the
-server does not prove their business relevance. Let the domain validate the graph and
-build selection instead of inventing ordering or reservation rules in this skill.
+server does not prove their business relevance. Express sub-plan order solely through Task
+dependencies so the domain derives the sub-plan graph. If the server rejects a cycle
+between sub-plans (`cyclePlanIds`, `edges`), re-split the sub-plans or extract the shared
+prerequisite into an earlier sub-plan. Keep independent sub-plans from editing the same
+files or sequential shared resources (such as two migrations claiming the same number);
+when an overlap cannot be avoided, add an explicit Task dependency between them. Let the
+domain validate the graph and build selection instead of inventing ordering or reservation
+rules in this skill.
 
 Keep one repository on the root Plan in `git.repository`; descendants inherit it. An
 autonomous code Task records its own repository. Record the checkout's `origin` URL in
@@ -193,7 +218,9 @@ Write with the resolved scope and version hash:
    the stored value, so send it complete. An eligible ordinary Task becomes a code Task
    through `template: "code"`; this does not change its Task type. Create a new root only
    from an idea or for a reorganised standalone Task.
-2. Create new sub-plans top-down using `parentPlanId`, and code Tasks with `planId`.
+2. Create new sub-plans top-down using `parentPlanId` (passing `git: {}` without
+   `repository` on every intermediate group and leaf of an own-git tree, or omitting `git`
+   when preserving an already-started legacy Plan), and create code Tasks with `planId`.
    Use `backlog: true` on every new Task. Plans have no backlog or scheduling fields;
    omit those fields from Plan calls. Keep existing Tasks' planning unchanged.
 3. Once all dependency ids exist, patch the concerned Tasks with their justified edges.
@@ -230,7 +257,11 @@ otherwise leave the ancestor unapproved, without widening the scope. Its conflic
 after your own change is expected and is not a concurrent edit.
 
 Do not inspect or reserve the build afterwards. Pending external prerequisites belong to
-build selection and reservation, not to a new validation of the specification. Only when
+build selection and reservation, not to a new validation of the specification. For an
+approved Plan containing own-git sub-plans, you may call
+`manage_build(operation: "delivery", id: rootPlanId)` (read-only, no reservation and no
+unrequested `inspect`) right after `approve` to list the exact expected pull requests,
+parallel groups and merge order in the closing message. Only when
 the user explicitly asks to check build readiness, confirm that the catalogue exposes
 `manage_build` with `operation: "inspect"`, call it on the selection and explain its
 effect using the closing rule below; it writes nothing. Never acquire a reservation, execute the cascade, or invoke
@@ -239,10 +270,13 @@ Build.
 ## User messages
 
 Close with one short message: cite the selection using Nestor's item citation rule, say
-that it is saved and give its actual status in plain words, then add "Type detail to see
-the detail." in the user's language, unless the detail is already shown. The statuses
+that it is saved and give its actual status in plain words, then — for a Plan with own-git
+sub-plans — list the expected pull requests and their merge order (including parallel
+groups, from `manage_build(operation: "delivery")`), then add "Type detail to see
+the detail." in the user's language, unless the detail is already shown (in which case the
+full detail includes that PR and merge-order list too). The statuses
 are: ready to build; draft, not approved; saved, approval postponed. Add no business
-summary and no build command. This closing replaces Nestor's per-mutation report. When
+summary before the writes and no build command. This closing replaces Nestor's per-mutation report. When
 the project was inferred from Git rather than named, name it in the status sentence.
 
 When a write fails, say what was not saved or approved and the action needed. Never

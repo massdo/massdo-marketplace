@@ -2,7 +2,7 @@
 name: nestor-beta
 description: Extension of the nestor skill. Use whenever code is written from Nestor tasks, and whenever a branch, a commit or a pull request is created or updated for such code, to trace those tasks in the pull request footer and keep their ids and slugs out of branch names, commit subjects and pull request titles. Trigger even when the user mentions neither a footer nor traceability, in any language. Do not trigger for journal operations that involve no code change.
 metadata:
-  pluginVersion: "0.33.0"
+  pluginVersion: "0.34.0"
 ---
 
 # Nestor Beta
@@ -12,7 +12,7 @@ rules that link code to the Nestor tasks it implements.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Trace tasks in the pull request footer
 
@@ -53,6 +53,13 @@ to a session or page of such an agent (for example `claude.ai/code` or
   task that is only mentioned as a dependency stays out.
 - A partial contribution may be listed: the footer links a task to the code, it does
   not declare the task finished.
+- For an own-git sub-plan pull request (`ownGit: true`), list only that sub-plan and its
+  own contributing tasks: never include a parent plan or a prerequisite sub-plan, even
+  when a prerequisite's code is merged into the sub-plan's branch.
+- For a parent or root plan pull request opened at assembly, list that plan, every
+  descendant sub-plan it assembles, and their contributing tasks, each slug once.
+- For a flat plan, an autonomous task, or a legacy sub-plan without `ownGit`, keep the
+  shared pull request footer covering the contributing plan and tasks as before.
 
 Keep the footer true as the pull request evolves: keep every slug already listed and add
 the new ones, and adjust the title when the scope changes.

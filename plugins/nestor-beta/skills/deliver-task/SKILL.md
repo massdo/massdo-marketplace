@@ -1,7 +1,7 @@
 ---
 name: deliver-task
 description: "Deliver one existing Nestor Task outside any Plan or one root Plan. A code Task, a root Plan or an ordinary Task whose deliverable is a pull request goes from specification (with an advisor, escalating only on a major blockage) to an open, audited pull request targeting main by default, chaining spec, audit and build with audit rounds and per-round models configurable in plain words; if specification reorganises a standalone Task into a root Plan, the chain continues on that Plan. Any other ordinary Task takes the non-code rail: frame it, prepare drafts with a source for each element, show the result and act only after a human's go. Use when the user or an agent asks to deliver a Task or root Plan by id or slug; an agent invokes it on its own with the same arguments, and only major blockages go to whoever asked. Do not use for a Task attached to a Plan, a sub-plan, only one step, or to merge a pull request."
-argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [audit instructions]"
+argument-hint: "<plan-or-task-id-or-slug> [target:<branch>] [--worktree] [--parallel] [audit instructions]"
 ---
 
 # Nestor Deliver Task
@@ -12,7 +12,7 @@ only chains them.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -59,6 +59,9 @@ Read the rest by meaning, not by position, once:
 - Target branch: `target:<branch>`, `prod` (an alias for `main`), or a target branch stated in
   plain words in the request (for example asking to target another branch instead of `main`).
 - `--worktree`: build and code-audit fixes run in a linked Git worktree.
+- `--parallel` (or a plain-language request for parallelism): for a root Plan composed of
+  own-git sub-plans, run independent leaves in parallel waves with `--worktree` workers when
+  the client supports native subagents ([references/sub-plans.md](references/sub-plans.md)).
 - Audit instructions: plain-language audit counts, phases and per-round models, or raw `audit`
   words such as `cli <agent> <model> <effort>`, parsed into an audit plan as
   `### Audit plan and cycles` describes. These instructions configure the `spec` and `code`
@@ -100,7 +103,7 @@ For a standalone Task:
   nothing remains to run and stop).
 - Any other state, such as building, blocked, in review or cancelled: say so and stop.
 
-For a root Plan:
+For a flat or legacy root Plan (no own-git sub-plans):
 
 - Not reserved, with no work branch or pull request recorded, and no member started, completed,
   blocked, in review, cancelled, archived or trashed: step 1 if the Plan or any member is not
@@ -110,6 +113,26 @@ For a root Plan:
   and stop).
 - Any other state, such as partially completed, building, blocked, in review, cancelled or
   reserved: say so and stop.
+
+For a root Plan with own-git sub-plans (`manage_build(operation: "delivery")` returns
+`kind: "group"` on the root):
+
+- Unapproved (and no member started, completed, blocked, in review, reserved, cancelled,
+  archived or trashed): step 1 (`spec`), then step 2 (sync root `git.targetBranch` and spec
+  audit on the root Plan), then route step 3 to [references/sub-plans.md](references/sub-plans.md).
+- Approved, with no work branch recorded and no leaf started or completed: step 2 (sync root
+  `git.targetBranch` and spec audit on the root Plan, even if already audited), then route
+  step 3 to [references/sub-plans.md](references/sub-plans.md).
+- Approved with partial progress (at least one leaf started or completed, or a parent branch
+  already created — including when all leaves are completed with no root PR, since `merge`/`ship`
+  opens it): sync root `git.targetBranch` if absent, then enter
+  [references/sub-plans.md](references/sub-plans.md) directly (skipping cleared leaves,
+  resuming build, propagation or audit on remaining leaves, and running the assembly trial).
+- Immediate tree-wide blockers: any active foreign reservation on a parent/group Plan or an
+  actively `building` leaf (unblocked and not `need_review`), any `archived`, `trashed` or
+  `cancelled` member, or any `structure`, `cycle` or `untrusted` error in `delivery`. A leaf
+  that is `blocked`, `need_review` (even with a server-retained reservation), or has a draft PR
+  with an open question is isolated with its dependents while independent branches finish.
 
 Never take over another execution's reservation.
 
@@ -165,7 +188,9 @@ a question to the user or a stop given here.
    the reference with that new root Plan's slug and ensure its `git.targetBranch` matches the
    resolved target.
 3. **Build**, in a new subagent of the client, which starts from the approved specification
-   alone. Its prompt explicitly asks it to run `build` with the reference, the resolved
+   alone. When the approved root Plan groups own-git sub-plans (`kind: "group"` in `delivery`),
+   hand steps 3–4 and closing over to [references/sub-plans.md](references/sub-plans.md) instead
+   (never opening the root PR or merging). Otherwise, its prompt explicitly asks it to run `build` with the reference, the resolved
    `target:<branch>` (`target:main` by default) and `--worktree` if given, and to return the
    pull request and the worktree path. Add nothing else: what the build lacks belongs in the
    specification. If it returns anything but a delivery (refusal, blockage, requested review,
@@ -290,7 +315,9 @@ item citation rule and give the pull request link, which audit rounds ran (or we
 when customized, any audit points set aside (including those from a triage resumed from an
 audit note) and any corrections pushed after the last audit.
 End with the next step: review and merge, with `ship` when the target is `main`, the only
-branch it handles. If the pull request is in draft for an open question, the next step is the
-answer to that question, not the merge. Never merge, wait for CI, publish or deploy.
+branch it handles. For a root Plan with own-git sub-plans, list every sub-plan in
+`delivery.assemblyOrder` per [references/sub-plans.md](references/sub-plans.md) without opening
+the root PR. If the pull request is in draft for an open question, the next step is the answer
+to that question, not the merge. Never merge, wait for CI, publish or deploy.
 
 On the non-code rail, finish as [references/non-code.md](references/non-code.md) says.

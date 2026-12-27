@@ -1,7 +1,11 @@
 # Details of the pull requests
 
 1. **Header.** One line: the repository and the number of PRs in each state.
-2. **One block per PR**, ready ones first, then blocked, then out of selection. The title carries
+2. **One block per PR or own-git plan tree**, ready ones first, then blocked, then out of
+   selection. An own-git plan tree targeting `main` (`references/plan-assembly.md`) renders as one
+   candidate block showing the root Plan, its assembly order, and each leaf sub-plan PR's status,
+   audit clearance, and any blocker (which blocks the entire tree); a non-`main` PR that belongs
+   to such a tree is listed inside its tree rather than as out of selection. The title carries
    the link and says what the PR does in plain words, drawn from the diff and the Nestor items, not
    a translation of its title. Then four lines:
    - **What it changes:** the effect for the user or the product, in one sentence.
@@ -10,9 +14,10 @@
    - **Task:** the items of its footer, cited with Nestor's item citation rule, or the missing
      footer and the decision it needs.
 3. **End.** **If I merge**: what the merges start automatically — CI, a release, a deployment, or
-   nothing published. **Next**: any remaining manual step such as `release` or `deploy`, named
-   without running it. Local work — name the worktrees that hold some, count the clean ones — in
-   one sentence when it matters. Then the same proposed action block.
+   nothing published — plus eligible merged branches and linked worktrees scheduled for cleanup
+   (`references/cleanup.md`). **Next**: any remaining manual step such as `release` or `deploy`,
+   named without running it. Local work — name the worktrees that hold some, count the clean
+   ones — in one sentence when it matters. Then the same proposed action block.
 
 SHAs, check names, GitHub states, protections, refusals and sources (file and line) appear only when
 the user asks again or when they block a PR, and then in plain words.

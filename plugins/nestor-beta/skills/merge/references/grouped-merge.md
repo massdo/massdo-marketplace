@@ -11,7 +11,11 @@ Every candidate that is ready or "ready once …", whatever its risk, after all 
 section 2: GitHub marks the originals as merged even when their own protections are not met, so
 nothing else catches a missing review or a wrong footer. Its own CI, when only waiting, to launch or
 to run again after a branch update, is replaced by the grouped PR's; a failed one still blocks it.
-Order: dependencies first, then the oldest PR.
+Order: dependencies first, then the oldest PR. When ready standalone PRs coexist with a ready
+own-git plan tree (`references/plan-assembly.md`), test the plan assembly together with the group
+before proposing or pushing; on `"one by one"`, still assemble each plan tree into its root PR
+first (never merge a leaf sub-plan directly into `main`), then merge the root PR and standalone
+PRs one by one.
 
 Do not group, say why in one sentence and merge one by one when the repository refuses merge
 commits, its merge command squashes or rebases, `main` has a merge queue, or its instructions forbid
@@ -43,8 +47,9 @@ in it and its CI did not fail, else to replace it.
 Shall I do it? Reply "yes", "one by one" or "details".
 ```
 
-- **"yes"** covers the group branch, the grouped PR, its CI, its merge and the deletion of that
-  branch, for those PRs at those heads.
+- **"yes"** covers the group branch, the grouped PR, its CI, its merge, the deletion of that
+  branch, and post-merge cleanup of eligible merged branches and linked worktrees
+  (`references/cleanup.md`), for those PRs at those heads.
 - **"one by one"** is the agreement to merge the same list in the same order, one PR after the other,
   with the branch updates and the CI each one needs, even if not announced, by the documented method
   or else with a merge commit. When this publishes more than the group does, the `⚠` line says so.
@@ -79,7 +84,9 @@ Shall I do it? Reply "yes", "one by one" or "details".
    GitHub needs some seconds. Each `state` must be `MERGED`. Report one that stays open with its
    cause, and never close it by hand.
 6. Remove the temporary worktree, then delete the group branch, local and remote; one that GitHub
-   already deleted is not a failure. Never delete the originals' branches.
+   already deleted is not a failure. Once the merge into `main` is confirmed and fetched, clean up
+   eligible merged original branches and linked worktrees (and any assembled plan tree) per
+   `references/cleanup.md`.
 
 ## When it fails
 

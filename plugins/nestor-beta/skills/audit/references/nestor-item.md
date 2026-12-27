@@ -12,8 +12,9 @@ An archived or trashed item cannot receive a link: stop before launching the aud
 For a Plan, or a code Task attached to one, read the whole subtree of its root Plan, with
 every member's complete content.
 
-The effective Git context is the root Plan's, otherwise the autonomous code Task's. An
-ordinary Task has none.
+The effective Git context comes from the nearest own-git Plan (`ownGit: true`) walking up
+`parentPlanId` to the root Plan (the root Plan for a flat Plan or a legacy sub-plan with
+`ownGit` absent), otherwise the autonomous code Task's. An ordinary Task has none.
 
 ## Check the repository
 
@@ -44,14 +45,31 @@ it gives the auditor to a full SHA.
   `origin/<targetBranch>`, or of `origin`'s default branch, and `origin/<workBranch>`; head
   is `origin/<workBranch>`.
 
-When a delivery is found, the audit runs in code mode on the changes `git diff <base> <head>`.
-Otherwise it runs in spec mode against the SHA of `origin/<targetBranch>`, or of `origin`'s
-default branch as `git ls-remote --symref origin HEAD` names it.
+When a delivery is found and `base !== head`, the audit runs in code mode on the changes
+`git diff <base> <head>`. Otherwise — including any empty parent branch (`base === head`) —
+it runs in spec mode against the SHA of `origin/<targetBranch>`, or of `origin`'s default
+branch as `git ls-remote --symref origin HEAD` names it. Never run a code audit on an empty
+diff.
 
-A code Task attached to a Plan, or a sub-plan, shares the root Plan's pull request and work
-branch with its siblings, so they do not prove its own delivery. It counts as delivered only
-once its own work is: a Task whose `completionEvidence` records a commit and a pull request,
-a sub-plan with at least one such code Task. Until then, it runs in spec mode.
+- **Own-git leaf sub-plan (`ownGit: true`, `kind: "leaf"`):** runs in code mode ONLY when
+  all of its active code Tasks are `completed` AND its own PR or branch has commits ahead of
+  its base (`base !== head`). Otherwise it stays in spec mode.
+- **Grouping Plan (`kind: "group"`):** stays in spec mode when it has no PR of its own or
+  when its parent branch has no commits ahead of its base (`base === head`).
+- **Legacy sub-plan (`ownGit` absent) or attached code Task:** shares its context Plan's
+  pull request and work branch with its siblings, so they do not prove its own delivery. It
+  counts as delivered only once its own work is: a Task whose `completionEvidence` records a
+  commit and a pull request, or a legacy sub-plan with at least one such code Task. Until
+  then, it runs in spec mode.
+
+For an own-git sub-plan in code mode, call
+`manage_build(operation: "delivery", id: rootPlanId)` to read `prerequisitePlanIds` and
+resolve each prerequisite's merged head or merge commit SHA.
+
+When `since:<sha>` is supplied in code mode, resolve `<sinceSha>` to its full commit SHA
+(confirming it is an ancestor of `<head>`). Pass `<sinceSha>` and `<head>` to the brief so
+the auditor runs an incremental delta audit on `<sinceSha>..<head>` instead of a full diff
+review.
 
 ## Write the item's part of the brief
 
@@ -73,7 +91,18 @@ work, that the dependencies are justified, and which risks the architecture carr
 
 For a code Task attached to a Plan, or a sub-plan, the brief also gives the auditor this
 rule: judge only the audited item. The root Plan and its other members are context: in code
-mode, their changes in the diff are neither issues nor outside the scope.
+mode, their changes in the diff are neither issues nor outside the scope. For an own-git
+sub-plan with merged prerequisites (`prerequisitePlanIds`), include the PR diff, the
+prerequisite head and merge SHAs, and the rule to judge only the sub-plan's own work while
+ignoring prerequisite code (recommending `git log --first-parent <prBase>..<head>` when
+propagation merges are interleaved).
+
+When `since:<sha>` is provided in code mode, replace the full-diff review instruction with
+an incremental instruction: examine ONLY the changes added in `<sinceSha>..<head>` outside
+merged prerequisite commits (merge integration, conflict resolution, and adaptation
+commits), checking regressions, bugs, missing tests, or deviations introduced by that delta,
+without reporting earlier criteria already satisfied before `<sinceSha>` or prerequisite
+code.
 
 ## Log the report
 

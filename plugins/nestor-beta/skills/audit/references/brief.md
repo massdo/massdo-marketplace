@@ -18,6 +18,16 @@ In code mode, the brief asks the auditor to check `git diff <base> <head>` again
 reference that the branch file names: criteria not met, bugs and regressions, missing or
 weakened tests, and changes outside the scope.
 
+- When the branch file supplies merged prerequisite SHAs for an own-git sub-plan, judge only
+  the sub-plan's own work and ignore prerequisite code (using
+  `git log --first-parent <prBase>..<head>` when propagation merges are interleaved).
+- When the branch file supplies an incremental `since:<sha>` range (`<sinceSha>..<head>`),
+  replace the full-diff review instruction with an incremental one: inspect ONLY the changes
+  added in `<sinceSha>..<head>` outside merged prerequisite commits (merge integration,
+  conflict resolution, and adaptation commits) for regressions, bugs, missing tests, or
+  deviations introduced by that delta, without flagging criteria already satisfied before
+  `<sinceSha>` or prerequisite code.
+
 ## Auditor rules
 
 In every mode, the brief gives the auditor these rules:

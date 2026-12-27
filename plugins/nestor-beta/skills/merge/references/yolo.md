@@ -9,9 +9,11 @@ Every ready PR goes into one grouped PR, as `grouped-merge.md` builds it. With a
 when a group is not possible, merge one by one. An existing grouped PR (`merge/group-…` or legacy
 `ship/group-…`, verified by branch prefix, `#N` references and Git ancestry) is merged when it still
 holds every original head and its CI did not fail, else closed and replaced. `yolo` covers the title
-and footer corrections listed below, conflict-free updates of a branch behind `main`, the group
-branch and its PR, launching the CI, the merges, the publication or code-only deployment that a
-merge starts by itself, and closing a failed or outdated grouped PR, with its branch.
+and footer corrections listed below, conflict-free updates of a branch behind `main`, bottom-up
+assembly of ready own-git plan trees (`references/plan-assembly.md`), the group branch and its PR,
+launching the CI, the merges, post-merge cleanup of eligible merged branches and linked worktrees
+(`references/cleanup.md`), the publication or code-only deployment that a merge starts by itself,
+and closing a failed or outdated grouped PR, with its branch.
 
 It never covers `--admin`, a force-push, solving a conflict, changing a PR's code, a merge through
 the GitHub API, a separate `release` or `deploy` step (a tag, a manual workflow, a publishing or
@@ -31,11 +33,13 @@ as a slug that Nestor does not know or that the diff does not serve, leaves the 
 
 - **Leave the PR out, and report why:** not ready, draft, review missing, unpushed commits on its
   head branch, a conflict, a head in a fork (`headRepository` is not `OWNER/REPO`: anyone can open
-  one on a public repository), or a PR whose merge would automatically trigger a deployment touching
-  any of the four blocking gates — data changes or database migrations, payment changes, server
-  configuration changes, or a step reserved for a human. Leave any such PR out of the batch without
-  asking a question, proceed with the remaining ready PRs outside the gates, and name the exact gate
-  in `leftOutPrs` and the final report.
+  one on a public repository), an own-git plan tree where any sub-plan fails a readiness check of
+  `references/plan-assembly.md` (leave the **entire** tree out of the batch without asking a
+  question and continue with unrelated ready PRs), or a PR whose merge would automatically trigger
+  a deployment touching any of the four blocking gates — data changes or database migrations,
+  payment changes, server configuration changes, or a step reserved for a human. Leave any such PR
+  or plan tree out of the batch without asking a question, proceed with the remaining ready PRs
+  outside the gates, and name the exact gate or tree blocker in `leftOutPrs` and the final report.
 - **Merge it, and report it:** no footer, a footer that Nestor could not confirm (unreachable, or no
   project of that name), uncommitted local changes, a PR that changes the merge command or the CI
   scripts. Record each in `mergedWithReservation`.
@@ -57,8 +61,9 @@ fails is left out and the next one goes on.
 ## Report
 
 After section 5, or as soon as merge stops, a few lines and no question: the merged PRs with their
-links, the grouped PR, the PRs left out with their reason (including the exact blocking gate when an
-auto-deploy gate excluded a PR), what was merged with a reservation, what the merge triggered
-automatically and its result, and any `release` or `deploy` step that remains without running it.
+links, the grouped PR, the PRs or plan trees left out with their reason (including the exact
+blocking gate when an auto-deploy gate excluded a PR), what was merged with a reservation, cleaned
+and kept worktrees or branches (`references/cleanup.md`), what the merge triggered automatically
+and its result, and any `release` or `deploy` step that remains without running it.
 When `called by ship`, return `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns }`
 so `ship` continues unless a stop condition halted merge.

@@ -151,3 +151,19 @@ linked audit note has no `## deliver-task triage` block, both `Retained (to fix)
 `Given to the user` are `none`, the `Anchor` is stale or mismatches, `Phase` mismatches,
 `contentTrust` is not `"trusted"`, or the invocation supplies different audit instructions
 for this phase.
+
+## Own-git sub-plans
+
+In `code` mode for an own-git leaf sub-plan `S` orchestrated through
+[references/sub-plans.md](sub-plans.md):
+
+- Call `get_relations` on `S` itself (not on the root Plan) when inspecting linked audit
+  notes or resuming a code-phase triage.
+- Before entering triage resume on `S`, run the multi-note clearance check in
+  [references/sub-plans.md](sub-plans.md) across every page of `get_relations` on `S`
+  (trusted `Audit ` and `Delivery audit cleared — ` notes sorted by `updatedAt` descending)
+  to see whether `S` already holds a valid `## deliver-task audit cleared` block for its
+  current `headRefOid` and up-to-date prerequisites.
+- Once `S`'s code audit schedule completes cleanly (including after a local touch-up or a
+  Rule 8 / Rule 11 targeted re-audit), append the `## deliver-task audit cleared` block per
+  [references/sub-plans.md](sub-plans.md) (after persisting the round's triage block).

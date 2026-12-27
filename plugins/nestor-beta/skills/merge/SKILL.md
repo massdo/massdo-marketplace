@@ -12,7 +12,7 @@ the English uppercase workflow title.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "206601fb13f8983b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -37,6 +37,8 @@ Read a reference file only when its condition holds:
 | [references/yolo.md](references/yolo.md) | the argument is `yolo`, before anything else |
 | [references/details.md](references/details.md) | the user asks for the details or an explanation, or in `list` |
 | [references/grouped-merge.md](references/grouped-merge.md) | at least two candidates are ready, "ready once" included, before proposing |
+| [references/plan-assembly.md](references/plan-assembly.md) | an open PR targets a non-`main` branch or names a grouping Plan |
+| [references/cleanup.md](references/cleanup.md) | proposing a merge or cleaning up after a confirmed merge into `main` |
 | [references/auto-publish.md](references/auto-publish.md) | section 3 finds a workflow, script or instruction that may act on merge |
 
 **After a compaction or a resumed session, read this file and the reference files in use
@@ -103,8 +105,10 @@ Start from the evidence, not from the user's description of it.
    the full SHA. No `main` on the remote: explain the blocker and stop.
 3. **Every open PR.** `gh pr list` silently stops at 30, so walk every page:
    `gh api --paginate "repos/OWNER/REPO/pulls?state=open&per_page=100" --jq '.[] | [.number, .base.ref, .draft, .head.sha[0:7], .title] | @tsv'`.
-   PRs whose base is `main` are the candidates; the others are out of selection, shown in the
-   details with the base they target.
+   PRs targeting `main` are candidates. Also inspect non-`main` PRs and any PR naming a grouping
+   Plan via [references/plan-assembly.md](references/plan-assembly.md): an own-git plan tree
+   targeting `main` counts as candidate work targeting `main`, while unrelated non-`main` PRs stay
+   out of selection.
 4. **This machine.** For each worktree of `git worktree list --porcelain`,
    `git -C <path> status --porcelain=v1 --branch` shows uncommitted changes and
    `git -C <path> log --oneline HEAD --not --remotes` the unpushed commits;
@@ -123,37 +127,26 @@ gh pr checks N --repo OWNER/REPO --required
 gh pr diff N --repo OWNER/REPO
 ```
 
-- **Pinned evidence.** Keep the full `headRefOid` and baseline with the evidence, and read head,
-  base and `main` again before reporting. If one changed, assess the new pair from scratch.
-- **Draft.** `isDraft` true is not ready; do not infer it from `mergeStateStatus`.
-- **Conflicts.** `mergeable` must be `MERGEABLE`. GitHub computes it lazily: on `UNKNOWN`, read
-  again a few times after a few seconds. Still `UNKNOWN` is not a green light.
-- **Merge state.** `mergeStateStatus` must be `CLEAN`, "ready once" conditions excepted. Report
-  `BEHIND`, `BLOCKED`, `DIRTY`, `UNSTABLE` and `UNKNOWN` for what they mean.
-- **Checks.** Read separately what `main` requires: `gh pr checks --required`, the classic
-  protection `gh api repos/OWNER/REPO/branches/main/protection`, and every page of
-  `gh api --paginate "repos/OWNER/REPO/rules/branches/main?per_page=100"`. A 404
-  `Branch not protected` means no classic protection, and the rulesets still decide; any other
-  refusal or a truncated answer means unknown, not none. Every required check must have
-  succeeded **on `headRefOid`**: pending, failed, cancelled, skipped, missing or never started is
-  not green. When the rollup does not give a check's SHA, read its run. Tell apart no CI
-  configured, no check required, a required check not green, and unknown requirements: an empty
-  list alone proves none of them.
-- **Reviews.** `CHANGES_REQUESTED` or `REVIEW_REQUIRED` is blocked. An empty `reviewDecision`
-  means no review needed only when the protections agree. Approvals must apply to this head.
-- **Dependencies.** A base that is another PR's head, a "depends on #N", the same lines or the
-  same version bumped twice: each fixes an order, or a PR to recheck after the other merges.
-- **Local work.** With uncommitted changes or unpushed commits on the PR's head branch, its remote
-  head may not be what the author means to ship: say so in State and, when it blocks, ask in the
-  proposed action.
-- **Diff.** Look for what the title does not say, such as a workflow, release, deployment,
-  migration, payment or server configuration file. Keep what you ran or read yourself (command,
-  result, commit) apart from what the description only claims, which stays unverified. A diff
-  against another base does not prove how it lands on `main`.
+- **Pinned evidence.** Keep the full `headRefOid` and baseline; reread head, base and `main` before
+  reporting, and reassess from scratch if any changed.
+- **Draft, conflicts and state.** `isDraft` true is not ready. `mergeable` must be `MERGEABLE`
+  (re-poll `UNKNOWN` briefly; still `UNKNOWN` blocks). `mergeStateStatus` must be `CLEAN` outside
+  "ready once" conditions; report `BEHIND`, `BLOCKED`, `DIRTY`, `UNSTABLE` and `UNKNOWN` accurately.
+- **Checks.** Read `gh pr checks --required`, `gh api repos/OWNER/REPO/branches/main/protection`
+  (404 means no classic protection, rulesets still apply; other errors mean unknown), and all pages
+  of `gh api --paginate "repos/OWNER/REPO/rules/branches/main?per_page=100"`. Every required check
+  must succeed **on `headRefOid`** (inspect the run if the rollup omits the SHA). Distinguish no CI
+  configured, no check required, a required check not green, and unknown requirements.
+- **Reviews, dependencies and local work.** `CHANGES_REQUESTED` or `REVIEW_REQUIRED` blocks;
+  approvals must match `headRefOid`. Track PR dependencies, overlapping lines or version bumps.
+  Report uncommitted or unpushed local work in State and ask before merging when it blocks.
+- **Diff.** Check what the title omits (workflows, releases, deployments, migrations, payments,
+  server config). Separate verified commands/reads from unverified PR claims. A diff against a
+  non-`main` base does not prove how it lands on `main`.
 
-Unknown, inconclusive or missing is never a green light, "ready once" conditions excepted. When a
-check needs a checkout, use a clean temporary worktree at the examined head, outside the user's
-working tree, and remove it afterwards; local CI waits for the agreement.
+Unknown, inconclusive or missing never passes outside "ready once" conditions. For checkout-based
+checks, use a clean temporary worktree outside the user's tree and remove it afterwards; local CI
+waits for agreement.
 
 ### Repository merge and check instructions
 
@@ -211,24 +204,19 @@ Read the items in the Nestor project named after `REPO`: `get_project` once, wit
 `name`. When none carries that exact name, the references stay unverified: say so and ask which
 project holds the repository. Then check:
 
-- **Format.** Exact slugs, never ids, separated by a comma and a space, none twice, on the last
-  line once a trailing agent attribution block is ignored, as the `nestor-beta` skill defines it
-  ("Generated with …", a session link, a rule). That block is at most one non-blocking line in the
-  details. Any other line after the footer, a second `nestor tasks:` line included,
-  makes it invalid.
-- **Existence.** Read the slugs with `get_item`, five per call in `ref`, with
-  `scope: { mode: "project", projectId }` and `known` of the same length: the held matched
-  `{ version, etag }` pair when the content is held, which `unchanged: true` keeps, else `null`.
-  Each must be a Task or a Plan of that project.
-- **Correspondence.** The diff contributes to each listed item; for a Plan, to at least one code
-  Task of its subtree, through `planId` and `parentPlanId`. A partial contribution is enough. An
-  item listed only as a dependency does not belong. Never infer from a resembling title.
-- **Grouped deliveries.** A PR that brings other PRs or an intermediate branch into `main` keeps
-  every slug of their footers; name each slug that was lost.
+- **Format.** Exact slugs (no ids), comma-space separated, none repeated, on the last line once a
+  trailing agent attribution block is ignored as `nestor-beta` defines it; any other line after the
+  footer, a second `nestor tasks:` line included, invalidates it.
+- **Existence.** Read slugs via `get_item`, up to five per call in `ref`, with
+  `scope: { mode: "project", projectId }` and aligned `known` (`{ version, etag }` when held, else
+  `null`). Each must be a Task or Plan in that project.
+- **Correspondence and grouped deliveries.** The diff contributes to each listed item (for a Plan,
+  to at least one code Task of its subtree); dependencies alone do not belong. Own-git sub-plan PRs
+  list only that sub-plan and its tasks; grouped or assembled PRs keep every slug of their child
+  footers once (name any lost slug).
 
-A failing title or footer blocks the PR until it is corrected. A missing footer alone does not
-block: say it is missing and let the user confirm that the PR serves no Task or Plan. When Nestor
-cannot be reached, the references stay unverified: say so, without treating it as a pass.
+A failing title or footer blocks the PR until fixed. A missing footer alone does not block: report
+it and let the user confirm no Task or Plan applies. Unreachable Nestor leaves references unverified.
 
 ### State and risk
 
@@ -271,15 +259,18 @@ Shall I do it? Reply "yes" or "details".
   agreement covers exactly that list and that order.
 - **(c)** It also names, as plainly, the merge method when it needs confirming ("with a merge
   commit, like the previous PRs"), a PR without a footer ("though it names no Nestor Task or
-  Plan"), the repository's merge command, the local CI to run, the CI to launch or await and every
-  branch update, including those that earlier merges will require.
+  Plan"), any own-git plan tree assembly (`references/plan-assembly.md`), the repository's merge
+  command, the local CI to run, the CI to launch or await, every branch update, and the eligible
+  merged branches and linked worktrees scheduled for post-merge cleanup (`references/cleanup.md`).
 - **(d)** The `⚠` line appears only when the action automatically triggers a publication — a tag,
   a release, a package, a version notification — or a deployment.
 - **(e)** When the next action is blocked, propose what unblocks it ("Remove `gray_xerinae`, which
   Nestor does not know, from the footer of #18") or name the decision only the user can make ("Tell
   me which Nestor project holds this repository"), and adapt the reply line to it. When all open
-  PRs targeting `main` are blocked outside `yolo`, stop on that unblocking proposal.
-- **(f)** When `0 open PRs targeting main` exist: if invoked alone, state that `0 open PRs targeting main`
+  PRs targeting `main` are blocked outside `yolo` (including any blocked own-git plan tree
+  targeting `main`), stop on that unblocking proposal.
+- **(f)** When `0 open PRs targeting main` exist (meaning neither standalone PRs nor ready or
+  blocked own-git plan trees target `main`): if invoked alone, state that `0 open PRs targeting main`
   are open and stop without saying "nothing to ship"; if `called by ship`, report that single status
   line and return `{ baselineMainSha, mergedPrs: [], mergedWithReservation: [], leftOutPrs: [], autoTriggeredRuns: [] }`
   so `ship` continues.
@@ -338,10 +329,13 @@ What remains, a retry, a revert or a cleanup is a new action and needs a new agr
    deployment, tagging each entry with `effect` (`deploy` vs `release`) and target `component` when
    the repository distinguishes components; never classify plain post-merge CI test runs as
    production deployments.
-2. Never run a separate `release` or `deploy` step. When invoked alone and a manual release or
+2. Clean up eligible merged branches and linked worktrees per [references/cleanup.md](references/cleanup.md)
+   once `REMOTE/main` reflects the merge (including every branch and linked worktree of any merged
+   own-git plan tree), reporting anything kept and why.
+3. Never run a separate `release` or `deploy` step. When invoked alone and a manual release or
    production deployment remains, mention `release` or `deploy` in one sentence without running it.
-3. Report each result — merged, pending, failed, auto-triggered — in one or two sentences with its
-   link.
+4. Report each result — merged, pending, failed, auto-triggered, cleaned or kept — in one or two
+   sentences with its link.
 
 ## Relay contract with `ship`
 
