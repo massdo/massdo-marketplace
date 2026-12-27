@@ -12,7 +12,7 @@ the English uppercase workflow title.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2fa084743f5bd1368" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
 
 ## Modes
 
