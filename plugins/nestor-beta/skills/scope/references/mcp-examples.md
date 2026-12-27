@@ -1,0 +1,105 @@
+# MCP call examples
+
+Use these input shapes as a reference and replace sample ids, project names, titles,
+versions, and ETags with live values. Always pass `"version_hash": "2f0dbd65057d382e4"`
+and the resolved scope. Follow the server's live tool catalogue if a field differs.
+
+## Resolve the target project
+
+Look up a project by exact name (used for a named project or a Git-inferred repository
+name):
+
+```json
+{
+  "tool": "get_project",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "name": "client-billing"
+  }
+}
+```
+
+Look up a project by exact id when the user supplies one:
+
+```json
+{
+  "tool": "get_project",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "projectId": "4W1R"
+  }
+}
+```
+
+Only when an exact lookup for a user-named project returns `NOT_FOUND`, search for active
+candidates to present to the user for confirmation:
+
+```json
+{
+  "tool": "search_project",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "query": "billing"
+  }
+}
+```
+
+## Create one ordinary task
+
+Save the framed need as an ordinary task (`type: "task"`). Omit `template`,
+`specification`, `git`, `planId`, and `parentTaskId`. Omit `backlog`, `scheduledAt`,
+`dueAt`, and `priority` unless explicitly requested. Omit any empty section from `body`.
+
+```json
+{
+  "tool": "create_item",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "scope": { "mode": "project", "projectId": "4W1R" },
+    "type": "task",
+    "title": "Send overdue invoice reminders",
+    "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 7 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 7 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Whether to send a second reminder after 21 days.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
+  }
+}
+```
+
+## Refine the same task in place
+
+Update the title or full body of the task created in this interview, using the held
+version and ETag pair returned by the previous write:
+
+```json
+{
+  "tool": "update_item",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "scope": { "mode": "project", "projectId": "4W1R" },
+    "id": "5X2T",
+    "operation": "patch",
+    "expectedVersion": 1,
+    "expectedEtag": "0123456789abcdef0123456789abcdef",
+    "patch": {
+      "title": "Send 10-day overdue invoice reminders",
+      "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 10 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 10 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Whether to send a second reminder after 21 days.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
+    }
+  }
+}
+```
+
+Move the task to another destination when the user asks to change its project (passing the
+current `scope` and the resolved `targetScope`):
+
+```json
+{
+  "tool": "update_item",
+  "arguments": {
+    "version_hash": "2f0dbd65057d382e4",
+    "scope": { "mode": "project", "projectId": "4W1R" },
+    "id": "5X2T",
+    "operation": "move",
+    "expectedVersion": 2,
+    "expectedEtag": "fedcba9876543210fedcba9876543210",
+    "targetScope": { "mode": "global" }
+  }
+}
+```

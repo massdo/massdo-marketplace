@@ -1,5 +1,5 @@
 {
-  "version": "0.34.0",
-  "version_hash": "fa084743f5bd1368",
-  "changelog": "Support per-sub-plan pull requests, concurrent sub-plan delivery, bottom-up assembly in merge and ship, and safe post-merge branch and worktree cleanup."
+  "version": "0.35.0",
+  "version_hash": "f0dbd65057d382e4",
+  "changelog": "Add the scope skill for plain-language business framing interviews that create an ordinary Nestor task."
 }
