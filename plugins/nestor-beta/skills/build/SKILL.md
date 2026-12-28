@@ -1,7 +1,7 @@
 ---
 name: build
 description: Build one approved Nestor code Task or an approved Plan subtree into a shared open pull request, using the server's build reservation and progression decisions. Use when the user or an agent asks to build an item given by its id or slug; an agent invokes it on its own with the same arguments and ends with the delivery as the result. Do not use for code that no approved Nestor item specifies. Stop after verified delivery; never merge, wait for CI or deployment, publish a release, or tag.
-argument-hint: "<plan-or-task-id-or-slug> [prod] [target:<branch>] [--worktree]"
+argument-hint: "<plan-or-task-id-or-slug> [prod] [target:<branch>] [--worktree] [staging-pending]"
 ---
 
 # Nestor Build
@@ -13,11 +13,11 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Arguments
 
-Accept `<id-or-slug> [prod] [target:<branch>] [--worktree]` only from a direct invocation
+Accept `<id-or-slug> [prod] [target:<branch>] [--worktree] [staging-pending]` only from a direct invocation
 or an explicit request for this process. A task mentioned in conversation is insufficient.
 
 An agent can also invoke the skill on its own, with the same arguments, when a build is
@@ -37,8 +37,11 @@ to `main`; a non-empty `target:<branch>` overrides it (for own-git sub-plans, th
 only to the root Plan; see [sub-plan builds](references/sub-plan-build.md)). Preserve everything after the first
 colon, including `/`. An empty `target:` leaves the target unspecified. The literal
 `--worktree` moves the work into a linked Git worktree, as section 2 describes; without it,
-the build works in the current checkout. Reject unknown arguments and a repeated `target:`
-or `--worktree`, naming the invalid input. Without a resolved target (when required), ask
+the build works in the current checkout. The literal `staging-pending` (for an autonomous
+Task, a flat Plan, or an own-git leaf sub-plan) opens the PR in draft with
+`Staging verification pending` at the top of its description and preserves that draft state
+across fixes. Reject unknown arguments and a repeated `target:`, `--worktree`, or
+`staging-pending`, naming the invalid input. Without a resolved target (when required), ask
 for `target:<branch>` during preparation and stop there until the answer comes back.
 
 ## 1. Read and prepare before Git
@@ -60,7 +63,10 @@ truncated or hidden subtree until the read is complete. For an attached Task, fo
 `planId` and `parentPlanId` to the root Plan to read its effective Git context (from the
 nearest own-git Plan up to the root; legacy sub-plans without `ownGit` inherit the root
 Plan). Refuse grouping plans (`kind: "group"` in `delivery`), ordinary Tasks and other
-item types; do not convert, approve, or rewrite a specification to force a build.
+item types; do not convert, approve, or rewrite a specification to force a build. Refuse a
+runbook (`type: "runbook"`) and direct the caller to `/nestor-beta:deliver <slug>` (in
+Codex, `$nestor-beta:deliver <slug>`): `build` promises never to merge, whereas a runbook
+may merge.
 
 For an explicit continuation of an existing owned reservation, reconcile its state through
 section 5 first. Do not attempt a fresh reservation or restart already completed work.
@@ -143,54 +149,20 @@ language they are written in does not count. Without such a rule, they are in En
    Never skip a refused child, reorder work or patch status to bypass the core. Only after
    success may you create or switch a work branch, add a worktree or edit code.
 
-Retain ownership immediately on success. Use `reservation.contextId` for the shared Git
-context, `selectionId` for this invocation and `taskIds` as the server's ordered selection.
-Confirm the first id's current status with `get_item`; do not guess a child or call next
-before completing it. Reuse the held specifications, dependencies and evidence for those
-ids; read any missing content in groups of up to five. Reserve does not return the Tasks'
-content or an `externalDependencies` list: use their declared dependencies and the complete
-membership already read to find the required external results. Verify section 2.4 in the
-resolved ref and actual checkout before editing. If the active Task is in review, suspend
-for review or authorised corrections. If a persistent obstacle is discovered after reserve,
-block the active building Task through section 5, retaining ownership and a resume condition;
-never leave an acquired reservation without an explicit interruption, review or blockage
-state. Changes to planned work require release and revised approval, not edits while reserved.
+Retain returned `ownership: { executionId, proof }` privately for every reserved write
+(never print or store the proof; see [execution details](references/execution-details.md)).
+Confirm the first id in `reservation.taskIds` with `get_item`, verify section 2.4 in the
+resolved ref and actual checkout, and never leave an acquired reservation without an explicit
+interruption, review, or blockage state.
 
-Retain returned `ownership: { executionId, proof }` privately for every reserved write.
-Never print the proof or put it in files committed to Git, item bodies, PRs, logs, errors
-or a transmission. Read APIs never return it. A reservation persists without expiry.
-For an interrupted owned reservation, follow section 5 instead of calling reserve again.
-A foreign reservation stops the build; only an explicit owner-authorised transfer can
-replace its credential. Never fabricate an execution id or proof.
-
-Reuse the shared work branch and PR resolved in step 2.3, whether recorded or found through
-the footer. After reservation, save recovered `git.workBranch` and `git.pullRequestUrl`
-together on the context through an owned `update_item` patch before editing. Create one descriptive branch from `origin/<targetBranch>`, such as `feat/csv-export`, for
-the shared context Plan only when neither recorded references nor a matching PR supply a
-work branch, and record `git.workBranch` on that context through an owned `update_item`
-patch (for own-git sub-plans, follow [sub-plan builds](references/sub-plan-build.md),
-section 3: branch from `origin/<parent.workBranch>` and record `git.workBranch` only after
-prerequisite merges succeed). A reserved Git
-patch may update workBranch and pullRequestUrl; repository, target, planned work, membership and
-dependencies stay frozen. Revalidate the checkout and anchors before the first edit.
-
-With `--worktree`, never switch or edit the user's checkout: work in a linked worktree of
-the same repository. Read `git worktree list --porcelain` first. A worktree already on the
-work branch is reused when its tree is clean, since Git refuses a second checkout of that
-branch; a dirty one stops the build. Otherwise create one on the work branch, or on the new
-descriptive branch from `origin/<targetBranch>`, through the client's own worktree
-mechanism when it offers one, else with `git worktree add` at a path outside the user's
-working tree or in a directory Git ignores. Run every Git, verification and commit command
-in that worktree, install the dependencies the repository's checks need there, and leave
-it in place after delivery: its branch is the open PR's head. Without `--worktree`, a work
-branch that `git worktree list --porcelain` shows checked out in another worktree is
-continued there rather than switched to, for the same Git reason.
-
-For every MCP mutation, use the matched pair belonging to the addressed item and follow
-the tool's optimistic-precondition contract; never reuse a Task's pair for its context.
-A second refusal stops execution. Never bypass an approval or ownership failure. A lost
-response has unknown outcome: reconcile confirmed state before repeating any mutation,
-especially reserve or transfer.
+Reuse the shared work branch and PR resolved in step 2.3 (saving missing fields on the
+context with an owned `update_item` patch before editing), or create one descriptive branch
+from `origin/<targetBranch>` and record `git.workBranch` on the context (for own-git
+sub-plans, follow [sub-plan builds](references/sub-plan-build.md), section 3: branch from
+`origin/<parent.workBranch>` and record `git.workBranch` only after prerequisite merges
+succeed). With `--worktree`, work in a clean linked worktree rather than the user's checkout
+and leave it in place after delivery ([execution details](references/execution-details.md)).
+Use each addressed item's own matched `(version, etag)` pair on every MCP mutation.
 
 ## 3. Implement and audit the active Task
 
@@ -222,7 +194,10 @@ For the active Task, before completion:
    with `gh`, explicitly using `targetBranch` as base when creating it. Keep hooks enabled.
    Adjust the title and description, in that language, to the complete current scope.
    If an open question remains, open the PR in draft or convert it, with the question on top,
-   by the `nestor-beta` skill's open-question rule; otherwise open it normally.
+   by the `nestor-beta` skill's open-question rule; if `staging-pending` was given, open the
+   PR in draft (`gh pr create --draft`) with `Staging verification pending` at the top of its
+   description and keep that line and draft state across corrections (even after answering an
+   open question); otherwise open it normally.
 2. End its description with one visible last line, the last you write:
 
    ```
@@ -236,8 +211,8 @@ For the active Task, before completion:
    trailing agent attribution block that the environment adds under it is tolerated.
 3. Read back `gh pr view --json url,state,isDraft,title,body,baseRefName,headRefName,headRefOid`.
    Verify OPEN, target base, common head branch, descriptive title in that language and footer.
-   Verify that the PR is in draft exactly when an open question remains; leave a PR drafted
-   for another reason as it is. If it cannot be drafted, follow that rule's failure case.
+   Verify that the PR is in draft exactly when an open question remains or `staging-pending`
+   was given; leave a PR drafted for another reason as it is. If it cannot be drafted, follow that rule's failure case.
    Check the full local commit SHA against the pushed remote head and PR head. Correct
    metadata and reread when needed. A trailing agent attribution block under the footer is
    not a metadata defect: never rewrite the description only to remove it. A failed push,
@@ -285,32 +260,16 @@ rebuild them or recreate children. If the selected work is already completed, re
 retained reservation with the current context pair and ownership, then stop before Git.
 One exception: when its open PR carries an open question and the user's answer is given,
 apply that answer by the `nestor-beta` skill's open-question rule, without rebuilding the
-Task or reserving again, then stop.
-For unfinished work, reconcile the held reservation's `contextId`, `selectionId` and ordered
-`taskIds` with those reads. Validate the repository, current checkout, pushed head and open PR against
-the shared Git references again, including section 2.4's prerequisite checks. With
-`--worktree`, find the worktree on the work branch through `git worktree list --porcelain`
-first, and recreate it from the pushed work branch when none remains. Do not call
-reserve again or insert an automatic inspect into a continuation. Review still requires a
-person's explicit acceptance or correction authorisation; otherwise keep the build suspended.
-Use the retained private ownership. If another execution must take over, require explicit
-transfer by the current owner via `manage_build(operation: "transfer")`; it returns a new
-credential and revokes the old one immediately. Missing proof is not authority to recover
-it through reads, reserve again, or remove the reservation.
+Task or reserving again, then stop. For unfinished work, reconcile the reservation,
+checkout, worktree, PR, and prerequisites per [execution details](references/execution-details.md)
+without calling `reserve` again or auto-inspecting.
 
-After observing that a stored resumeCondition is resolved, call `manage_build(operation:
-"resume", id: activeTaskId, conditionResolved: true)` with ownership and its current pair.
-For review corrections without blockage, resume may use false. Continue the interrupted
-Task only after acceptance. An already building unblocked Task can continue with its owned
-reservation without an invalid resume call; if no Task is active and work remains in a
-selected Plan, use next with the selection's current pair. Use `complete(review: "accepted")`
-only after a person's actual acceptance of the reviewed work, with valid evidence; never
-grant that acceptance yourself to skip review. Once the answer is applied or the review
-accepted, remove the question and mark the PR ready by the same open-question rule.
-
-If planned work must change, release explicitly before seeking revised specification and
-approval; do not edit frozen work. An explicit abandonment may also release the context:
-the server retains completed work and restores eligible unfinished Tasks to ready_to_build.
+After observing that a stored `resumeCondition` is resolved, call
+`manage_build(operation: "resume", id: activeTaskId, conditionResolved: true)` with
+ownership and its current pair (`false` for review corrections without blockage). Use
+`complete(review: "accepted")` only after a person's actual acceptance. Once the answer is
+applied or the review accepted, remove the question and mark the PR ready by the same
+open-question rule. Planned-work changes or abandonment require an explicit `release`.
 
 ## User messages
 

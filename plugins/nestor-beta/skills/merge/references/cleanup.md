@@ -13,8 +13,11 @@ completed.
   for the root Plan, intermediate group Plans, and every leaf sub-plan until AFTER the root
   Plan PR is confirmed `MERGED` into `main` and `REMOTE/main` is fetched. Never clean up
   sub-plan branches or worktrees right after parent assembly while the root PR is still open.
-- **Consent.** Announce the planned cleanup in the proposed action. Replying `"yes"` (or
-  running in `yolo`) authorizes this cleanup; report every worktree or branch kept and why.
+- **Consent.** Announce the planned cleanup in the proposed action. Replying `"yes"`,
+  running in `yolo`, or running under a server-verified active runbook step agreement
+  (`agreement: "step"` or `agreement: "yolo"` on `codeAction: "merge"`, even outside `yolo`)
+  authorizes this cleanup (including ephemeral `staging/*-try-*` branches); report every
+  worktree or branch kept and why.
 
 ## Safe deletion order and guards
 
@@ -53,3 +56,13 @@ before deleting anything. Apply these three steps strictly in order:
    - Delete with `git push REMOTE --delete <branch>`. If GitHub already deleted the branch
      automatically, treat that as already clean rather than an error.
    - Keep any remote branch failing a guard and report the exact reason.
+
+4. **Ephemeral staging assembly branches (`staging/<workBranch>-try-*`).**
+   - Because ephemeral staging assembly branches are NOT ancestors of `REMOTE/main`, delete
+     a remote `staging/<workBranch>-try-*` branch ONLY AFTER confirming the root Plan PR is
+     `MERGED` into `main` and fetched, when ALL of these hold:
+     - No open PR uses it as `base.ref` or `head.ref`.
+     - `git ls-remote REMOTE refs/heads/<branch>` still matches the expected staging head
+       SHA (never delete a staging branch that moved unexpectedly).
+   - Delete with `git push REMOTE --delete <branch>` (treating an already-deleted remote ref
+     as clean), and keep any branch failing a guard while reporting why.

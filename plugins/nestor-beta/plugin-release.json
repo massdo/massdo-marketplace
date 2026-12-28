@@ -1,5 +1,5 @@
 {
-  "version": "0.35.0",
-  "version_hash": "f0dbd65057d382e4",
-  "changelog": "Add the scope skill for plain-language business framing interviews that create an ordinary Nestor task."
+  "version": "0.36.0",
+  "version_hash": "d8bb31723fdb71a0",
+  "changelog": "Rename deliver-task to deliver; add runbook specification, auditing, delivery and YOLO execution, designated tested-code merges, verified runbook agreements, and waiting-runbook surfacing."
 }

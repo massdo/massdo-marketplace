@@ -1,7 +1,7 @@
 ---
 name: deploy
 description: Follow the repository's documented deployment procedure on remote main to put a version in production, present a user-facing business summary before agreement, verify the version in production, handle documented rollback on failure, and deliver a manual testing checklist. Stops with an explicit opt-out when a procedure or instruction is missing, never merges or edits pull requests, and limits yolo to code-only changes outside data, payment, server configuration, and human-only protections. Use when the user or an agent explicitly asks to deploy to production; an agent passes yolo only when its user asked for it. Do not use because work is finished or a pull request was merged, to merge or edit pull requests, or to create a tag or release without deploying to production.
-argument-hint: "[yolo]"
+argument-hint: "[yolo] [runbook:<slug> step:<stepKey>] [human-go:<version>]"
 ---
 
 # Deploy
@@ -18,12 +18,12 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Modes
 
-Claude Code: `/nestor-beta:deploy [yolo]`. Codex: `$nestor-beta:deploy [yolo]`. Antigravity:
-`/deploy [yolo]`. Read the argument after the name, on a final `ARGUMENTS: …` line, or in the
+Claude Code: `/nestor-beta:deploy [yolo] [runbook:<slug> step:<stepKey>] [human-go:<version>]`. Codex: `$nestor-beta:deploy [yolo] [runbook:<slug> step:<stepKey>] [human-go:<version>]`. Antigravity:
+`/deploy [yolo] [runbook:<slug> step:<stepKey>] [human-go:<version>]`. Read the argument after the name, on a final `ARGUMENTS: …` line, or in the
 request that asked for deploy.
 
 - **No argument:** steps 1 to 8. Nothing goes to production before the user agrees on the business
@@ -62,6 +62,21 @@ again before any write.**
   database migrations, payment changes, server configuration changes, or steps reserved for a human.
   It passes `yolo` only when that human, or their instructions, asked for it.
 - **With `yolo`, that word is the advance agreement** only within `references/yolo.md` bounds.
+- **With `runbook:<slug> step:<stepKey>`:** verify via `manage_runbook(operation: "inspect",
+  id: <slug>)` that step `<stepKey>` is active, `codeAction` is `"deploy"`, `risks` includes
+  `"production"` (refuse staging or non-production steps cleanly without deploying), the
+  repository resolved via `usesCodeOf` -> `delivery` step's `target.itemId` matches
+  `OWNER/REPO`, and `referenceCodeTrees[resolvedDeliveryKey]` (resolving any `replaces` chain
+  first) matches the tree being deployed. When the active attempt carries server-verified `agreement: "step"` or
+  `agreement: "yolo"`, accept it without asking `GO / NO GO` (only for this step's target;
+  effects announced in its `risks`, `server_config` included, are covered; any unannounced
+  effect actually executed or triggered by this deploy step stops and returns to the calling
+  agent to amend the runbook). When `agreement: "none"` (such as in an isolated journal) or
+  the step is not active, present all five sections including `GO / NO GO` and ask normally.
+  A verified step agreement NEVER overrides a report-audit `NO GO`: only an explicit human
+  `GO` in conversation passed via `human-go:<version>` for that exact version/commit allows
+  retrying without re-running the report audit that already returned `NO GO` (refuse if the
+  version or commit changed, keeping all technical checks). Outside a runbook, nothing changes.
 
 ## What this skill never does
 
@@ -100,10 +115,12 @@ again before any write.**
      standalone linked package or plugin publications and leave all sibling steps to `ship`; when a
      verbatim `component` is given, act exclusively on that `component`.
    - Standalone linked package or plugin mode applies ONLY when `deploy` is invoked directly (not
-     `called by ship`): also identify any linked packages or plugins documented as part of putting
+     `called by ship` and not `runbook:<slug> step:<stepKey>`): also identify any linked packages or plugins documented as part of putting
      this release in production and their documented order. If a required instruction for a linked
      package or plugin is missing, opt out via
-     [references/missing-procedure.md](references/missing-procedure.md).
+     [references/missing-procedure.md](references/missing-procedure.md). When invoked with
+     `runbook:<slug> step:<stepKey>`, execute exclusively that step's target without running
+     linked package or plugin publications not covered by this step.
 5. If there is nothing to deploy, a missing or conflicting procedure, multiple ambiguous targets, or
    an incompatible machine, follow [references/missing-procedure.md](references/missing-procedure.md).
 
@@ -146,8 +163,10 @@ uploading, or modifying production. Any failing check stops the deployment immed
    [references/business-summary.md](references/business-summary.md), covering everything merged
    since the version in production (and ignoring any `trailing agent attribution block` beneath
    `nestor tasks:` footers).
-2. In standalone mode (invoked directly, not `called by ship`), include any documented linked
-   packages or plugins to publish in the summary and agreement scope.
+2. In standalone mode (invoked directly, not `called by ship` and not
+   `runbook:<slug> step:<stepKey>`), include any documented linked packages or plugins to publish in
+   the summary and agreement scope (under `runbook:<slug> step:<stepKey>`, skip linked package or
+   plugin publications not covered by that step).
 3. If no rollback procedure is documented, announce it in the Rollback section with the
    `ROLLBACK NOT PROVEN` verdict defined in
    [references/business-summary.md](references/business-summary.md).
@@ -156,10 +175,19 @@ uploading, or modifying production. Any failing check stops the deployment immed
    `ship`'s `## Header` diagram when `called by ship` — placed first, followed by any previous step
    result, then before the business summary. Outside `yolo`, present the five-section report
    defined in [references/business-summary.md](references/business-summary.md) ending with section
-   5 (`GO / NO GO`), and wait for `GO`, `NO GO`, or `"details"`.
-5. In `yolo`, once the five-section report is ready, run the independent report audit in
-   [references/report-audit.md](references/report-audit.md) (before stopping on any protection),
-   then apply every rule in [references/yolo.md](references/yolo.md) before proceeding.
+   5 (`GO / NO GO`), and wait for `GO`, `NO GO`, or `"details"` — except under a server-verified
+   active runbook step agreement (`agreement: "step"` or `agreement: "yolo"`), where the report is
+   built and shown without section 5 (`GO / NO GO`) because the verified step agreement already
+   answers that question.
+5. In `yolo`, once the report is ready, run the independent report audit in
+   [references/report-audit.md](references/report-audit.md) (mandatory even under a server-verified
+   runbook step agreement, skipped ONLY on a verified `human-go:<version>` retry for that exact
+   version/commit after an explicit user `GO`; before stopping on any protection), then apply
+   every rule in [references/yolo.md](references/yolo.md) before proceeding. Under a verified
+   runbook step agreement, on any blocking `NO GO` (`real risk`, second `NO GO`, or audit that
+   could not run), deploy nothing and ask no question: return the `NO GO`, its findings, the
+   version still in production, and confirmation that nothing was sent to the calling agent.
+   Without `yolo`, the report audit does not run.
 
 ## 5. Execute the documented procedure
 
@@ -170,7 +198,8 @@ uploading, or modifying production. Any failing check stops the deployment immed
    - In `yolo`: deploy pinned `baselineMainSha` if pinnable and CI is green, or the new
      `REMOTE/main` only if its CI is green and it passes all `yolo` protections; otherwise stop.
 2. **Standalone pre-deployment linked packages or plugins:** ONLY when `deploy` is invoked directly
-   (not `called by ship`, whether or not `ship` passed a `component`), execute ONLY linked packages
+   (not `called by ship`, whether or not `ship` passed a `component`, and not
+   `runbook:<slug> step:<stepKey>` when that step does not cover them), execute ONLY linked packages
    or plugins documented to publish before the production deployment, in their documented order, by
    calling `release` with `called by deploy` and the verbatim `component` — forwarding `yolo` when
    `deploy` is running in `yolo` mode while preserving all four blocking gates (data changes or
@@ -192,7 +221,8 @@ actual deployment and production state before making any new attempt.
    production; if unreadable, announce `command succeeded, production version not verified` (in
    French: « commande réussie, version en production non vérifiée »).
 2. **Standalone post-deployment linked packages or plugins:** ONLY when `deploy` is invoked
-   directly (not `called by ship`, whether or not `ship` passed a `component`), ONLY after step 6
+   directly (not `called by ship`, whether or not `ship` passed a `component`, and not
+   `runbook:<slug> step:<stepKey>` when that step does not cover them), ONLY after step 6
    has finished tracking and step 7 has verified the version in production and every post-deployment
    check without failure (never on deployment or check failure), execute any linked packages or
    plugins documented to publish after the production deployment, in their documented order, by
@@ -223,5 +253,8 @@ When invoked with `called by ship, step k/n`:
   `## Header` (never add `DEPLOY WORKFLOW`), `baselineMainSha`, `targetVersion` / `publishedTag`,
   `previousProductionVersion`, `autoTriggeredRuns`, `mergedPrs`, and `mergedWithReservation`.
 - Never run standalone linked package or plugin publications when `called by ship` (with or without
-  `component`), and leave all sibling steps owned by `ship` to `ship`; when a verbatim `component`
-  is given, scope strictly to that `component`.
+  `component`) or when called with `runbook:<slug> step:<stepKey>`, and leave all sibling steps
+  owned by `ship` to `ship`; when a verbatim `component` is given, scope strictly to that
+  `component`. When called with `runbook:<slug> step:<stepKey>`, return the deployed version,
+  `main` commit, and automatic effects (or on `NO GO`, the findings, version still in production,
+  and confirmation that nothing was sent) to the calling agent.

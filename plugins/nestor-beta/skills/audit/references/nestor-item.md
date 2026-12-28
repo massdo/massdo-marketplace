@@ -1,29 +1,58 @@
-# Audit a Nestor Plan or Task
+# Audit a Nestor Plan, Task, or Runbook
 
-The audit of a Plan or a Task reads the item, pins the commits from its Git context, writes
-the part of the brief proper to the item and, once the report comes back, logs it in a
-Nestor note linked to the item.
+The audit of a Plan, Task, or runbook reads the item, pins the commits from its Git context
+when applicable, writes the part of the brief proper to the item and, once the report comes
+back, logs it in a Nestor note linked to the item (never writing a triage block, which
+belongs to whoever requested the audit).
 
 ## Read the item
 
-Only a Plan or a Task, code or ordinary, can be audited: refuse a note or a transmission.
-An archived or trashed item cannot receive a link: stop before launching the audit.
+Only a Plan, Task (code or ordinary), or runbook (`type: "runbook"`) can be audited: refuse
+a note or a transmission. An archived or trashed item cannot receive a link: stop before
+launching the audit.
 
 For a Plan, or a code Task attached to one, read the whole subtree of its root Plan, with
 every member's complete content.
 
+For a runbook, read it with BOTH `get_item` AND
+`manage_runbook(operation: "inspect", id: <id>)` (never only `get_item`, which omits full
+attempt history, `journal`, `yoloUncoveredStepKeys`, `referenceCodeTrees`, `waitingSteps`,
+and `next`, and never only `manage_runbook(operation: "inspect")`, which omits
+`specification`, `body`, `archivedAt`, and `trashedAt`). `get_item` returns `specification`
+(`objective`, `completionCriteria`, `limits`, `humanNeeds`), `body`, `archivedAt`,
+`trashedAt`, and `steps`; `manage_runbook(operation: "inspect")` returns runtime `status`,
+`needsHuman`, `journal`, `reservation`, `yolo`, `yoloUncoveredStepKeys`, `agreements`,
+`blockage`, `referenceCodeTrees`, `waitingSteps`, `steps` with full `attempts` and `wait`
+history, and `next`. Also read every `target.itemId` of its `delivery` steps via grouped
+`get_item` calls (up to five per call) and `get_tree` when a target is a Plan (own-git
+sub-plans included) to resolve target repositories and include those targets as context in
+the brief.
+
 The effective Git context comes from the nearest own-git Plan (`ownGit: true`) walking up
 `parentPlanId` to the root Plan (the root Plan for a flat Plan or a legacy sub-plan with
-`ownGit` absent), otherwise the autonomous code Task's. An ordinary Task has none.
+`ownGit` absent), otherwise the autonomous code Task's. An ordinary Task or a runbook has no
+`git` field of its own.
 
 ## Check the repository
 
-Work from the root of the workspace's Git repository. Its `origin`, in HTTPS form without
-`.git`, must equal the effective Git context's `repository`; otherwise stop and say to run
-the audit again from a checkout of that repository. Without an effective repository,
-audit the workspace's repository; without a Git repository, stop.
+For a Plan or Task: work from the root of the workspace's Git repository. Its `origin`, in
+HTTPS form without `.git`, must equal the effective Git context's `repository`; otherwise
+stop and say to run the audit again from a checkout of that repository. Without an effective
+repository, audit the workspace's repository; without a Git repository, stop.
 
-Run `git fetch --prune origin`. Then never switch branches, stash or modify the working tree.
+For a runbook, resolve repositories from its `delivery` steps' targets:
+
+- **Zero `delivery` steps (such as a trip):** audit the runbook **without a Git repository**
+  (pass no-repository mode to [cli.md](cli.md) or [subagent.md](subagent.md)).
+- **One target repository:** verify the current checkout matches that repository, run
+  `git fetch --prune origin`, and pin the SHA of `origin/<targetBranch>`, as for a Plan.
+- **Multiple target repositories:** verify the current checkout if it matches one of the
+  targeted repositories (fetching and pinning its SHA), and explicitly state in the brief
+  which other targeted repositories cannot be verified locally — never claim to have read
+  them and never fail silently.
+
+When a Git repository applies, run `git fetch --prune origin`, then never switch branches,
+stash or modify the working tree.
 
 ## Choose the mode
 
@@ -54,6 +83,10 @@ diff.
 - **Own-git leaf sub-plan (`ownGit: true`, `kind: "leaf"`):** runs in code mode ONLY when
   all of its active code Tasks are `completed` AND its own PR or branch has commits ahead of
   its base (`base !== head`). Otherwise it stays in spec mode.
+- **Flat or legacy root Plan with an open PR:** stays in spec mode as long as it still has
+  active unfinished code Tasks (even when its open PR already has commits ahead of its base),
+  just like an own-git leaf sub-plan. It runs in code mode only when all of its active code
+  Tasks are `completed` AND its PR or branch has commits ahead of its base (`base !== head`).
 - **Grouping Plan (`kind: "group"`):** stays in spec mode when it has no PR of its own or
   when its parent branch has no commits ahead of its base (`base === head`).
 - **Legacy sub-plan (`ownGit` absent) or attached code Task:** shares its context Plan's
@@ -89,6 +122,43 @@ files and symbols exist, that the steps are feasible and their verifications con
 that the completion criteria are observable, that no decision is left to whoever builds the
 work, that the dependencies are justified, and which risks the architecture carries.
 
+For a runbook, include both the `get_item` record (`specification` — `objective`,
+`completionCriteria`, `limits`, `humanNeeds` — `body`, and `steps`) and the full
+`manage_runbook inspect` runtime state (`status`, `needsHuman`, `journal`, `reservation`,
+`yolo`, `yoloUncoveredStepKeys`, `agreements`, `blockage`, `referenceCodeTrees`,
+`waitingSteps`, `steps` with `attempts` and `wait` history, and `next`), plus referenced
+`delivery` targets as context. Ask the auditor to check:
+
+- **Before execution:**
+  - Missing steps and step order matching the repository's documented merge, release, and
+    deployment procedures.
+  - Verifiable checks stating what is observed, where, and the expected result.
+  - Accurate `effect` and `risks` classification: a purchase labeled `reversible`, a
+    database migration without `data_loss`, or a service that migrates its database on
+    startup without `data_loss` are critical defects.
+  - Real protection before every risky step: a backup that is never restored onto a copy, or
+    taken on a different database than the step modifies, is a critical defect.
+  - Automatic effects: a merge or release that auto-deploys to production or immediately
+    publishes a package carries those effects, and the code tested before it equals what
+    ships.
+  - Accurate `codeAction` (`merge`, `release`, or `deploy`) on every `agent` or `human` step
+    acting on delivered code, and absent from every `verification` step (declaring a deploy
+    as `merge` or `release` would verify the repository instead of the served environment).
+  - Environment tests (`verification`): depend on (`requires`) their deployment step (which
+    carries `usesCodeOf`) and verify the version actually served.
+  - Time-billed resources: `ceiling` states the truth (a monthly price presented as a
+    ceiling is a critical defect; a resource without a real total-cost ceiling remains a
+    `human` step even in YOLO).
+  - Step kind accuracy: flag any `human` step an agent could execute with its own access and
+    any `agent` step demanding a production secret or impossible human gesture.
+  - Cleanup (`cleanup`) for every temporary resource, complete `humanNeeds` grouped upfront,
+    and a numeric budget whenever the runbook spends money.
+- **During or after execution** (from `manage_runbook(operation: "inspect")`): also verify
+  recorded evidence — every cited reference exists, the tested Git tree equals the merged
+  and deployed Git tree (including for an own-git grouping Plan whose staging assembly tree
+  on `staging/<workBranch>-try-*` must equal the root tree merged by `merge`, even when
+  commits differ), and every declared check was actually performed.
+
 For a code Task attached to a Plan, or a sub-plan, the brief also gives the auditor this
 rule: judge only the audited item. The root Plan and its other members are context: in code
 mode, their changes in the diff are neither issues nor outside the scope. For an own-git
@@ -107,7 +177,13 @@ code.
 ## Log the report
 
 Once the mode file returns the report, log it in a note in the audited item's project and
-link that note to the item. Title it `Audit <model> <effort> — <item title>`, with the model
+link that note to the item (`documents` for a Task, `related-to` for a Plan or runbook).
+`audit` writes ONLY the audit report note and NEVER writes a triage block (triage belongs to
+whoever requested the audit). For a reserved runbook, `add_link` is refused without the
+reservation proof, which `audit` does NOT hold and NEVER asks for: create the note, attempt
+`add_link`, and if refused, return the note id to the calling agent (if the calling agent
+holds the reservation, it adds the link; otherwise the final report states that the link is
+missing and gives the note). Title it `Audit <model> <effort> — <item title>`, with the model
 and the effort that actually ran; omit each one that is unknown (for example when `--model`
 was omitted on a CLI default and the CLI did not report which model ran, keep the CLI and
 chosen effort in the header and omit the unknown model from both title and header, down to

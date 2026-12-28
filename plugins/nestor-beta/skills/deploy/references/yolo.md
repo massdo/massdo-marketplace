@@ -59,7 +59,25 @@ multiple ambiguous targets, an incompatible machine, or failing pre-deployment c
 
 ## Standalone linked packages or plugins in `yolo`
 
-When `deploy` is invoked directly in `yolo` mode (not `called by ship`), forward `yolo` when
+When `deploy` is invoked directly in `yolo` mode (not `called by ship` and not
+`runbook:<slug> step:<stepKey>` when that step does not cover them), forward `yolo` when
 calling `release` (`called by deploy`) for linked packages or plugins in their documented pre- or
 post-deployment order, while preserving all four blocking gates (data changes or database
 migrations, payment changes, server configuration changes, and steps reserved for a human).
+
+## Runbook step agreement (`runbook:<slug> step:<stepKey>`)
+
+When running under a server-verified active runbook step agreement (`agreement: "step"` or
+`agreement: "yolo"` on `codeAction: "deploy"` carrying `"production"` in `risks`):
+
+- Evaluate gates 1 to 3 strictly on effects actually executed or automatically triggered by this
+  deployment step itself; treat effects announced in the step's `risks` (`server_config` included)
+  as covered by the verified agreement, and stop to return to the calling agent if this step
+  produces any unannounced effect (data, payment, or server configuration).
+- Keep the independent report audit in [references/report-audit.md](report-audit.md) mandatory
+  in `yolo`, except on a verified `human-go:<version>` retry for the exact same version/commit
+  after an explicit human `GO` in conversation (refusing if the version or commit changed).
+- On a blocking `NO GO` (`real risk`, second `NO GO`, or failed/unavailable audit), deploy nothing
+  and ask no question: return the `NO GO`, its findings, the version still in production, and
+  confirmation that nothing was sent to the calling agent.
+- Outside a runbook, none of these rules change.

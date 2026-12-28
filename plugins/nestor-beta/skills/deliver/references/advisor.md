@@ -124,6 +124,18 @@ git -C <dir>/repo fetch -q "$(git rev-parse --path-format=absolute --git-common-
 Write the `structured_output.answer` value of `<dir>/result.json` to `<dir>/answer.md` as is.
 Read `<dir>/answer.md` when the command finishes.
 
+### Non-code runbook without a Git repository
+
+When consulting an advisor for a non-code runbook that has no Git repository, create an
+empty temporary directory `<dir>/empty` and launch the chosen CLI from it (with a Git
+repository, the commands above do not change):
+
+- **Codex:** pass `--skip-git-repo-check` and `--cd <dir>/empty` instead of `<repo-root>`.
+- **Claude:** run the same `claude -p --safe-mode ...` command as-is inside `<dir>/empty`.
+- **Antigravity (`agy`):** initialize `<dir>/repo` with `git init -q <dir>/repo` and run NO
+  `git fetch` (leaving the disposable repository empty), then run the same `agy --sandbox`
+  command inside `<dir>/repo`.
+
 ## Rule 4 fallback and failures
 
 - **Unavailability (rule 4).** When every eligible CLI is unavailable (missing from `PATH`, not

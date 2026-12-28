@@ -2,7 +2,7 @@
 name: nestor-beta
 description: Extension of the nestor skill. Use whenever code is written from Nestor tasks, and whenever a branch, a commit or a pull request is created or updated for such code, to trace those tasks in the pull request footer and keep their ids and slugs out of branch names, commit subjects and pull request titles. Trigger even when the user mentions neither a footer nor traceability, in any language. Do not trigger for journal operations that involve no code change.
 metadata:
-  pluginVersion: "0.35.0"
+  pluginVersion: "0.36.0"
 ---
 
 # Nestor Beta
@@ -12,7 +12,7 @@ rules that link code to the Nestor tasks it implements.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Trace tasks in the pull request footer
 
@@ -60,6 +60,7 @@ to a session or page of such an agent (for example `claude.ai/code` or
   descendant sub-plan it assembles, and their contributing tasks, each slug once.
 - For a flat plan, an autonomous task, or a legacy sub-plan without `ownGit`, keep the
   shared pull request footer covering the contributing plan and tasks as before.
+- Cite only the delivered Tasks or Plan in `nestor tasks:`, never a runbook.
 
 Keep the footer true as the pull request evolves: keep every slug already listed and add
 the new ones, and adjust the title when the scope changes.
@@ -81,10 +82,15 @@ not one.
   description's language. The `nestor tasks:` footer stays the last line you write.
 - **Back to ready.** The agent that applies the user's answer, in any conversation, pushes
   the change it requires, if any, removes that question's line, then runs `gh pr ready <n>`
-  once no `**Open question:**` line remains, without asking for another confirmation. Never
-  answer the question yourself to lift the draft.
+  once no `**Open question:**` line remains, without asking for another confirmation —
+  except never mark the pull request ready while `Staging verification pending` remains in
+  its description (remove only the answered `**Open question:**` line and keep the draft).
+  Never answer the question yourself to lift the draft.
 - **Other drafts.** A draft without an `**Open question:**` line was drafted for another
-  reason: never mark it ready.
+  reason: never mark it ready. The sole documented exception is a runbook draft carrying
+  `Staging verification pending` at the top of its description: that line may be removed
+  and the pull request marked ready ONLY by `merge` on explicit designation (`commit:<sha>`
+  or `plan:<slug> tree:<treeSha>`), and NEVER while any `**Open question:**` line remains.
 - **Check.** Where the environment refuses `gh pr`, use the equivalent it provides. Read the
   draft state back after each change. If the pull request cannot be put in draft, keep the
   question at the top of the description and say in the final message that the pull request

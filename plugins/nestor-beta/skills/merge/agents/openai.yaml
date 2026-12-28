@@ -1,7 +1,7 @@
 interface:
   display_name: "Merge"
   short_description: "Merge the ready PRs into main, together, with one CI run"
-  default_prompt: "Use $nestor-beta:merge [list|yolo] to propose the next action on open pull requests, such as merging the ready ones into main through one grouped pull request, asking me before each edit or merge; with yolo, go up to the merge without a question, and with list, only read."
+  default_prompt: "Use $nestor-beta:merge [list|yolo] [<pr-number-or-url> [commit:<sha>]|plan:<slug> tree:<treeSha>] [runbook:<slug> step:<stepKey>] to propose the next action on open pull requests, or merge one designated PR or own-git Plan tree into main at its tested commit or tree, asking me before each edit or merge; with yolo or a server-verified runbook step agreement, go up to the merge without a question, and with list, only read."
 
 policy:
   allow_implicit_invocation: true

@@ -1,7 +1,7 @@
 ---
 name: release
 description: Follow the repository's documented release or publishing procedure on remote main to create tags, GitHub Releases, or publish linked packages and plugins. Discovers procedures strictly on remote main, filters Nestor footers out of published notes, stops with an explicit opt-out when an instruction is missing, and asks before every remote publication except under yolo bounds. Use when the user or an agent explicitly asks to release or publish a tag, version, package, or linked plugin; an agent passes yolo only when its user asked for it. Do not use because work is finished or a pull request was merged, to merge or edit pull requests, or to deploy to production.
-argument-hint: "[yolo]"
+argument-hint: "[yolo] [runbook:<slug> step:<stepKey>]"
 ---
 
 # Release
@@ -16,12 +16,12 @@ publishing tool. Every release step comes from the target repository's documenta
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Modes
 
-Claude Code: `/nestor-beta:release [yolo]`. Codex: `$nestor-beta:release [yolo]`. Antigravity:
-`/release [yolo]`. Read the argument after the name, on a final `ARGUMENTS: …` line, or in the
+Claude Code: `/nestor-beta:release [yolo] [runbook:<slug> step:<stepKey>]`. Codex: `$nestor-beta:release [yolo] [runbook:<slug> step:<stepKey>]`. Antigravity:
+`/release [yolo] [runbook:<slug> step:<stepKey>]`. Read the argument after the name, on a final `ARGUMENTS: …` line, or in the
 request that asked for release.
 
 - **No argument:** sections 1 to 5. Propose the exact release action and wait for agreement before
@@ -57,6 +57,19 @@ again before any write.**
   passes `yolo` only when that human, or their instructions, asked for it.
 - **With `yolo`, that word is the advance agreement** only within `references/yolo.md`: green CI,
   unambiguous documented procedure, verified footer filtering, and none of the four blocking gates.
+- **With `runbook:<slug> step:<stepKey>`:** verify via `manage_runbook(operation: "inspect",
+  id: <slug>)` that step `<stepKey>` is active, `codeAction` is `"release"`, the repository
+  resolved via `usesCodeOf` -> `delivery` step's `target.itemId` matches `OWNER/REPO`, and
+  `referenceCodeTrees[resolvedDeliveryKey]` (resolving any `replaces` chain first) matches when
+  applicable. When the active attempt carries server-verified `agreement: "step"` or
+  `agreement: "yolo"`, accept it without asking again (only for this step's target). When
+  `agreement: "none"` (such as in an isolated journal) or the step is not active, show the
+  diagnostic and ask the user once as outside a runbook. Any effect announced in the step's
+  `risks` (`server_config` included) is covered; blocking gates apply only to effects actually
+  executed or automatically triggered by this release step itself (never merely because the diff
+  holds migration or payment code executed in a later step). If this step itself produces an
+  unannounced effect (data, payment, or server configuration), stop and return it to the calling
+  agent so the runbook can be amended. Outside a runbook, nothing changes.
 
 ## What this skill never does
 
@@ -91,8 +104,9 @@ again before any write.**
    targets, and any step reserved for a human. Name required secrets and approvals, never their
    values. A name containing `release` or `publish` is only a hint until its code is read.
 4. **Scope strictly to `component`.**
-   - When invoked with `called by ship` or `called by deploy` and a verbatim `component`, act
-     exclusively on that `component` without touching any other target or step in the sequence.
+   - When invoked with `called by ship`, `called by deploy`, or `runbook:<slug> step:<stepKey>`,
+     act exclusively on the targeted `component` (or this runbook step's target) without running
+     linked publications not covered by this step or touching any other target in the sequence.
    - When invoked alone (without `component`) and the repository has multiple independent release
      targets without one documented single order, name every candidate target and ask which one to
      release.
@@ -192,4 +206,6 @@ When invoked with `called by ship, step k/n` or `called by deploy, step k/n`:
   gates, otherwise stop and report why.
 - Return `{ publishedRef, publishedTag, updatedMainSha, targetVersion }` to the caller so `ship` can
   update `baselineMainSha` (for example when `release` pushed a version commit to `main`) and pass
-  `targetVersion` / `publishedTag` to `deploy`.
+  `targetVersion` / `publishedTag` to `deploy`. When called with `runbook:<slug> step:<stepKey>`,
+  return the same version, `main` commit (`updatedMainSha`), and automatic effects to the calling
+  agent.

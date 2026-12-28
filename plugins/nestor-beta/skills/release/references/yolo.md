@@ -36,6 +36,14 @@ agreement (or hand over the exact human step):
 4. **Steps reserved for a human** — password, biometric/fingerprint, approval, or an explicit human
    request required by the repository's rules.
 
+When running with `runbook:<slug> step:<stepKey>` under a server-verified step agreement
+(`agreement: "step"` or `agreement: "yolo"`), evaluate gates 1 to 3 strictly on effects actually
+executed or automatically triggered by this release step itself (not merely because the diff
+contains migration or payment code executed in a later step such as `deploy`), treat effects
+declared in the step's `risks` (including `server_config`) as covered by that verified agreement,
+and stop to return to the calling agent if this step itself produces an unannounced effect. Outside
+a runbook, these four gates do not change.
+
 ## Other stop conditions
 
 Stop and report without guessing when:

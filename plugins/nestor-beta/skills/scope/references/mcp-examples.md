@@ -1,7 +1,7 @@
 # MCP call examples
 
 Use these input shapes as a reference and replace sample ids, project names, titles,
-versions, and ETags with live values. Always pass `"version_hash": "2f0dbd65057d382e4"`
+versions, and ETags with live values. Always pass `"version_hash": "2d8bb31723fdb71a0"`
 and the resolved scope. Follow the server's live tool catalogue if a field differs.
 
 ## Resolve the target project
@@ -13,7 +13,7 @@ name):
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "name": "client-billing"
   }
 }
@@ -25,7 +25,7 @@ Look up a project by exact id when the user supplies one:
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "projectId": "4W1R"
   }
 }
@@ -38,7 +38,7 @@ candidates to present to the user for confirmation:
 {
   "tool": "search_project",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "query": "billing"
   }
 }
@@ -54,7 +54,7 @@ Save the framed need as an ordinary task (`type: "task"`). Omit `template`,
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "type": "task",
     "title": "Send overdue invoice reminders",
@@ -72,7 +72,7 @@ version and ETag pair returned by the previous write:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "patch",
@@ -93,7 +93,7 @@ current `scope` and the resolved `targetScope`):
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2f0dbd65057d382e4",
+    "version_hash": "2d8bb31723fdb71a0",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "move",

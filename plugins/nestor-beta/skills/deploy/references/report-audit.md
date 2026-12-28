@@ -7,7 +7,10 @@ never translated.
 
 ## 1. Scope and timing
 
-- **When it runs:** in every `deploy yolo` invocation, whether launched by `ship yolo` or directly.
+- **When it runs:** in every `deploy yolo` invocation, whether launched by `ship yolo`, a
+  runbook step (`runbook:<slug> step:<stepKey>`), or directly — skipped on a runbook retry ONLY
+  when a verified `human-go:<version>` matches the exact same `targetVersion` and commit after an
+  explicit human `GO` in conversation.
 - **When it does not run:**
   - without `yolo` (the user answers `GO` or `NO GO` themselves);
   - when a merge already triggered an auto-deployment;
@@ -91,9 +94,15 @@ Any finding that changes the deployment decision produces `NO GO`.
   subagent** and the full corrected report. If a fix surfaces a risk covered by a blocking gate,
   stop deployment and ask the user as usual.
 - **Stop on `real risk` or second `NO GO`:** stop deployment immediately. The agent **never deploys
-  against a `NO GO`**, even if it disagrees (it may explain why). Present the five sections to the
-  user with an **`AUDIT: NO GO`** block listing the findings placed right **before section 5**
-  (`GO / NO GO`). A user `GO` grants agreement for this version.
+  against a `NO GO`**, even if it disagrees (it may explain why). Outside a verified runbook step
+  agreement, present the five sections to the user with an **`AUDIT: NO GO`** block listing the
+  findings placed right **before section 5** (`GO / NO GO`); a user `GO` grants agreement for this
+  version. Under a verified runbook step agreement (`agreement: "step"` or `agreement: "yolo"`),
+  deploy nothing and ask no question: return the `NO GO`, its findings, the version still in
+  production, and confirmation that nothing was sent to the calling agent; the step agreement
+  never overrides a `NO GO`, and only a subsequent explicit user `GO` passed via
+  `human-go:<version>` for that exact version/commit permits retrying without re-running this
+  report audit.
 - **Unavailable, failed, empty, or verdictless audit:** if the client has no subagent mechanism, or
   if the subagent fails or returns an empty message or no clear `GO` / `NO GO` verdict, **retry
   once** when possible; then stop exactly as for a `NO GO`, stating clearly that the **audit did
