@@ -1,9 +1,12 @@
 # List mode
 
 `merge list` answers with the block of every open PR, in the format, order and risk scale of
-`details.md`, and nothing else: no header, end of report, proposed action, question or progress
-narration. No open PR: say only that. If the repository, the authentication or `main` cannot be
-resolved, or the target is ambiguous, give one concise error and stop, without asking.
+`details.md`, and nothing else: no workflow header, end of report, proposed action, question or
+progress narration. On a direct user launch of `merge list` only, emit the launch parameter frame
+alone (with no workflow header) before the PR blocks; suppress the frame whenever `merge list` is
+called by `ship list` or another skill or agent. No open PR: say only that. If the repository, the
+authentication or `main` cannot be resolved, or the target is ambiguous, give one concise error and
+stop, without asking.
 
 Put unknown data in the PR's State or Risk in plain words: local coverage limits, an unverified
 footer, a non-conforming title or footer, a check that was not run.

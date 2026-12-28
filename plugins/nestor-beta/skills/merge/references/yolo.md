@@ -1,7 +1,10 @@
 # Yolo
 
 `yolo` is the user's agreement, given in advance, to everything up to the merge. Ask no question,
-propose no action and wait for no answer: decide with the rules below, then give one report.
+propose no action and wait for no answer: decide with the rules below, then give one report. On a
+direct user launch of `merge yolo` (never when `called by ship` or invoked by another skill or
+agent), emit the launch parameter frame immediately above the `MERGE WORKFLOW` title line alone in
+the first message, then proceed without asking or waiting.
 
 ## What it covers
 

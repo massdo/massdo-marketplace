@@ -1,5 +1,5 @@
 {
-  "version": "0.36.0",
-  "version_hash": "d8bb31723fdb71a0",
-  "changelog": "Rename deliver-task to deliver; add runbook specification, auditing, delivery and YOLO execution, designated tested-code merges, verified runbook agreements, and waiting-runbook surfacing."
+  "version": "0.37.0",
+  "version_hash": "5a01f8fe61db10c9",
+  "changelog": "Add color-coded launch parameter frame to parameterized Nestor Beta skills; present options and recommendations for choice questions in scope and require explicit user agreement before leaving any decision open."
 }

@@ -1,7 +1,7 @@
 # MCP call examples
 
 Use these input shapes as a reference and replace sample ids, project names, titles,
-versions, and ETags with live values. Always pass `"version_hash": "2d8bb31723fdb71a0"`
+versions, and ETags with live values. Always pass `"version_hash": "25a01f8fe61db10c9"`
 and the resolved scope. Follow the server's live tool catalogue if a field differs.
 
 ## Resolve the target project
@@ -13,7 +13,7 @@ name):
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "name": "client-billing"
   }
 }
@@ -25,7 +25,7 @@ Look up a project by exact id when the user supplies one:
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "projectId": "4W1R"
   }
 }
@@ -38,7 +38,7 @@ candidates to present to the user for confirmation:
 {
   "tool": "search_project",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "query": "billing"
   }
 }
@@ -48,17 +48,19 @@ candidates to present to the user for confirmation:
 
 Save the framed need as an ordinary task (`type: "task"`). Omit `template`,
 `specification`, `git`, `planId`, and `parentTaskId`. Omit `backlog`, `scheduledAt`,
-`dueAt`, and `priority` unless explicitly requested. Omit any empty section from `body`.
+`dueAt`, and `priority` unless explicitly requested. Omit any empty section from `body`,
+and include `To be decided by the requester` only for points the requester explicitly
+chose to leave open.
 
 ```json
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "type": "task",
     "title": "Send overdue invoice reminders",
-    "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 7 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 7 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Whether to send a second reminder after 21 days.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
+    "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 7 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 7 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Number of reminders for unpaid invoices (explicitly left open by the requester). Options: One reminder only (keeps communication light, but more invoices may stay unpaid); Two reminders, adding a second email after 21 days (improves payment rate while staying polite); Two reminders plus a phone call after 30 days (recovers stubborn invoices faster, but takes extra staff time). Recommendation: Two reminders, adding a second email after 21 days, because it recovers more overdue payments without extra manual work.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
   }
 }
 ```
@@ -72,7 +74,7 @@ version and ETag pair returned by the previous write:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "patch",
@@ -80,7 +82,7 @@ version and ETag pair returned by the previous write:
     "expectedEtag": "0123456789abcdef0123456789abcdef",
     "patch": {
       "title": "Send 10-day overdue invoice reminders",
-      "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 10 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 10 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Whether to send a second reminder after 21 days.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
+      "body": "## Who and why\n\nThe accounting team spends half a day every week checking unpaid invoices manually.\n\n## Expected outcome\n\nClients with an overdue invoice receive a polite reminder email automatically.\n\n## Rules\n\n- Send a reminder 10 days after the due date when the invoice is unpaid; skip clients marked on hold, so only eligible overdue accounts receive a message.\n- Send reminders through Gmail (mandatory) so every message stays visible in the shared accounting inbox.\n\n## Out of scope\n\n- Changing invoice amounts or adding late fees.\n\n## Done when\n\n- Eligible overdue clients receive one reminder after 10 days and on-hold clients receive none.\n\n## To be decided by the requester\n\n- Number of reminders for unpaid invoices (explicitly left open by the requester). Options: One reminder only (keeps communication light, but more invoices may stay unpaid); Two reminders, adding a second email after 21 days (improves payment rate while staying polite); Two reminders plus a phone call after 30 days (recovers stubborn invoices faster, but takes extra staff time). Recommendation: Two reminders, adding a second email after 21 days, because it recovers more overdue payments without extra manual work.\n\n## Later\n\n- Monthly summary of unpaid balances for management."
     }
   }
 }
@@ -93,7 +95,7 @@ current `scope` and the resolved `targetScope`):
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2d8bb31723fdb71a0",
+    "version_hash": "25a01f8fe61db10c9",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "move",

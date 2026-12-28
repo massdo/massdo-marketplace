@@ -12,7 +12,7 @@ the English uppercase workflow title.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -48,6 +48,21 @@ Read a reference file only when its condition holds:
 
 **After a compaction or a resumed session, read this file and the reference files in use
 again before any write.**
+
+## Parameter frame
+
+On direct launch by a human user (never when `called by ship` or invoked by another skill or
+agent), display the [parameter frame](../nestor-beta/references/parameter-frame.md) immediately at
+launch before work or mutations (title `MERGE`):
+
+- Optional target line: `┃ PR #<n>` for a designated PR or `┃ <slug> (<short title>)` for a
+  designated Plan (raw `┃ <ref>` if not found; omit when no target is designated).
+- Canonical lines: `🟥 YOLO`, `🟨 LIST` (`⬜ y̶o̶l̶o̶` / `⬜ l̶i̶s̶t̶` when inactive). Show
+  `🟨 COMMIT : <sha>`, `🟨 TREE : <treeSha>`, and `🟨 RUNBOOK : <slug> (<stepKey>)` ONLY when
+  typed; never treat `runbook` or `step` as ambiguous words.
+- On direct launch (normal or `yolo`), emit the frame above the `MERGE WORKFLOW` title line alone
+  in the first message only, then continue without waiting; on direct `merge list`, emit the frame
+  alone without any workflow header (suppress it when called by `ship list`).
 
 ## Consent
 

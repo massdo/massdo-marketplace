@@ -17,7 +17,19 @@ Use the Nestor skill for journal operations and the MCP catalogue for tool contr
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent), display the
+[parameter frame](../nestor-beta/references/parameter-frame.md) immediately at launch before
+auditing tasks or reading pull requests (title `DOCTOR`, no target line). Perform only
+minimal read-only project resolution (Git `origin` / primary repository root folder,
+`get_project(name)`, and single-match `search_project` on `NOT_FOUND`).
+
+- Canonical line: `🟨 PROJECT` (`🟨 PROJECT : <name>` when named explicitly; default
+  `⬜ project : <name> (<default>)` when resolved from Git; otherwise `⬜ p̶r̶o̶j̶e̶c̶t̶`, then ask
+  which project to audit as section 1 requires).
 
 ## 1. Select the project and tasks
 

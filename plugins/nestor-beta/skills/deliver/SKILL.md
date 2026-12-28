@@ -14,7 +14,7 @@ merge, release, and deploy steps to those skills.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -86,6 +86,27 @@ Read the rest by meaning, not by position, once:
 The reference must be a standalone Task (code or ordinary), a root Plan (`parentPlanId`
 absent), or a runbook (`type: "runbook"`). Refuse a Task attached to a Plan, a sub-plan, or
 any other item in one sentence pointing to `spec`, `audit`, and `build` (or the root Plan).
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent), display the
+[parameter frame](../nestor-beta/references/parameter-frame.md) immediately before work or
+mutations (title `DELIVER`). Perform only minimal read-only reads (`get_item` on the
+reference, plus `manage_runbook(operation: "inspect")` when checking whether a runbook
+already holds a `yolo` agreement).
+
+- Target line: `┃ <slug> (<short title>)` for a Nestor item (raw `┃ <ref>` if not found);
+  omit for a free-text idea or no target.
+- Canonical lines: `🟥 YOLO`, `🟦 WORKTREE`, `🟩 PARALLEL`, `🟪 TARGET` (`prod` typed ->
+  `🟪 TARGET : main`), `🟧 AUDIT` (`0 audit` / `no audit` typed -> `🟧 AUDIT : 0`), `🟨 FIX`.
+  Show `🟨 ADVISOR : <value>` and `🟨 STAGING-PENDING` ONLY when typed.
+- Defaults by rail: code rail, free-text idea, or `deliver` without arguments ->
+  `⬜ target : <recorded git.targetBranch or main> (<default>)` and
+  `⬜ audit : 1 spec + 1 code (<default>)`; runbook rail -> `⬜ t̶a̶r̶g̶e̶t̶`, and
+  `⬜ audit : 1 runbook (<default>)` ONLY when `yolo` is active with no recorded `yolo`
+  agreement on the runbook (otherwise `⬜ a̶u̶d̶i̶t̶`); non-code rail -> `⬜ t̶a̶r̶g̶e̶t̶` and `⬜ a̶u̶d̶i̶t̶`.
+- Unknown model names in audit or advisor instructions NEVER trigger an ambiguity question;
+  display them as typed and pass them verbatim to `## Model selection` (rule 3).
 
 | Reference | Read when |
 | --- | --- |

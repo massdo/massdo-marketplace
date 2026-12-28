@@ -18,7 +18,7 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -44,6 +44,18 @@ Read a reference file only when its condition holds:
 
 **After a compaction or a resumed session, read this file and the reference files in use
 again before any write.**
+
+## Parameter frame
+
+On direct launch by a human user (never when `called by ship` or invoked by another skill or
+agent), display the [parameter frame](../nestor-beta/references/parameter-frame.md) immediately at
+launch before work or mutations (title `DEPLOY`, no target line):
+
+- Canonical line: `🟥 YOLO` (`⬜ y̶o̶l̶o̶` when inactive). Show `🟨 HUMAN-GO : <version>` and
+  `🟨 RUNBOOK : <slug> (<stepKey>)` ONLY when typed; never treat `runbook` or `step` as ambiguous
+  words.
+- On direct launch (normal or `yolo`), emit the frame above the `DEPLOY WORKFLOW` title line alone
+  in the first message only, then continue without waiting; never repeat the frame afterwards.
 
 ## Consent
 

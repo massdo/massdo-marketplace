@@ -54,6 +54,8 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
      subagent, launch in parallel ONLY `build <sub-plan-slug> --worktree` workers (also
      passing `staging-pending` when requested by the caller; never pass `target:main`, which
      applies only to the root Plan) for each leaf with `canReserve: true` in the current wave.
+   - Instruct every `build` worker (sequential or parallel) and every chained `audit` run NOT
+     to display a parameter frame, since `deliver` invoked it rather than the user directly.
    - Once the wave's builds finish, the root `deliver` agent runs code audits, triage,
      corrections, and audit clearance (sections 3–4), then re-reads
      `manage_build(operation: "delivery", id: rootPlanId)` before the next wave.

@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -40,9 +40,25 @@ colon, including `/`. An empty `target:` leaves the target unspecified. The lite
 the build works in the current checkout. The literal `staging-pending` (for an autonomous
 Task, a flat Plan, or an own-git leaf sub-plan) opens the PR in draft with
 `Staging verification pending` at the top of its description and preserves that draft state
-across fixes. Reject unknown arguments and a repeated `target:`, `--worktree`, or
-`staging-pending`, naming the invalid input. Without a resolved target (when required), ask
-for `target:<branch>` during preparation and stop there until the answer comes back.
+across fixes. Silently correct clear typos of known options (for example `worktre` ->
+`--worktree`), while still rejecting out-of-scope arguments and a repeated `target:`,
+`--worktree`, or `staging-pending`, naming the invalid input. Without a resolved target
+(when required), ask for `target:<branch>` during preparation and stop there until the
+answer comes back.
+
+## Parameter frame
+
+On direct launch by a human user with an item reference (never when invoked by another skill
+or agent, such as `deliver` or a spawned worker; without a reference, keep only the exact
+reply `id or task slug is needed to build ! :)` with no frame), display the
+[parameter frame](../nestor-beta/references/parameter-frame.md) immediately at launch before
+Git validation or reservation (title `BUILD`). Perform only minimal read-only reads
+(`get_item` on the reference plus ancestor Plans to read effective `git.targetBranch`).
+
+- Target line: `┃ <slug> (<short title>)` (raw `┃ <ref>` if not found).
+- Canonical lines: `🟦 WORKTREE` (`⬜ w̶o̶r̶k̶t̶r̶e̶e̶`), `🟪 TARGET` (`prod` typed ->
+  `🟪 TARGET : main`; default `⬜ target : <recorded git.targetBranch> (<default>)` when
+  recorded, otherwise `⬜ t̶a̶r̶g̶e̶t̶`), and `🟨 STAGING-PENDING` (`⬜ s̶t̶a̶g̶i̶n̶g̶-̶p̶e̶n̶d̶i̶n̶g̶`).
 
 ## 1. Read and prepare before Git
 
