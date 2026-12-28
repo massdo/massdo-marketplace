@@ -162,6 +162,19 @@ it is missing, check whether the error is a rule 4 unavailability (missing CLI, 
 model or effort refused, quota exhausted); if so, try the next eligible CLI or apply the rule 4
 fallback below. Otherwise the audit failed and its cause is in `result.json` or `audit.log`.
 
+### Runbook audit without a Git repository
+
+When auditing a runbook that has no `delivery` steps and no Git repository (such as a trip),
+create an empty temporary directory `<dir>/empty` and launch the chosen CLI from it (with a
+Git repository, the commands above do not change):
+
+- **Codex:** pass `--skip-git-repo-check` and `--cd <dir>/empty` instead of `<repo-root>`:
+  `codex exec --skip-git-repo-check --ignore-user-config -c 'skills.bundled.enabled=false' -c 'skills.config=[<skills-off>]' [--model <model>] [--config 'model_reasoning_effort="<effort>"'] -c 'web_search="live"' --sandbox read-only --cd <dir>/empty --output-last-message <dir>/report.md - < <dir>/brief.md > <dir>/audit.log 2>&1`
+- **Claude:** run `claude -p --safe-mode --setting-sources "" [--model <model>] [--effort <effort>] --tools Bash,WebSearch,WebFetch --allowedTools "Bash(git ls-tree *),WebSearch,WebFetch" --permission-mode dontAsk --no-session-persistence < <dir>/brief.md > <dir>/report.md 2> <dir>/audit.log` as-is inside `<dir>/empty`.
+- **Antigravity (`agy`):** initialize `<dir>/repo` with `git init -q <dir>/repo` and run NO
+  `git fetch` (leaving the disposable repository empty), then run the same `agy --sandbox`
+  command inside `<dir>/repo`.
+
 Wait for the process to end without reading `audit.log`; only `report.md` comes back into
 the conversation, at the end. When the client cannot keep a command in the foreground until
 the audit ends, run it in the background and resume when it ends. On the user's invocation,

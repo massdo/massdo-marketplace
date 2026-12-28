@@ -1,0 +1,267 @@
+# Runbook rail
+
+Read this reference when delivering a runbook (`type: "runbook"`) or an ordinary Task
+linked to a non-closed runbook. Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every
+Nestor MCP call. Never hold state outside Nestor: a fresh session resumes with the slug
+alone.
+
+## 1. Upfront meeting and YOLO order
+
+Before the first costly step, gather everything requiring the user in one single exchange:
+known business questions, accesses, vault to open, and variables to provide.
+
+In `yolo` mode ([yolo.md](yolo.md)), follow this strict order:
+1. Resolve upfront questions and access needs.
+2. Before running a new `audit` (prior to `grant_yolo` or during runbook execution), check
+   the most recent linked audit note for a resumable `Phase: runbook` triage matching the
+   runbook's current `workRevision` (`Anchor: workRevision <n>`) per [triage.md](triage.md),
+   applying YOLO's reversible-choice triage rule ([yolo.md](yolo.md)) to any reversible
+   `Given to the user` items when resuming in `yolo`. Only when no resumable triage matches,
+   run `audit` on the runbook with a fresh independent agent and append the `Phase: runbook`
+   triage to the audit note per [triage.md](triage.md) (if `audit` returned an unlinked note
+   id because the runbook is reserved, link it with `add_link` using `ownership`).
+3. Apply any specification fixes needed.
+4. Call `manage_runbook(operation: "reserve")`.
+5. Call `manage_runbook(operation: "grant_yolo")` so the server verifies one-time upfront
+   agreement on the dashboard (never click or approve the agreement page yourself).
+6. Run the preflight step checking accesses, browser, and tools, then proceed alone.
+
+## 2. Execution loop, takeover, and isolated journals
+
+Call `manage_runbook(operation: "inspect")`, call `reserve` if unreserved, then follow the
+`next` block returned by every `manage_runbook` response without handing back control while
+`next.kind === "act"`:
+
+- `act`: dispatch each entry in `next.actions` by its `type`, then read the response's `next`:
+  - `reserve`: call `manage_runbook(operation: "reserve")`.
+  - `close_active`: finish or close the active `stepKey` (`pass`, `fail`, or `wait`).
+  - `observe`: inspect reality for uncertain `stepKey` and call `observe` (`happened` with
+    required `reference`, `pending` with `wait` carrying `source`/`checkAt`/`decideBy`,
+    `not_done` with required `findings` and `reference` on `public`/`binding` steps, or
+    `abandoned` after `decideBy` with `findings` and `reference`).
+  - `handle_signal`: `humanSignal` arrived on `stepKey` — verify the real effect, then call
+    `pass` (or call `wait` again stating what is still missing).
+  - `check_wait`: `checkAt` arrived on waiting `stepKey` — inspect `source`, then `resume`,
+    `pass`, extend `wait`, or escalate after `decideBy`.
+  - `refresh_wait`: backup refreshed for waiting `stepKey` — call `wait` again so the wait
+    carries the fresh backup.
+  - `retry_after_agreement`: retry the granted call (`grant_yolo` or weakening `amend` when
+    `stepKey` is omitted; `resume`, `start`, or `wait` on `stepKey`).
+  - `start`: if `amendRequired` is `true`, follow section 4's post-merge `amend` flow;
+    otherwise call `start` on `stepKey`, perform, verify, and call `pass` or `fail`.
+  - `wait_human`: open `human` `stepKey` with `wait` (`waitingOn: "human"`), passing a
+    unique `trace` on any `public` or `binding` `human` step (strictly required by the
+    server on `binding` steps and accepted on `public` steps so an interrupted effect can be
+    verified).
+  - `finish` (no `stepKey`): all active steps are done — call
+    `manage_runbook(operation: "finish")` with evidence for every completion criterion, then
+    follow section 7.
+- `wait`: follow section 5 below.
+- `blocked`: explain the blockage and ask one single question.
+- `finished` (`done` or `cancelled`): the runbook is already closed — do NOT call `finish`;
+  go straight to the closing report in section 7 (mark a linked ordinary Task `completed`
+  only when `status === "done"`).
+
+**Resuming an existing runbook execution:** invoking `/nestor-beta:deliver <slug>`
+authorizes taking over the runbook's own execution (`manage_runbook takeover`). Outside
+`yolo`, if the previous session acted less than 10 minutes ago, state so and ask before
+taking over. In `yolo`, take over without asking, but observe every open `binding` step at
+the third party using its `trace` before repeating it and declare `not_done` ONLY when the
+request can no longer succeed (the previous agent or third party may still finish it). If
+any write is refused because another execution now holds the runbook, stop every action
+immediately (browser included).
+
+**Isolated journal (`journal: "isolated"` in `inspect`):**
+- Refuse `yolo` immediately (`yolo_unverifiable`) before any action and offer non-YOLO
+  execution.
+- The server verifies no agreements (`agreement: "none"`), so ask in the conversation:
+  - For `merge` or `release`: call `start`, then let the delegated skill display its
+    diagnostic and ask ONE single question (do not ask beforehand; after a no, put the step
+    in `wait` for the human).
+  - Ask the user yourself before three calls: an `amend` that weakens the runbook, a `start`
+    on a step whose corrections are exhausted, or a `wait` reopening an exhausted `human`
+    step. Without a yes, do not call the tool and advance independent steps instead.
+  - Every `binding` step must be `human`; on `binding_needs_human_kind`, never bypass —
+    propose changing it via `amend`, then put it in `wait`.
+
+## 3. Step kinds
+
+- **`delivery`:** follow this skill's code rail without merging, passing `staging-pending`
+  to `build` from the first PR:
+  - **Single PR (autonomous Task or flat root Plan):** read the PR head commit and Git tree
+    from GitHub (not Nestor, since code-audit fixes are not stored in Nestor); keep the PR
+    in draft with `Staging verification pending` until staging passes; its branch is the
+    staging branch.
+  - **Own-git grouping root Plan (`kind: "group"` in `manage_build delivery`):** deliver and
+    audit every leaf sub-plan with `staging-pending` via [sub-plans.md](sub-plans.md)
+    (creating ONLY the empty initial `root.workBranch` on `origin/<root.targetBranch>`
+    required by the server to reserve leaves — never push leaf assembly to `root.workBranch`
+    and never open the root PR). To produce one staging branch, assemble leaf heads onto
+    `origin/<root.targetBranch>` in `delivery.assemblyOrder` inside a clean temporary
+    worktree, push ephemeral `staging/<root.workBranch>-try-<n>` (never force-push; delete
+    any prior `-try-<n-1>` on retry), and pass `evidence.code` (`{ commit, tree, readFrom }`)
+    for that assembled head to `manage_runbook pass` (feeding `referenceCodeTrees`). After a
+    staging failure, reopen `delivery`, fix via `fix:` on the affected leaf (or add a new
+    leaf sub-plan + Rule 8 propagation), push `-try-<n+1>`, and pass `delivery`.
+- **`agent`:** for `binding` steps, call `start` with a `trace` right before acting after
+  re-reading target, price, and terms (especially after a wait — stop and `amend` if they
+  changed). Before calling `start` on a `merge` step: for a single PR, verify on GitHub
+  that `headRefOid` equals the tested commit and the branch contains `origin/main`; for an
+  own-git grouping Plan, verify every leaf PR matches its expected head and local assembly
+  onto current `origin/main` yields `referenceCodeTrees[resolvedDeliveryKey]` (resolving
+  any `replaces` chain first). Otherwise redo `delivery` against updated `main`, redeploy,
+  and re-test BEFORE `start`. If a `release` step alters the Git tree (updating
+  `referenceCodeTrees`), redeploy the release tree to staging and re-verify every
+  invalidated `verification` step before `deploy`. Rent only total-cost-capped offers
+  (otherwise the user creates the resource). Delegate `merge`, `release`, and production
+  `deploy` (`codeAction: "deploy"` carrying `"production"` in `risks`) to `merge`
+  (`<pr> commit:<sha>` or `plan:<slug> tree:<testedTreeSha>`), `release`, and `deploy`,
+  passing `runbook:<slug> step:<stepKey>` (and `yolo` to `deploy` in YOLO so fresh-agent
+  report audit runs). Execute staging or non-production deployments (`codeAction: "deploy"`
+  without `"production"` in `risks`) directly via the step's `action` on the staging
+  branch/environment — NEVER delegate them to `/nestor-beta:deploy`.
+- **`verification`:** a fresh agent that did not write the code tests like a user (including
+  browser and test-card payment). For code tests, first read the version actually served by
+  the environment and compare it to `referenceCodeTrees` from `inspect`.
+- **`human` (non-YOLO):** call `wait` (`waitingOn: "human"`) with the exact gesture and URL
+  — passing a unique `trace` when opening any `public` or `binding` `human` step (strictly
+  required by the server on `binding` steps and accepted on `public` steps) — advance
+  independent steps, then re-read `inspect`.
+- **`human` (YOLO):** call `start` with `performedBy: "agent"`, execute the gesture, and
+  verify the result (creating a resource without a spend ceiling stays `wait` for the human).
+- **`cleanup`:** destroy the resource, then verify it is gone and billing has stopped.
+
+## 4. Fixes, post-merge defects, and orphan `build` reservations
+
+- **Pre-merge code fix:** reopen `delivery` (`start`) before fixing, apply `fix:`, then
+  `pass` with the new commit and tree so the server invalidates downstream steps. Changing a
+  check or completion criterion requires `amend`.
+- **Post-merge defect (`code_already_released`, `amendRequired: true`):** once a completed
+  `public` or `binding` step used a delivery's code, restarting that delivery is refused.
+  Have `spec` write a new code item, then add replacement steps (`replaces`) via `amend`:
+  delivery, staging deploy, verification, merge, release (if already done or tied to the
+  old delivery), production deploy, and production verification (if already attempted). Keep
+  checks, protections, and identical `action` on non-reversible steps so YOLO agreement stays
+  valid when no new risk is added. Resolve `replaces` chains before consulting
+  `referenceCodeTrees[resolvedDeliveryKey]`.
+- **Orphan `build` reservation:** NEVER take over a `build` reservation on your own
+  initiative, even in `yolo`. On resume, inspect `reservation` via `get_item` on the
+  `delivery` target — and for an own-git grouping Plan, call
+  `manage_build(operation: "delivery", id: rootPlanId)` to inspect `reservation` on every
+  leaf sub-plan. If any foreign `build` reservation exists: call `observe` with
+  `observation: "happened"` and required `reference` citing the foreign `build` reservation
+  (affected item id/slug and `executionId`), put the step in `wait` for the human (advancing
+  independent steps), display each affected item,
+  its `executionId`, timestamp, and session, and ask ONCE in conversation whether to take
+  over and release those reservations (the dashboard "Mark as done" signal is NOT a yes).
+  After yes: `resume`, call `manage_build takeover` with that `executionId`, then call
+  `manage_build release` with the returned proof so a fresh `build` subagent can reserve
+  cleanly. After no or silence, stay waiting.
+
+## 5. Following waits
+
+- Nestor alerts the human itself. Finish all independent steps first.
+- Poll `manage_runbook(operation: "inspect")` starting at 1-minute intervals and backing off
+  using the client's wait mechanism; `inspect` surfaces `humanSignal` ("Mark as done") and
+  resolved agreements.
+- `humanSignal` is a doorbell, never proof: verify the real effect of the human gesture
+  before calling `pass`. If the effect is missing, call `wait` again stating what is still
+  missing (re-alerting the human).
+- Re-request an agreement expired after 24 hours; never auto-retry a refused agreement —
+  explain what the refusal stops and ask how to proceed.
+- For `external` or `time` waits, inspect `source` at `checkAt`, then resume, extend, or
+  ask for a decision after `decideBy`. If the conversation closes, nothing resumes by
+  itself: remind the user of the command `/nestor-beta:deliver <slug>`.
+- If the client cannot wait, close the turn with the list of needed human gestures and
+  `/nestor-beta:deliver <slug>`.
+
+## 6. Failures, blockages, and `deploy NO GO`
+
+- **Pre-merge test failure:** call `fail` with observed findings, `start` on `delivery`,
+  apply `fix:`, `pass` with the new commit and tree, redeploy, and re-test.
+- **Missing variable:** if it is a test or staging value the agent can produce, create and
+  log it; otherwise call `wait` naming the variable and where to put it (never in chat).
+- **Production secret:** NEVER read, create, or move a production secret, even in `yolo`;
+  call `wait` for the human.
+- **Blocked browser test:** if a site blocks the agent's browser, call `wait` describing the
+  human gesture (never skip or declare passed).
+- **Three failed corrections:** `start` (or `wait` for a `human` step) requests agreement
+  for three more attempts (alerting the human). Summarize what was tried and ask once.
+- **`deploy` returns `NO GO`:** nothing was deployed and the step agreement never overrides
+  a `NO GO`:
+  - If fixable by the agent: close the attempt via `fail` with `findings`, then (when the
+    step enters `uncertain`) `observe not_done` passing both required `findings` and
+    `reference` (proof = `deploy` response showing nothing sent). Because code is already
+    merged, fix code defects via the post-merge defect flow above, or fix misclassified
+    risks via `amend`.
+  - If unfixable or the risk may be acceptable: NEVER decide alone, even in `yolo` — call
+    `wait` for the human with the findings and ask them to reply `GO` or `NO GO` in the
+    conversation ("Mark as done" is NOT a `GO`). After a human `GO`, call `resume` and
+    re-run `deploy` with `human-go:<version>` for that exact version only (skipping the
+    report audit that already returned `NO GO`). After a human `NO GO`, close the attempt
+    with `fail` (`findings`) and, when `uncertain`, `observe not_done` with both required
+    `findings` and `reference`.
+- **Uncertain `public` or `binding` step:** NEVER repeat blindly. Check reality (for
+  `binding`, check the third party using `trace`), then call `observe` (`happened`,
+  `pending`, `not_done`, or `abandoned` after `decideBy`). Calling `observe` with
+  `observation: "happened"` always requires `reference` citing the observed state or foreign
+  reservation. On any `public` or `binding` step, `observe` with `observation: "not_done"`
+  requires both `findings` and `reference`. Seeing nothing at the third party is `pending`,
+  NOT `not_done`. If it `happened` with a bad result, repair in place and call `fail` only
+  if impossible.
+
+## 7. Closing
+
+To log mid-run decisions (such as YOLO reversible choices) in the body of a reserved
+runbook, call `update_item` (`operation: "append_body"`) passing
+`ownership: { executionId, proof }` alongside `expectedVersion`, `expectedEtag`, and
+`fragment`.
+
+After `manage_runbook(operation: "finish")` succeeds — or directly when
+`next.kind === "finished"` (do not call `finish` on an already closed runbook) — if the
+runbook ended `done` and originated from a linked ordinary Task whose criteria are
+satisfied by the runbook's criteria, mark that Task `completed` and say so. Close in three
+concise lines: cited runbook and outcome, key references/links, and any decisions logged
+during execution.
+
+## MCP examples
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag"}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
+```
+
+```json
+{"tool":"update_item","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
+```

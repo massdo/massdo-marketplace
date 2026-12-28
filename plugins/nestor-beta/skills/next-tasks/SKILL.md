@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -78,10 +78,11 @@ Read the current MCP contracts for `list_items` and `get_item`. Call `list_items
 type. In particular, do not combine `parentTaskId: null`, `planId: null` and
 `parentPlanId: null`: those relations describe different populations.
 
-The mixed view includes Plans and the `todo`, `in_progress`, `need_review`,
-`ready_to_build` and `building` Tasks, scheduled or not, with no time bound. It excludes
-backlog Tasks, completed and cancelled Tasks, archives, trash and notes. Keep every Plan
-the server returns, even without an active Task; do not filter it by progress.
+The mixed view includes Plans, runbooks (`type: "runbook"`), and the `todo`, `in_progress`,
+`need_review`, `ready_to_build` and `building` Tasks, scheduled or not, with no time bound.
+It excludes backlog Tasks, completed and cancelled Tasks, archives, trash and notes. Keep
+every Plan and runbook the server returns, even without an active Task; do not filter a
+Plan by progress.
 
 Keep the server's canonical order and pagination; add neither a sort nor a volume limit.
 When `hasMore` is true, say results remain and follow its cursor until the view is complete.
@@ -89,6 +90,16 @@ Keep relations across pages. If a page cannot be read,
 show the available work as partial, never as the whole view or as an empty view.
 
 ## Show the hierarchy
+
+Show any active runbook waiting on the user (`needsHuman: true`) **first**, before Plans
+and Tasks. Because `list_items` carries only `needsHuman` on a runbook, call
+`manage_runbook(operation: "inspect")` on those waiting runbooks (capped at the first five)
+to read `waitingSteps`, `agreements`, `blockage`, `next`, and `steps` — inspecting active
+`steps` entries with `createsResource` (`billedOverTime: true` with `cleanupWithinDays`)
+whose matching `cleanup` step is not `done` and whose open or started non-`not_done`
+attempt has exceeded `cleanupWithinDays` — and present the exact reason waiting on the
+user: pending human gesture, overdue external wait, pending agreement, overdue paid
+resource, or automatic blockage (pointing to `/nestor-beta:deliver <slug>` when resuming).
 
 After reading the pages, group each item by its explicit relation:
 

@@ -62,6 +62,23 @@ Nothing is displayed before the writes and approval. The expected PRs and merge 
 immediately after the status sentence, before `Type detail to see the detail.` (and are also
 included when the user requested the detail during the interview).
 
+## Online payment runbook
+
+The user invokes Spec on an idea to renew an annual domain subscription online up to 25 EUR.
+Because a single action spends real money, `spec` chooses a `runbook` without asking.
+
+> A: [creates the runbook with `budget` limit 25 EUR, `humanNeeds` for billing login, step 1 `preflight` checking account access and opening the registrar site, step 2 `cap-check` (`kind: "verification"`, `provides: "spending_cap"`, confirming card limit / exact renewal price <= 25 EUR), step 3 `pay-renewal` (`kind: "human"` in isolated journal or `agent`/`human` as required, `effect: "binding"`, `risks: ["spending", "live_payment"]`, `maxAmount: 25`, last pre-payment check re-reading price and terms), and step 4 `verify-receipt` confirming the updated expiration date and invoice; checks `manage_runbook inspect` for journal mode, then approves once]
+> A: `amber_heron (domain renewal)` is saved, ready to run. Run `/nestor-beta:deliver amber_heron` to start it (in Codex: `$nestor-beta:deliver amber_heron`). Type detail to see the detail.
+
+## Multi-step non-code trip runbook
+
+The user invokes Spec on planning and booking a weekend train trip (compare options, reserve
+tickets under 180 EUR, book hotel under 240 EUR, confirm both itineraries). Because it is
+multi-step non-code work with spending and third-party bookings, `spec` chooses a `runbook`.
+
+> A: [creates the runbook with `budget` limit 420 EUR, upfront `humanNeeds` (travel dates, loyalty card, payment approval), `preflight` checking booking sites and accounts, `cap-check` (`kind: "verification"`, `provides: "spending_cap"`), `compare-options` (`reversible`) comparing train and hotel prices with sources, `book-train` (`binding`, `risks: ["spending", "live_payment", "third_party"]`, `maxAmount: 180`), `book-hotel` (`binding`, `risks: ["spending", "live_payment", "third_party"]`, `maxAmount: 240`), and `verify-trip` checking both booking references and cancellation policies; inspects journal mode and approves once]
+> A: `cobalt_stork (weekend trip booking)` is saved, ready to run. Run `/nestor-beta:deliver cobalt_stork` to start it (in Codex: `$nestor-beta:deliver cobalt_stork`). Type detail to see the detail.
+
 ## Nine paths
 
 For each row, check both the visible exchange and the complete saved work. In every path,

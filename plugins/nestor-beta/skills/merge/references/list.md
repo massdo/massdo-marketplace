@@ -28,7 +28,7 @@ remote.
   its risk.
 - **Own-git plan trees:** discover trees targeting `main` through Nestor (`get_project`,
   `get_item`, `manage_build(operation: "delivery")`, and `get_relations` + `get_item` for
-  `## deliver-task audit cleared`). Check prerequisite ancestry via the GitHub Compare API
+  `## deliver audit cleared` or legacy `## deliver-task audit cleared`). Check prerequisite ancestry via the GitHub Compare API
   (`gh api "repos/OWNER/REPO/compare/<P_head>...<S_head>"`) or already-local Git objects without
   fetching; report unknown in State when objects are missing. Never run a temporary worktree
   assembly trial in `list`: note that assembly mergeability with `main` is untested in read-only

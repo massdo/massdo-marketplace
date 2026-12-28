@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Prepare a Nestor Plan subtree or one code Task from an idea or an existing item, through an explicit interview with one question at a time. Once the work is complete, save its structured specification and approve it without asking for a final confirmation, unless a draft, a stop or a later approval is explicitly asked for. Use when the user or an agent asks to spec an idea or a Nestor Plan or Task; an agent invokes it on its own with the same arguments, and its questions go to whoever asked. Do not use to record a task or a note without this interview.
+description: Prepare a Nestor code Task, Plan subtree, or runbook from an idea or existing item through an explicit one-question-at-a-time interview, choosing the right shape automatically. Once complete, save and approve the structured specification without asking for final confirmation unless a draft, stop, or later approval is requested. Use when the user or an agent asks to spec an idea, Plan, Task, or runbook; an agent invokes it on its own and receives its questions. Do not use to record a quick task or note without this interview.
 argument-hint: "<idea… | id-or-slug> [project:<name-or-id>]"
 ---
 
@@ -25,7 +25,7 @@ it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Starting point
 
@@ -55,9 +55,11 @@ gives no pair. Read the links of the entry item only, not those of each member o
 Plan's subtree.
 
 Read the published MCP contracts before preparing writes: `create_item` and `update_item`
-must support Plans and structured code Tasks, and `update_item` must expose `approve`.
+must support Plans, structured code Tasks, and `type: "runbook"`, `update_item` must expose
+`approve`, and `manage_runbook` must expose `inspect`.
 If a required capability is unavailable, stop before writing and use the closing rule below. Read
-[the MCP fields and examples](references/mcp-examples.md) when preparing the calls; the
+[the MCP fields and examples](references/mcp-examples.md) when preparing the calls; read
+[the runbook specification guide](references/runbook.md) ONLY when the work is a runbook. The
 server's current catalogue takes precedence.
 
 Keep an existing item's identity and matched pair. An entry Plan prepares that Plan's
@@ -86,6 +88,22 @@ Ask the user first when you are less than 95% sure the Task holds several delive
 For an attached code Task or an ineligible Task, explain the need and obtain explicit
 reorganisation instructions instead.
 
+Runbook entry points:
+
+- **Unstarted runbook** (`reservation === null`, not started, neither `done` nor `cancelled`):
+  complete and re-approve it.
+- **Started, reserved (`reservation !== null`), or closed (`done` or `cancelled`) runbook:**
+  write nothing and say so. A started or reserved runbook can only change via `manage_runbook`
+  `amend` during execution: point to `deliver` (`/nestor-beta:deliver <slug>`, or
+  `$nestor-beta:deliver <slug>` in Codex). For a closed runbook, offer to create a new
+  runbook if new work is requested.
+- **Existing Task whose work is hybrid:** a Task never changes type. First read the Task's
+  relations with `get_relations` (following `hasMore` pagination) to check whether a linked
+  non-closed runbook (`type: "runbook"`, `status` neither `done` nor `cancelled`) already
+  exists: if so, resume it (or refuse if already started or reserved) without creating a
+  second one; otherwise create the runbook, link it to the Task via `related-to`, leave the
+  Task untouched, and say so.
+
 ## 1. Interview
 
 Ask one real question at a time, starting with the largest unknown in the material
@@ -108,12 +126,24 @@ this skill again for each child.
 
 ## 2. Prepare the complete work
 
-Choose the domain objects by deliverable:
+Choose the shape yourself after the interview, without asking the user which shape to pick:
 
-- One deliverable from an idea produces one autonomous Task with `template: "code"`.
-- Several deliverables produce a `type: "plan"` root and code Tasks. Keep a cohesive Plan
+- **One code deliverable** from an idea produces one autonomous Task with `template: "code"`.
+- **Several code deliverables** in one repository, even very complex (automated tests do not
+  make work hybrid), produce a `type: "plan"` root and code Tasks. Keep a cohesive Plan
   that fits in one reviewable pull request flat with direct code Tasks; do not fragment a
   small Plan into sub-plans.
+- **Hybrid or multi-step operational work** produces a `type: "runbook"` (read
+  [references/runbook.md](references/runbook.md) ONLY for this shape): code mixed with agent
+  tests on a real environment, human actions, waits, or production deployment; multiple
+  repositories in a forced order; or multi-step non-code work.
+- **One single non-code action** (outside spending money, deleting real data, or committing
+  to a third party) belongs to `deliver`'s ordinary-Task non-code rail: write and create
+  NOTHING in Nestor (no Task, no Plan, no runbook), return the gathered answers, and point
+  to `/nestor-beta:deliver` (or `$nestor-beta:deliver` in Codex) so `deliver` creates the
+  ordinary Task once without duplication — **exception:** a single action that spends money,
+  deletes real data, or commits to a third party is a **runbook**, because only the runbook
+  server enforces its protection and agreement.
 - When the work warrants several pull requests, decompose the root Plan into own-git
   sub-plans, each delivering its own pull request targeting its parent Plan's branch. Size
   each own-git sub-plan qualitatively (without an arbitrary line-count threshold): it must
@@ -149,7 +179,12 @@ decision, title-only placeholder or child to specify in a later session.
 Record dependencies on each Task as `dependencies[{taskId, justification}]`. Explain
 the prerequisite result actually needed, with a non-empty justification, and show these
 edges with the specification. Review their usefulness; structural acceptance by the
-server does not prove their business relevance. Express sub-plan order solely through Task
+server does not prove their business relevance. Inside a flat Plan or inside each own-git
+leaf sub-plan (leaving parallel waves across independent own-git sub-plans intact), order
+code Tasks in a single sequential queue: each Task depends only on the preceding Task, builds
+only on what already exists at that point (never on a later Task), verifies on its own, and
+leaves the codebase working; merge any two Tasks that cannot be verified independently into
+one Task. Express sub-plan order solely through Task
 dependencies so the domain derives the sub-plan graph. If the server rejects a cycle
 between sub-plans (`cyclePlanIds`, `edges`), re-split the sub-plans or extract the shared
 prerequisite into an earlier sub-plan. Keep independent sub-plans from editing the same
@@ -170,8 +205,10 @@ saved, whatever level of detail is displayed.
 
 ## 3. Save, then report the status
 
-Once the work is compiled, save it as described below and approve it under section 4, in
-the same turn and without waiting for an answer. Display nothing before these writes: no
+Once the work is compiled (except for a single non-code action outside spending, real-data
+deletion, or third-party commitment, where `spec` creates nothing in Nestor and returns
+directly to `/nestor-beta:deliver`), save it as described below and approve it under section
+4, in the same turn and without waiting for an answer. Display nothing before these writes: no
 summary, no presentation question and no write confirmation, since the invocation already
 authorises them. An explicit draft or later approval saves without approving; an explicit
 stop received before saving prevents every write.
@@ -275,8 +312,10 @@ sub-plans — list the expected pull requests and their merge order (including p
 groups, from `manage_build(operation: "delivery")`), then add "Type detail to see
 the detail." in the user's language, unless the detail is already shown (in which case the
 full detail includes that PR and merge-order list too). The statuses
-are: ready to build; draft, not approved; saved, approval postponed. Add no business
-summary before the writes and no build command. This closing replaces Nestor's per-mutation report. When
+are: ready to build (or ready to run for a runbook); draft, not approved; saved, approval
+postponed. Add no business summary before the writes and no build command. For an approved
+runbook, give the exact command `/nestor-beta:deliver <slug>` in the closing (in Codex,
+`$nestor-beta:deliver <slug>`). This closing replaces Nestor's per-mutation report. When
 the project was inferred from Git rather than named, name it in the status sentence.
 
 When a write fails, say what was not saved or approved and the action needed. Never

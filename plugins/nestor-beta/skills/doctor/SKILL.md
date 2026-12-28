@@ -17,7 +17,7 @@ Use the Nestor skill for journal operations and the MCP catalogue for tool contr
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## 1. Select the project and tasks
 
@@ -126,7 +126,7 @@ with `get_relations`, projection `compact`, and report an incomplete page (`hasM
 - **Nestor evidence:** only a note linked to the task by `documents`, found through the
   relation, never through text. Read that note with `get_item` to cite it.
 - **Clues:** (a) a dated line of the task's body that reports a result or an action, such as
-  the lines the non-code rail of `deliver-task` appends with `append_body`, shown verbatim as
+  the lines the non-code rail of `deliver` (or legacy `deliver-task`) appends with `append_body`, shown verbatim as
   an excerpt; (b) the tasks linked by `related-to` that are closed and cited by the footer of
   a merged pull request retained above, with those pull requests. A clue is never enough on
   its own: the user judges.

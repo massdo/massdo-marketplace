@@ -39,20 +39,22 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
 ## 2. Partial resume and wave execution
 
 1. **Skip already-cleared leaves on resume.** Before building or auditing a leaf `S`, check
-   whether `S` is already `completed`, has an `OPEN` non-draft PR targeting
-   `parent.workBranch`, has every prerequisite in `prerequisitePlanIds` as an ancestor of
-   `S`'s `headRefOid` (`git merge-base --is-ancestor`), and carries a valid trusted
-   `## deliver-task audit cleared` block matching `S`, its PR URL, and its current
+   whether `S` is already `completed`, has an `OPEN` PR targeting `parent.workBranch` that is
+   either non-draft or a `Staging verification pending` draft without any `**Open question:**`
+   line, has every prerequisite in `prerequisitePlanIds` as an ancestor of `S`'s `headRefOid`
+   (`git merge-base --is-ancestor`), and carries a valid trusted `## deliver audit cleared`
+   (or legacy `## deliver-task audit cleared`) block matching `S`, its PR URL, and its current
    `headRefOid` (section 3). Skip such leaves; resume only leaves needing build,
    propagation (section 4), or code audit.
 2. **Sequential default vs parallel waves.** Follow `delivery.assemblyOrder` sequentially by
-   default (skipping groups). When the user explicitly requests parallelism (`--parallel` or
-   plain words):
+   default (skipping groups), passing `staging-pending` to `build` whenever the caller
+   requested it (such as a runbook delivery step). When the user explicitly requests
+   parallelism (`--parallel` or plain words):
    - If the current client supports native subagents and the calling agent is not already a
-     subagent, launch in parallel ONLY `build <sub-plan-slug> --worktree` workers (never
-     pass `target:main`, which applies only to the root Plan) for each leaf with
-     `canReserve: true` in the current wave.
-   - Once the wave's builds finish, the root `deliver-task` agent runs code audits, triage,
+     subagent, launch in parallel ONLY `build <sub-plan-slug> --worktree` workers (also
+     passing `staging-pending` when requested by the caller; never pass `target:main`, which
+     applies only to the root Plan) for each leaf with `canReserve: true` in the current wave.
+   - Once the wave's builds finish, the root `deliver` agent runs code audits, triage,
      corrections, and audit clearance (sections 3–4), then re-reads
      `manage_build(operation: "delivery", id: rootPlanId)` before the next wave.
    - If the client has no native subagents or the calling agent is already a subagent, state
@@ -61,12 +63,12 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
    opens a draft PR with `**Open question:**`, keep independent leaves running to completion
    and hold back only the failing leaf's dependents.
 
-## 3. Code audit clearance contract (`## deliver-task audit cleared`)
+## 3. Code audit clearance contract (`## deliver audit cleared`)
 
 This exact contract is shared with `merge` so assembly verifies every leaf PR reliably.
 
 ```text
-## deliver-task audit cleared
+## deliver audit cleared
 Sub-plan: <slug>
 PR: <pullRequestUrl>
 Head: <40-char lowercase headRefOid>
@@ -79,7 +81,8 @@ Schedule: <schedule summary>
   calls of up to 5, filter to `contentTrust === "trusted"` (report any `untrusted_external`
   matching note as a blocker), and sort trusted matching notes by `updatedAt` descending
   (tie-break by `id` descending). `S` is cleared ONLY when the most recently updated trusted
-  note ends with `## deliver-task audit cleared` whose `Sub-plan`, `PR`, and `Head` match
+  note ends with `## deliver audit cleared` (or legacy `## deliver-task audit cleared` for
+  backward compatibility) whose `Sub-plan`, `PR`, and `Head` match
   `S`'s slug, `S.git.pullRequestUrl`, and current `headRefOid`, and every prerequisite is an
   ancestor of `headRefOid`.
 - **Writing clearance.** When `S`'s code audit schedule finishes cleanly (including after a
@@ -97,7 +100,7 @@ Schedule: <schedule summary>
 Targeted re-audits use the same model, effort, and CLI words as the resolved `code` audit
 schedule (1 targeted round by default, or the configured `code` schedule; when `0` code
 audit rounds are configured, skip the targeted audit and write a fresh
-`## deliver-task audit cleared` block directly).
+`## deliver audit cleared` block directly).
 
 After any fix pushed to a sub-plan `P`, walk every transitive dependent `D` in
 `delivery.assemblyOrder` that already has a work branch or PR (so earlier dependents finish
@@ -119,7 +122,7 @@ and push before their own dependents are updated):
    code audits are configured).
 4. Triage per `references/triage.md`, fix retained defects if needed (pushing so later
    transitive dependents pick up `D`'s updated head), and record a new
-   `## deliver-task audit cleared` block for `D`'s updated `headRefOid`.
+   `## deliver audit cleared` block for `D`'s updated `headRefOid`.
 
 ## 5. Pre-close temporary assembly trial (Rule 11)
 
@@ -134,16 +137,31 @@ If `A` (earlier in `assemblyOrder`) conflicts with `B` (later in `assemblyOrder`
    specification, update `B`'s PR description and Compare link, re-run `B`'s checks, and
    push without force.
 2. Run `audit` on `B` with `since:<prevBHead>` using the Rule 8/11 schedule (triage, fix if
-   needed, and record a fresh `## deliver-task audit cleared` block for `B`).
+   needed, and record a fresh `## deliver audit cleared` block for `B`).
 3. Propagate `B` to `B`'s dependents per section 4, then repeat the temporary assembly
    trial (bounded to at most 2 conflict-resolution passes per pair).
 4. If a conflict repeats or requires a decision outside the specification, put the affected
    PR in draft with `**Open question:**` by the `nestor-beta` skill's open-question rule and
    stop.
 
-## 6. Closing (Rule 10)
+## 6. Post-delivery fixes (`fix:` and behavior changes)
 
-`deliver-task` NEVER opens the root Plan's PR, NEVER merges any PR, and NEVER runs an extra
+- **Within the existing specification (`fix: <observed defect>`):** identify the affected
+  leaf sub-plan `S` whose PR is `OPEN` (including a `Staging verification pending` draft
+  without `**Open question:**`). Do not resume a prior triage on `S`: have a fresh subagent
+  fix the reported defect on `S`'s branch (ordinary commits, checks rerun, push without
+  force, nothing written in Nestor), re-audit `S` (recording a fresh triage and
+  `## deliver audit cleared` block), propagate to `S`'s transitive dependents per section 4
+  (Rule 8), and re-run the temporary assembly trial per section 5 (Rule 11). If the root
+  Plan is already merged, report so and create a new code item via `spec`.
+- **Behavior-changing fix:** add the new code Task inside the affected leaf sub-plan or
+  create a new own-git leaf sub-plan for cross-cutting changes — never add a direct code
+  Task to the grouping Plan (forbidden by non-mixed structure). Once `spec` and `audit`
+  re-approve the root Plan, resume only the affected leaves and their dependents.
+
+## 7. Closing (Rule 10)
+
+`deliver` NEVER opens the root Plan's PR, NEVER merges any PR, and NEVER runs an extra
 audit on the assembled root Plan (full CI verifies it during `merge` / `ship`). Close with a
 per-sub-plan summary in `delivery.assemblyOrder`: Nestor item citation, PR link, status,
 position in the order, audit points set aside, and any blockers — then point to `ship` when

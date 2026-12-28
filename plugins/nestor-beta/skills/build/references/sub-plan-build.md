@@ -17,7 +17,7 @@ standard single-PR flow in `SKILL.md` unchanged.
    structure.
 3. Refuse a grouping Plan (`kind: "group"` in `delivery`, or a server refusal naming
    `subPlanIds`): `build` constructs one leaf sub-plan at a time. Point the caller to
-   `deliver-task` to orchestrate the group's sub-plans and stop without reserving.
+   `deliver` to orchestrate the group's sub-plans and stop without reserving.
 4. For an own-git leaf sub-plan `S` (or a code Task attached to `S`), `S` is the shared
    Git and reservation context (`reservation.contextId` = `S.id`), not the root Plan.
    Each own-git leaf sub-plan gets its own branch and its own pull request targeting its
@@ -34,7 +34,7 @@ standard single-PR flow in `SKILL.md` unchanged.
    remote branches and ask for `target:<branch>` per section 2.2 of `SKILL.md` (never
    assume `main`). Record that target on the root Plan only via `update_item`.
 4. When `build` runs alone and one or more ancestor branches are missing (in orchestrated
-   runs, `deliver-task` creates them beforehand):
+   runs, `deliver` creates them beforehand):
    - First check in `delivery` that no descendant Plan has an active reservation; active
      descendant reservations freeze ancestor Git fields, so stop if one exists.
    - Walk ancestors top-down from the root Plan to `S`'s direct parent:
@@ -91,8 +91,10 @@ stays at its base commit while sibling and dependent sub-plans are built.
    follow-up propagation merges exist) so you review `S`'s changes without re-auditing
    merged prerequisite commits.
 2. **Pull request base and Compare links.** Open `S`'s pull request against
-   `parent.workBranch` (`--base <parent.workBranch>`). When prerequisites were merged into
-   `S`'s branch, list their PR references (`#N`) in the description without closing
+   `parent.workBranch` (`--base <parent.workBranch>`). When `staging-pending` was passed,
+   open `S`'s PR in draft (`gh pr create --draft`) with `Staging verification pending` at
+   the top of its description and keep that line and draft state across fixes. When
+   prerequisites were merged into `S`'s branch, list their PR references (`#N`) in the description without closing
    keywords, and add a 2-dot GitHub Compare link isolating `S`'s own work:
    - With 1 effective prerequisite `P`:
      `https://github.com/<owner>/<repo>/compare/<P_head>..<headRefName>`

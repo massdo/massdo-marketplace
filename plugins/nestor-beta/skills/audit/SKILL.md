@@ -1,21 +1,22 @@
 ---
 name: audit
-description: "Have an independent agent audit one Nestor Plan or Task, or one pull request by number, by default a subagent of the current client at the calling agent's model and effort or higher. Other arguments choose a CLI, model or effort by meaning: the word cli, another client name, or a model, version or effort unavailable in the client routes through an installed Codex, Claude or Antigravity (agy) CLI, falling back to the calling agent's model and effort when unavailable. For a Plan or Task, it audits the stored specification against the repository until delivered, then the delivered code against that specification, and logs the report in a linked Nestor note. For a pull request number, it audits its changes against its title and description. Use when the user or an agent asks to audit an item reference or pull request number; an agent invokes it on its own with the same arguments and ends with the report as the result. Do not use for a self-review."
-argument-hint: "<plan-or-task-id-or-slug|pr-number> [since:<sha>] [cli] [codex|claude|agy] [model] [effort]"
+description: "Have an independent agent audit one Nestor Plan, Task, or runbook, or one pull request by number, by default a subagent at the calling agent's model and effort or higher. Other arguments choose a CLI, model, or effort by meaning: cli, another client name, or an unavailable model, version, or effort routes through an installed Codex, Claude, or Antigravity (agy) CLI, falling back to the calling agent's model and effort when unavailable. For a Plan or Task, it audits the specification until delivered, then the delivered code; for a runbook, it audits the specification (even without a Git repository) and execution evidence; reports go in a linked Nestor note without triage. For a PR number, it audits changes against title and description. Use when asked to audit a reference or PR number; never for self-review."
+argument-hint: "<plan-task-or-runbook-id-or-slug|pr-number> [since:<sha>] [cli] [codex|claude|agy] [model] [effort]"
 ---
 
 # Nestor Audit
 
-Have one Plan or Task, or one pull request, audited by an independent agent: by default a
+Have one Plan, Task, runbook, or pull request audited by an independent agent: by default a
 subagent of the current client, or a Codex, Claude or Antigravity CLI process when requested
-or required by the model selection rule. The report on a Plan or Task is then logged in a
-Nestor note linked to that item. The calling agent reads the audited work, pins the commits,
+or required by the model selection rule. The report on a Plan, Task, or runbook is logged in
+a Nestor note linked to that item (never writing a triage block, which belongs to the caller).
+The calling agent reads the audited work, pins the commits when a Git repository applies,
 writes the brief, launches the audit, waits for its end and gives the report. This file sets
 the model selection rule and routes the audit: each step lives in the reference files it names.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f0dbd65057d382e4" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -95,5 +96,6 @@ reading the other branch file:
 3. [references/brief.md](references/brief.md), to complete the brief.
 4. The active mode file, to launch the audit and wait for the report (following a rule 4
    handoff if all eligible CLIs are unavailable).
-5. The branch file again, to end the audit: the linked note and the citation for a Plan or
-   Task, the link to the pull request for a number.
+5. The branch file again, to end the audit: the linked note and citation for a Plan, Task,
+   or runbook (returning the note id without a link when a reserved runbook refuses linking),
+   or the link to the pull request for a number.

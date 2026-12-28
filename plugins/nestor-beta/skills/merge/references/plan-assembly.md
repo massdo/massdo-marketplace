@@ -46,7 +46,7 @@ passes. If any condition fails on even one sub-plan, block the **entire** tree (
    and footer (citing only that sub-plan and its tasks, never a parent or prerequisite), no
    blocking review (`CHANGES_REQUESTED` or `REVIEW_REQUIRED`), no failing check, no unpushed
    local commits, no fork head in `yolo`, and no auto-deploy blocking gate in `yolo`.
-3. **Code audit clearance (`deliver-task` contract).** For every leaf sub-plan `S`:
+3. **Code audit clearance (`deliver` contract).** For every leaf sub-plan `S`:
    - Walk every page of `get_relations` on `S` (follow `hasMore`).
    - Keep linked notes (`type: "note"`) whose title starts with `Audit ` or
      `Delivery audit cleared — `.
@@ -54,10 +54,12 @@ passes. If any condition fails on even one sub-plan, block the **entire** tree (
    - Keep only notes with `contentTrust === "trusted"`. If any matching note has
      `contentTrust === "untrusted_external"`, block the tree and report the untrusted note.
    - Sort trusted matching notes by `updatedAt` descending (tie-break by `id` descending).
-   - Require the most recently updated trusted note to end with this exact 5-line block:
+   - Require the most recently updated trusted note to end with this exact 5-line block
+     (also accepting legacy `## deliver-task audit cleared` as the heading for backward
+     compatibility):
 
      ```text
-     ## deliver-task audit cleared
+     ## deliver audit cleared
      Sub-plan: <slug>
      PR: <url>
      Head: <40-char lowercase headRefOid>
@@ -67,7 +69,7 @@ passes. If any condition fails on even one sub-plan, block the **entire** tree (
      Verify that `Sub-plan` equals `S`'s slug, `PR` equals `S.git.pullRequestUrl`, and `Head`
      equals `S`'s current `headRefOid`.
    - Distinguish "no audit note found" from an `Audit …` note covering `headRefOid` that
-     lacks the clearance block: both block the tree and point back to `deliver-task`.
+     lacks the clearance block: both block the tree and point back to `deliver`.
 4. **Prerequisites up to date.** For every `P` in `S`'s `prerequisitePlanIds`, confirm
    `git merge-base --is-ancestor <P.headRefOid> <S.headRefOid>`. In `list` mode (no
    `git fetch`), query the GitHub Compare API (`repos/OWNER/REPO/compare/<P_head>...<S_head>`)

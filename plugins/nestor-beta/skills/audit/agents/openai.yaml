@@ -1,7 +1,7 @@
 interface:
   display_name: "Nestor Audit"
-  short_description: "Audit a Plan, Task or PR with an independent Codex, Claude or agy agent"
-  default_prompt: "Use $nestor-beta:audit <plan-or-task-id-or-slug|pr-number> [cli] [codex|claude|agy] [model] [effort] to have an independent subagent audit it, or pass cli, another client, or a model to run through the Codex, Claude or Antigravity CLI; a Plan or Task report is logged in a linked Nestor note."
+  short_description: "Audit a Plan, Task, runbook or PR with an independent Codex, Claude or agy agent"
+  default_prompt: "Use $nestor-beta:audit <plan-task-or-runbook-id-or-slug|pr-number> [cli] [codex|claude|agy] [model] [effort] to have an independent subagent audit it, or pass cli, another client, or a model to run through the Codex, Claude or Antigravity CLI; a Plan, Task or runbook report is logged in a linked Nestor note."
 
 policy:
   allow_implicit_invocation: true

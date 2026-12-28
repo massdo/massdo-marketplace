@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nestor Deliver"
+  short_description: "Deliver an idea, Task, Plan, or runbook (after your go or under yolo)"
+  default_prompt: "Use $nestor-beta:deliver [yolo] <idea-or-plan-task-runbook-id-or-slug> [target:<branch>] [--worktree] [audit instructions] to take a code Task or root Plan to an open, audited pull request targeting main by default (stopping before merge), execute a runbook end-to-end via manage_runbook, or carry out a non-code Task after your go (or immediately under yolo unless spending, deleting real data, or committing to a third party)."
+
+policy:
+  allow_implicit_invocation: true
