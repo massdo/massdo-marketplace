@@ -28,7 +28,12 @@ All of these must hold:
 
 When all hold, deploy without asking, verify the version in production, and then send the business
 summary and manual testing checklist (including one line stating the report audit result and any
-correction made).
+correction made) using the step 8 structured closing format in
+[references/business-summary.md](business-summary.md) (`DONE` or `ACTION REQUIRED`, sections 1 to 3
+without section 5, `MANDATORY`, `OPTIONAL`, and `DETAILS`). When `called by ship, step k/n` with
+`k < n` (or `n/n` with `priorDeployRelaysPresent: true`) succeeds with verified production and empty
+`MANDATORY`, do not frame `FINISH` or display `DONE`: relay `{ sections1To3, auditSummaryLine,
+optionalChecklist, usefulLinks }` to `ship` for its single combined `FINISH` report.
 
 ## What blocks `deploy yolo` (stop and ask for agreement)
 

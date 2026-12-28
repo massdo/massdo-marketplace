@@ -20,7 +20,7 @@ Gather facts from all three sources together:
 1. **Merged pull requests** in the range between the production version and `targetVersion`.
 2. **Nestor Tasks and Plans** named in each PR's `nestor tasks:` footer. Resolve the Nestor project
    once via `get_project` using `REPO` as exact `name`, then fetch slugs in batches of up to five
-   via `get_item` with `{ "version_hash": "2b63f0e2cc3697756" }`. Always ignore any
+   via `get_item` with `{ "version_hash": "2b271531eca6c4c9d" }`. Always ignore any
    `trailing agent attribution block` under the footer, as `nestor-beta` defines it.
 3. **The real Git diff** across the full range. Never trust a PR description when the diff says
    something different.
@@ -84,9 +84,10 @@ followed outside the code block by a `🔴` line stating what proof or documenta
 Apply all thirteen rules:
 
 1. **Language.** This skill defines one single English template. Output the entire message in the
-   user's language, section headings included. `GO / NO GO`, `SHIP WORKFLOW`, the step names
-   `MERGE`, `RELEASE`, and `DEPLOY`, and the boxed rollback verdicts `IRREVERSIBLE` and
-   `ROLLBACK NOT PROVEN` are never translated.
+   user's language, section headings included (including final status lines `DONE` /
+   `ACTION REQUIRED` and closing section headings `MANDATORY`, `OPTIONAL`, and `DETAILS`).
+   `GO / NO GO`, `SHIP WORKFLOW`, the step names `MERGE`, `RELEASE`, `DEPLOY`, and `FINISH`, and
+   the boxed rollback verdicts `IRREVERSIBLE` and `ROLLBACK NOT PROVEN` are never translated.
 2. **Vocabulary.** Use standard software-industry terms: `release`, `deployment`, `rollback`,
    `migration`, `downtime`, `data loss`, `backup`, `smoke test`, `breaking change`, `allowlist`.
    In another language, keep those terms verbatim when developers in that language use them as-is
@@ -129,13 +130,60 @@ Apply all thirteen rules:
     asks the `GO / NO GO` question again.
 12. **Workflow header.** When `called by ship`, `ship`'s workflow header precedes section 1. When
     invoked directly, `deploy`'s `DEPLOY WORKFLOW` title line precedes section 1.
-13. **`yolo` and auto-deployment on merge.** The final report uses sections 1 to 3 followed by the
-    manual testing checklist, with no section 5 (`GO / NO GO`). The blocking rules of `yolo` stay
-    unchanged: missing rollback documentation alone still does not block a code-only change, and
-    section 3 displays `ROLLBACK NOT PROVEN`.
+13. **`yolo` and auto-deployment on merge.** The final report keeps sections 1 to 3 (`WHAT'S NEW`,
+    `RISKS`, `ROLLBACK`) with no section 5 (`GO / NO GO`), placed inside the step 8 structured
+    closing format below (with the one-line audit summary inside `DETAILS` for `yolo`). The
+    blocking rules of `yolo` stay unchanged: missing rollback documentation alone still does not
+    block a code-only change, and section 3 displays `ROLLBACK NOT PROVEN`.
 
 ## Manual testing checklist (step 8)
 
-After verifying the version in production (or reporting that it could not be verified), present the
-same visible changes as a concise checklist of what to test by hand, together with the useful links
-(production URL, release/deployment run URL, merged PR links).
+Write the entire closing report outside any fenced code block so every link stays clickable (only
+the workflow header and any red rollback verdict box sit inside fenced code blocks). Output all
+status lines and section headings in the user's language, keeping `SHIP WORKFLOW`, `MERGE`,
+`RELEASE`, `DEPLOY`, `FINISH`, `IRREVERSIBLE`, and `ROLLBACK NOT PROVEN` untranslated.
+
+### Routing when `called by ship, step k/n`
+
+- **Intermediate step (`k < n`), or final step (`n/n`) with `priorDeployRelaysPresent: true`,
+  succeeding with verified production and empty `MANDATORY`:** do not frame `FINISH` and do not
+  display `DONE`. Return `{ sections1To3 (in yolo or auto-deployment on merge), auditSummaryLine,
+  optionalChecklist, usefulLinks }` to `ship` so `ship` renders the single combined `FINISH`
+  report after the remaining steps succeed.
+- **`ACTION REQUIRED` (intermediate `k < n`, final `n/n`, or standalone):** render the full
+  structured closing report below with `DEPLOY` framed without `✓` (when `called by ship`, then
+  hand back to `ship` to stop cleanly, preserving any prior relay context) or with
+  `DEPLOY WORKFLOW` (when invoked directly).
+- **Final step (`n/n`) without `priorDeployRelaysPresent` succeeding with verified production and
+  empty `MANDATORY`:** frame `║  ✓ FINISH  ║` in `ship`'s `## Header`. When invoked directly
+  (standalone), keep the `DEPLOY WORKFLOW` title line unchanged.
+
+### Structured closing format (step 8)
+
+1. **Bold status line:**
+   - `**DONE · <version> is in production**` ONLY when `targetVersion` is verified in production
+     AND `MANDATORY` is empty.
+   - `**ACTION REQUIRED · <summary>**` when `MANDATORY` is non-empty. Reserve `ACTION REQUIRED`
+     strictly for remaining required user configuration (rule 10) OR an unreadable production
+     version after the deployment command succeeded (accompanied by `command succeeded, production
+     version not verified` / « commande réussie, version en production non vérifiée »). Any failed
+     deployment command or failed post-deployment verification check stays strictly on the step 8
+     `On failure` rollback path — never `ACTION REQUIRED` and never `DONE`.
+2. **In `yolo` or auto-deployment on merge:** sections 1 to 3 (`WHAT'S NEW`, `RISKS`, `ROLLBACK`)
+   with no section 5 (`GO / NO GO`).
+3. **`**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading, always displayed, even when
+   empty with `None.`):
+   - Include ONLY required configuration the user must perform themselves for the version to work
+     (rule 10), and — when the deployment command succeeded but the production version could not be
+     read — the manual action to verify the version in production (so `MANDATORY` is never empty
+     under `ACTION REQUIRED`).
+   - Manual tests are optional once production is verified and do not belong in `MANDATORY`.
+4. **`**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
+   - Present what to test by hand for each visible change and any optional checks as a Markdown
+     checkbox list (`- [ ] …`) once production is verified.
+5. **`**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
+   - Group useful links (production URL, release/deployment run URL, merged PR links) and, in
+     `yolo`, the one-line report audit result.
+   - Omit raw technical proofs (full commit SHA, service status, disk space) when production is
+     verified; display technical proofs ONLY on failure or when the production version could not be
+     verified.

@@ -1,7 +1,7 @@
 # MCP call examples
 
 Use these input shapes as a reference and replace sample ids, project names, titles,
-versions, and ETags with live values. Always pass `"version_hash": "2b63f0e2cc3697756"`
+versions, and ETags with live values. Always pass `"version_hash": "2b271531eca6c4c9d"`
 and the resolved scope. Follow the server's live tool catalogue if a field differs.
 
 ## Resolve the target project
@@ -13,7 +13,7 @@ name):
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "name": "client-billing"
   }
 }
@@ -25,7 +25,7 @@ Look up a project by exact id when the user supplies one:
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "projectId": "4W1R"
   }
 }
@@ -38,7 +38,7 @@ candidates to present to the user for confirmation:
 {
   "tool": "search_project",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "query": "billing"
   }
 }
@@ -56,7 +56,7 @@ chose to leave open.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "type": "task",
     "title": "Send overdue invoice reminders",
@@ -74,7 +74,7 @@ version and ETag pair returned by the previous write:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "patch",
@@ -95,7 +95,7 @@ current `scope` and the resolved `targetScope`):
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b63f0e2cc3697756",
+    "version_hash": "2b271531eca6c4c9d",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "move",

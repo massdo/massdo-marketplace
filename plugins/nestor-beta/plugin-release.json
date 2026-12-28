@@ -1,5 +1,5 @@
 {
-  "version": "0.38.0",
-  "version_hash": "b63f0e2cc3697756",
-  "changelog": "Add read-only status skill for waiting and in-progress work with parameter frame support; show choice-question recommendations inline inside the recommended option in scope."
+  "version": "0.39.0",
+  "version_hash": "b271531eca6c4c9d",
+  "changelog": "Add framed FINISH step to ship diagrams, multi-deploy relay aggregation, and structured MANDATORY / OPTIONAL / DETAILS closing sections to deploy."
 }

@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b63f0e2cc3697756" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2b271531eca6c4c9d" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -62,7 +62,7 @@ Active `MERGE` step:
 ━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
 
   ╔═════════╗
-  ║  MERGE  ║ ──▶  RELEASE  ──▶  DEPLOY
+  ║  MERGE  ║ ──▶  RELEASE  ──▶  DEPLOY  ──▶  FINISH
   ╚═════════╝
 ```
 
@@ -72,7 +72,7 @@ Active `RELEASE` step:
 ━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
 
                ╔═══════════╗
-  ✓ MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY
+  ✓ MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY  ──▶  FINISH
                ╚═══════════╝
 ```
 
@@ -82,7 +82,7 @@ Active `DEPLOY` step:
 ━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
 
                               ╔══════════╗
-  ✓ MERGE  ──▶  ✓ RELEASE ──▶ ║  DEPLOY  ║
+  ✓ MERGE  ──▶  ✓ RELEASE ──▶ ║  DEPLOY  ║ ──▶  FINISH
                               ╚══════════╝
 ```
 
@@ -92,36 +92,51 @@ Skipped step with nothing to do (`– MERGE`) and active `RELEASE`:
 ━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
 
                ╔═══════════╗
-  – MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY
+  – MERGE  ──▶ ║  RELEASE  ║ ──▶  DEPLOY  ──▶  FINISH
                ╚═══════════╝
 ```
 
-Finished delivery (single line, no frame):
+Finished delivery (all steps verified, no mandatory action remaining):
 
 ```text
 ━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━
 
-  ✓ MERGE  ──▶  ✓ RELEASE  ──▶  ✓ DEPLOY
+                                             ╔════════════╗
+  ✓ MERGE  ──▶  ✓ RELEASE  ──▶  ✓ DEPLOY ──▶ ║  ✓ FINISH  ║
+                                             ╚════════════╝
 ```
 
 Rules for the header:
 
-- **Step states:** the active step is framed; a completed step bears `✓`; a checked step that had
-  nothing to do (for example `merge` with zero open PRs) bears `–`, as in `– MERGE`; an upcoming
-  step carries no mark.
+- **Step states:** frame ONLY the current step (one framed box at a time: the active step, or
+  `FINISH` once delivery is complete); a completed step bears `✓`; a checked step that had nothing
+  to do (for example `merge` with zero open PRs, or a final `deploy` skipped on version equality
+  after a prior `merge` or `release`) bears `–`, as in `– MERGE`; an upcoming step (including
+  `FINISH` before completion) carries no mark.
 - **Formatting and order:** put only the header inside a fenced code block so the box aligns. Write
   everything else outside that block in normal Markdown so links stay clickable. Order every
   message as: header, result of the previous action, business summary if `deploy` gives one, then
   the step's action block (`## ▶ PROPOSED ACTION` or the step's decision block).
-- **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, and `DEPLOY` in English and uppercase
-  regardless of the user's language; write everything else in the user's language.
+- **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, `DEPLOY`, and `FINISH` in English and
+  uppercase regardless of the user's language; write everything else (including status lines such
+  as `DONE` or `ACTION REQUIRED` and final section headings `MANDATORY`, `OPTIONAL`, and `DETAILS`)
+  in the user's language.
 - **Dynamic sequence and wrapping:** follow the target repository's real derived sequence and
-  order; omit any step absent from that sequence. When the same skill repeats for different
-  components, append the component name verbatim after the step name (for example `RELEASE api`).
-  If the diagram line exceeds 60 columns, continue on a new row starting with `──▶`.
-- **Failures, stops, and completion:** a step that fails, stops, or is waiting stays framed and
-  never bears `✓`. Once every step finishes, drop the frame and render the diagram on a single line
-  with `✓` or `–` before each step.
+  order; omit any step absent from that sequence, and always place `FINISH` after the repository's
+  last real step (even when the repository has no `DEPLOY` step). When the same skill repeats for
+  different components, append the component name verbatim after the step name (for example
+  `RELEASE api`). If the diagram line exceeds 60 columns, continue on a new row starting with
+  `──▶`.
+- **Failures, stops, `ACTION REQUIRED`, and completion:** frame ONLY the step in progress. A step
+  that fails, stops, or is waiting stays framed and never bears `✓`. If an intermediate (`k < n`)
+  or final (`n/n`) step leaves a mandatory user action or an unreadable production version after
+  its command succeeded, keep that step framed without `✓`, show `ACTION REQUIRED`, and stop
+  `ship` (a failed command or failed verification stays on the failure / rollback path). Check and
+  frame `║  ✓ FINISH  ║` and show `DONE` ONLY at the end of the final step `n/n` when every step
+  succeeded, production is verified (when applicable), and no mandatory action remains. Keep `–`
+  on any skipped real step before `║  ✓ FINISH  ║` (including when `merge` or `release` ran and a
+  final `deploy` was skipped on version equality, and in "nothing to ship" where every real step
+  bears `–` before `║  ✓ FINISH  ║` above the concise sentence).
 - **Unknown sequence:** until the sequence is known (for example on an ambiguous repository or a
   missing rule), show only the title line (`━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━`).
 - **Replacing the old sequence line:** the header diagram replaces listing `sequence` inside the
@@ -208,7 +223,9 @@ Run each step `k` of `n` in order, passing the unified relay payload:
 - `targetVersion` and `publishedTag` (populated from a prior `release` targeting that same
   `component`, or the sole default component when unscoped)
 - `previousProductionVersion`, `autoTriggeredRuns` (preserving each entry's `effect` and target
-  `component`), `mergedPrs`, and `mergedWithReservation`
+  `component`), `mergedPrs`, `mergedWithReservation`, and `priorDeployRelaysPresent` (set to `true`
+  on later `deploy` steps — including when `deploy` is the final step `n/n` — once at least one
+  prior `deploy` relay has already been collected)
 
 Apply these exact handoffs between steps:
 
@@ -237,9 +254,39 @@ Apply these exact handoffs between steps:
 3. **After auto-deployment on merge:**
    - Pass `previousProductionVersion`, `autoTriggeredRuns`, and `mergedPrs` to `deploy` so `deploy`
      waits if needed, verifies production, and delivers the manual testing checklist.
-4. **Nothing to ship:** announce "nothing to ship" in one concise sentence ONLY when `0 open PRs
+4. **After `deploy` (intermediate `k < n`, multi-`deploy` relay, or `ACTION REQUIRED`):**
+   - When an intermediate `deploy` (`k < n`), or a final `deploy` (`n/n`) that received
+     `priorDeployRelaysPresent: true`, succeeds with production verified and no mandatory action
+     remaining, `deploy` does not frame `FINISH` and does not show `DONE`; receive its relay
+     `{ sections1To3, auditSummaryLine, optionalChecklist, usefulLinks }`, accumulate
+     `{ component, sections1To3, auditSummaryLine, optionalChecklist, usefulLinks }` in `ship` in
+     step order, and pass `priorDeployRelaysPresent: true` to every later `deploy` step (including
+     a final `deploy` at `n/n`).
+   - If any intermediate (`k < n`) or final (`n/n`) step leaves a mandatory user action or an
+     unreadable production version after its command succeeded, keep the frame on that step
+     (without `✓`) with `ACTION REQUIRED` and stop `ship` (preserving any earlier collected relay
+     context; a failed command or failed verification remains on the failure / rollback path).
+5. **Nothing to ship:** announce "nothing to ship" in one concise sentence ONLY when `0 open PRs
    targeting main` (no standalone PR and no own-git sub-plan tree targeting `main`), nothing is to
-   release, and production already equals `main`.
+   release, and production already equals `main`. Open that message with `ship`'s `## Header`
+   marking every real step with `–` before `║  ✓ FINISH  ║` above the concise sentence.
+6. **Closing delivery (`FINISH`):** when no mandatory action remains and the final real step `n/n`
+   is not `DEPLOY`, OR a final `DEPLOY` had nothing to deploy (for example skipped on version
+   equality after a prior `MERGE`, `RELEASE`, or earlier `DEPLOY`), OR a final `DEPLOY` returned
+   its relay because `priorDeployRelaysPresent` was `true`, `ship` closes delivery with one unified
+   `FINISH` message outside any code block (so links stay clickable), aggregating every collected
+   `deploy` relay in step order (labeled by `component` when multiple `deploy` relays were
+   collected):
+   - `ship`'s `## Header` framing `║  ✓ FINISH  ║` (keeping `–` on any skipped real step before
+     `FINISH`);
+   - `**DONE · <summary>**` (translated into the user's language);
+   - all collected `sections1To3` across relayed `deploy` steps (when present);
+   - `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; always
+     displayed, with `None.` when empty);
+   - `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; when relevant,
+     aggregating all collected `optionalChecklist` items);
+   - `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; aggregating
+     all collected `usefulLinks` and `auditSummaryLine` entries, plus any other delivery links).
 
 ## 3. `ship list` and `ship yolo`
 
