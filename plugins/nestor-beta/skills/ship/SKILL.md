@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -37,6 +37,19 @@ request that asked for ship. The target branch is always `main`: never ask which
 
 **After a compaction or a resumed session, read this file and the active delegated skill again
 before any write.**
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent), display the
+[parameter frame](../nestor-beta/references/parameter-frame.md) immediately at launch before any
+remote read or delegation (title `SHIP`, no target line):
+
+- Canonical lines: `🟥 YOLO`, `🟨 LIST` (`⬜ y̶o̶l̶o̶` / `⬜ l̶i̶s̶t̶` when inactive).
+- On direct launch (normal or `yolo`), emit the frame above the `SHIP WORKFLOW` title line alone in
+  the first message only, then continue without waiting; subsequent messages show `## Header`'s step
+  diagram without repeating the frame.
+- On direct `ship list`, emit the frame alone with no workflow header, and suppress `merge`'s
+  parameter frame when delegating `merge list`.
 
 ## Header
 
@@ -115,9 +128,12 @@ Rules for the header:
   first `## ▶ PROPOSED ACTION` block. Replying "yes" still confirms only the single proposed step.
   If repository rules change mid-flight, the next header shows the updated sequence and the message
   states the change.
-- **`yolo` mode:** display the header on every stop and on the final report.
-- **`list` mode:** `ship list` and `merge list` stay unchanged with no header, because `list` runs
-  no step.
+- **`yolo` mode:** on direct launch, emit the parameter frame above the `SHIP WORKFLOW` title line
+  alone in the first message and continue without waiting; display the header (without the
+  parameter frame) on every stop and on the final report.
+- **`list` mode:** `ship list` and `merge list` stay unchanged with no workflow header, because
+  `list` runs no step; only direct `ship list` emits its parameter frame alone, while `merge list`
+  suppresses its frame when delegated by `ship list`.
 - **`called by deploy`:** when `release` runs with `called by deploy`, keep the caller's
   `DEPLOY WORKFLOW` title line (or `ship`'s header when `deploy` itself runs with `called by ship`)
   and never add a second header.

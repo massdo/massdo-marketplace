@@ -16,7 +16,7 @@ the model selection rule and routes the audit: each step lives in the reference 
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -56,6 +56,21 @@ the result of the audit for whoever asked.
 Read the arguments after the skill name, including a final `ARGUMENTS: …` line when the
 client supplies one; an invocation without arguments takes them from the request that asked
 for the audit.
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent, such as
+`deliver`), display the [parameter frame](../nestor-beta/references/parameter-frame.md)
+immediately at launch before starting the audit (title `AUDIT`). Perform only minimal
+read-only reads (`get_item` on a Nestor reference).
+
+- Target line: `┃ <slug> (<short title>)` for a Nestor item (raw `┃ <ref>` if not found) or
+  `┃ PR #<n>` for a pull request number; omit if no reference or number was supplied.
+- Canonical lines: `🟧 AUDIT` (`🟧 AUDIT : <words>` when model, effort, or CLI words are
+  typed; default `⬜ audit : <current subagent> (<default>)` otherwise) and `🟨 SINCE`
+  (`🟨 SINCE : <sha>` when `since:<sha>` is typed; `⬜ s̶i̶n̶c̶e̶` when inactive).
+- Unknown model names NEVER trigger an ambiguity question; show them verbatim on `🟧 AUDIT`
+  and forward them to `## Model selection` (rule 3).
 
 ## 2. Route the audit
 

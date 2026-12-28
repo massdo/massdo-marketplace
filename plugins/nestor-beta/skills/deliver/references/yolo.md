@@ -103,5 +103,5 @@ references), any audit points set aside, and every decision logged under `yolo`.
 ## MCP example
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"2d8bb31723fdb71a0","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"25a01f8fe61db10c9","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```

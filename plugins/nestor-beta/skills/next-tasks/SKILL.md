@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -31,6 +31,18 @@ line. When the request is phrased in prose instead, read them from the user's me
 
 **The whole argument string is one project name.** Keep its internal spaces and never split
 it into several arguments. An empty or blank string is no argument at all.
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent), display the
+[parameter frame](../nestor-beta/references/parameter-frame.md) immediately at launch before
+listing active work (title `NEXT-TASKS`, no target line). Perform only minimal read-only
+project resolution (Git `origin` / primary repository root folder, `get_project(name)`, and
+single-match `search_project` on `NOT_FOUND`).
+
+- Canonical line: `🟨 PROJECT` (`🟨 PROJECT : <name>` when named explicitly; default
+  `⬜ project : <name> (<default>)` when resolved from Git; otherwise `⬜ p̶r̶o̶j̶e̶c̶t̶`, then ask
+  which project to read as `## Resolve the project` requires).
 
 ## Resolve the project
 

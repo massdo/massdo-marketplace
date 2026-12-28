@@ -54,7 +54,9 @@ Launch a new subagent of the client starting from the approved specification alo
 prompt explicitly asks it to run `build` with the reference, the resolved `target:<branch>`
 (`target:main` by default), `--worktree` if given, and `staging-pending` when requested by
 the caller (such as a runbook delivery step), and to return the pull request and the
-worktree path. Add nothing else: what the build lacks belongs in the specification.
+worktree path. Add nothing else: what the build lacks belongs in the specification. Because
+the subagent is invoked by `deliver` (not directly by the user), it MUST NOT display a
+parameter frame.
 
 If the build subagent returns anything other than a delivery (refusal, blockage, requested
 review, or question), relay it to the user and stop there. After the user's answer,
@@ -68,7 +70,9 @@ correction on a completed item with an open PR, launch a fresh subagent given th
 reference, the pull request link, the defects to fix, `--worktree` if given, the worktree
 path if known, and these rules:
 
-- Do not run `build` (which stops on a completed Task or Plan) and write nothing in Nestor.
+- Do not run `build` (which stops on a completed Task or Plan), write nothing in Nestor,
+  and never display a parameter frame (chained `audit` runs and subagents launched by
+  `deliver` suppress their parameter frame).
 - Work on the pull request's branch where `git worktree list` shows it; otherwise check it
   out (in a linked worktree with `--worktree`, or in the current checkout without). A dirty
   working tree stops the work.

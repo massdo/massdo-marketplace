@@ -13,7 +13,7 @@ Conduct the entire conversation and write the saved task in the user's language.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
 
 ## Scope and entry boundaries
 
@@ -52,12 +52,45 @@ destination before your first question:
 In your very first reply, tell the user clearly where the task will be saved (the project
 name, or outside any project) and say they can change it at any time.
 
+## Parameter frame
+
+In your very first reply on direct user launch (never when triggered by another agent or
+skill), show a right-open heavy box in a fenced `text` code block before your first
+question, then proceed without asking for confirmation of the frame:
+
+```text
+┏━ SCOPE ━━━━━━━━━━
+┃ ⬜ project : <project or outside any project> (default)
+┗━━━━━━━━━━━━━━━━━━
+```
+
+- **Format:** top bar `┏━ SCOPE ━━━━━━━━━━` and bottom bar `┗━━━━━━━━━━━━━━━━━━` of equal
+  width (at least 19 columns), body lines prefixed with `┃ `, no right border, and no target
+  line (never copy the free-text initial need into the frame).
+- **Canonical line (`PROJECT`):** when the user explicitly names a project, display
+  `┃ 🟨 PROJECT : <name>` (yellow square, uppercase). Otherwise display the read-only
+  destination resolved above (`origin` remote URL or primary repository root folder name via
+  `get_project`, or outside any project) as an active default:
+  `┃ ⬜ project : <project or outside any project> (<localized default>)`, using `(défaut)`
+  in French or `(default)` in English. For an inactive parameter without a default, show
+  `⬜` followed by the lowercase name with Unicode `U+0336` after every character (for
+  example `p̶r̶o̶j̶e̶c̶t̶`), never Markdown `~~`.
+- **Typos and hesitation:** silently correct clear typos of `project:` and start framing
+  immediately; ask one short question before starting only when a word's meaning is
+  genuinely unclear.
+
 ## Run an adaptive plain-language interview
 
 Keep the interview focused on business meaning and accessible to a non-technical person:
 
 - **One question at a time**: ask a single clear question per turn, in everyday words and
   in the user's language.
+- **Choice questions vs. open questions**: when a question involves a real choice between
+  several possible answers, present at most four options, stating each option's concrete
+  effect in plain words, followed by one recommendation and its reason in plain words.
+  The model conducting the interview forms that recommendation and includes it directly in
+  the question the user reads. When only the user knows the factual answer (not a choice
+  between options), keep the question strictly open, with no options and no recommendation.
 - **No technical questions**: never ask about code, tools' internals, databases, APIs,
   architecture, file paths, or implementation details. Focus on who needs it, why, the
   expected outcome, rules, exceptions, exclusions, and how success will be visible.
@@ -65,16 +98,30 @@ Keep the interview focused on business meaning and accessible to a non-technical
   when the need is simple; keep going whenever new details or complexity surface.
 - **Mentioned tools or products**: if the user names a tool, app, or service, ask whether
   it is mandatory or only preferred, and record that distinction explicitly.
-- **No repetition**: never re-ask something the user already answered or a point already
-  placed under open decisions.
-- **Accept "I don't know"**: never insist or loop. Offer one simple plain-language option
-  for the user to accept or decline, or place the point under open decisions and move on.
+- **No repetition**: never re-ask something the user already answered or a point the user
+  already explicitly left open.
+- **Accept "I don't know"**: never insist or loop, and never treat "I don't know" alone as
+  permission to leave a point open.
+  - On a choice (with options and a recommendation, or a recommendation `scope` states with
+    its reason in plain words), state the recommendation with its reason and ask explicitly:
+    "Should we adopt this recommendation, or leave this point open?" (in French: *« On la
+    prend, ou on laisse ce point ouvert ? »*). If the user adopts it, record it as a rule
+    under **Rules** (*Règles*). If the user explicitly chooses to leave the point open,
+    record it under `To be decided by the requester` (*À décider par la personne*) with its
+    options, each option's effect in plain words, the recommendation, and its reason; never
+    turn that recommendation into a rule without the user's explicit agreement.
+  - On a factual point that only the user knows (an open question with no recommendation
+    possible), ask only whether the user wants to leave that point open, and record it under
+    `To be decided by the requester` (*À décider par la personne*) only after explicit
+    agreement.
 - **Resolve contradictions**: when two answers conflict, point out the contradiction
   plainly and ask which rule to keep.
 - **Multiple needs**: when the user brings up several distinct needs, ask which one to
   frame first, keep the interview on that one, and place the others under "Later".
-- **No invention**: write only what the user stated or explicitly accepted. Any suggestion
-  left without explicit agreement goes under open decisions, never as an agreed rule.
+- **No invention**: write only what the user stated or explicitly accepted. Never move an
+  unvalidated point to open decisions on your own: ask about it instead, except under
+  **User says stop**, where each remaining choice uses `scope`'s recommendation as a rule
+  marked `scope choice` (*choix de scope*).
 
 ## Decide when to stop
 
@@ -82,19 +129,28 @@ After every user reply, check three conditions:
 
 1. You know who has the need, what outcome they want, and how they will see it succeeded.
 2. Every rule states when it applies, when it does not apply, and an observable outcome.
-3. No remaining unknown (outside points already in open decisions) can still change the
-   outcome.
+3. No unvalidated detail (including details shown in examples) remains outside points the
+   user already explicitly left open.
 
-If something is missing, ask the single most useful next question. Any point already
-placed under open decisions counts as settled for this interview: never re-ask it and
-never delay saving over it. Once all three hold (with remaining unknowns moved to open
-decisions when the user does not know), end the interview and save the task right away
-without asking permission to save.
+Before saving, reread everything you are about to write, including any examples (such as a
+color or wording shown in an example). If any detail is neither validated by the user nor
+explicitly left open by the user, ask the next question instead of saving. Announce a
+"last question" only when no other point truly remains to ask.
+
+Any point the user already explicitly left open counts as settled for this interview:
+never re-ask it and never delay saving over it. Once all three conditions hold and your
+reread finds no unvalidated detail, end the interview and save the task right away without
+asking permission to save.
 
 Handle early stops cleanly:
 
-- **User says stop**: stop immediately, save the task with everything confirmed so far,
-  and list every remaining gap under open decisions.
+- **User says stop**: stop immediately and ask no further questions. Do not add undecided
+  points to `To be decided by the requester` (*À décider par la personne*); keep there
+  only points the user already explicitly left open before stopping. For each remaining
+  choice or rule, adopt `scope`'s recommendation as a rule under **Rules** (*Règles*)
+  marked `scope choice` (in French: *choix de scope*), then save the task. In the closing
+  message, explicitly list every `scope choice` made and every factual detail `scope`
+  could not guess.
 - **User refuses saving**: write nothing to Nestor and confirm in one plain sentence that
   nothing was saved.
 - **User goes silent**: write nothing; resume naturally when the user comes back.
@@ -109,16 +165,27 @@ them, and never combine `backlog: true` with a non-null `scheduledAt`.
 
 Structure `body` in the user's language using up to these seven sections in order, omitting
 every empty section (use natural headings in the user's language; French equivalents are
-shown in parentheses):
+shown in parentheses). No other section may contain a question or pending point, either at
+initial save or after any later in-place edit:
 
 1. **Who and why** (*Pour qui et pourquoi*)
 2. **Expected outcome** (*Résultat attendu*)
 3. **Rules** (*Règles*) — one rule per line, each stating when it applies, when it does
-   not apply, and an observable outcome; mark any named tool as mandatory or preferred
+   not apply, and an observable outcome; mark any named tool as mandatory or preferred,
+   and mark any recommendation retained on **User says stop** as `scope choice` (*choix de
+   scope*)
 4. **Out of scope** (*Ce qu'on ne fait pas*)
 5. **Done when** (*C'est réussi quand*)
-6. **To be decided by the requester** (*À décider par la personne*)
+6. **To be decided by the requester** (*À décider par la personne*) — include a point here
+   only when the user explicitly chose to leave it open (for example "we'll see later" or
+   "leave this point open"); `scope` never adds a point here on its own initiative, and
+   omits this section completely when no point was explicitly left open. For any point
+   explicitly left open from a choice question, keep its options with their effects in
+   plain words as well as the recommendation and its reason, and never turn that
+   recommendation into a rule under **Rules** (*Règles*) without the user's explicit
+   agreement
 7. **Later** (*Plus tard*) — other needs mentioned during the interview, not framed now
+   (never questions or pending points)
 
 ## Show, refine in place, and close
 
@@ -131,12 +198,17 @@ Keep the `id`, `slug`, `version`, and `etag` returned by `create_item`. Right af
    - For title or body edits, call `update_item` with `operation: "patch"`, sending the
      complete updated `body` and/or `title`, the current `scope`, and the held matched
      `version`/`etag` pair. Follow `update_item`'s precondition and conflict contract.
+     Keep every other section free of questions or pending points, keep only points
+     explicitly left open by the user under `To be decided by the requester`, and omit
+     that section if none remain.
    - For a project change, resolve the new destination with the same exact-lookup rules
      above, then call `update_item` with `operation: "move"`, the current `scope`, the
      new `targetScope`, and the held matched pair.
    - Show the updated citation, destination, and complete task after each edit.
-3. If the open-decisions section is non-empty, remind the user of those open points and
-   advise settling them before having the task carried out.
+3. If the task was saved after **User says stop**, list every `scope choice` (*choix de
+   scope*) made and every factual detail `scope` could not guess. If the open-decisions
+   section is non-empty, remind the user of those explicitly left-open points and advise
+   settling them before having the task carried out.
 
 Never approve the task, never convert it into a code task, never create a Plan, and never
 start any other skill.

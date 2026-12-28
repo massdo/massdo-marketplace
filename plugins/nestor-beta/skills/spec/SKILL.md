@@ -25,7 +25,21 @@ it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2d8bb31723fdb71a0" }` on every Nestor MCP call.
+Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
+
+## Parameter frame
+
+On direct launch by a human user (never when invoked by another skill or agent, such as
+`deliver`), display the [parameter frame](../nestor-beta/references/parameter-frame.md)
+immediately at launch before the interview or any write (title `SPEC`). Perform only minimal
+read-only reads (`get_item` on a supplied reference, or Git `origin` / repository root folder
+plus exact `get_project` lookup).
+
+- Target line: `┃ <slug> (<short title>)` for an existing Nestor item (raw `┃ <ref>` if not
+  found); omit for a free-text idea.
+- Canonical line: `🟨 PROJECT` (`🟨 PROJECT : <value>` when typed; default `⬜ project : <item's
+  project or Git-inferred project> (<default>)` when resolved; otherwise `⬜ p̶r̶o̶j̶e̶c̶t̶`, keeping
+  `spec`'s project question).
 
 ## Starting point
 
@@ -208,7 +222,8 @@ saved, whatever level of detail is displayed.
 Once the work is compiled (except for a single non-code action outside spending, real-data
 deletion, or third-party commitment, where `spec` creates nothing in Nestor and returns
 directly to `/nestor-beta:deliver`), save it as described below and approve it under section
-4, in the same turn and without waiting for an answer. Display nothing before these writes: no
+4, in the same turn and without waiting for an answer. Display nothing before these writes
+(aside from the launch parameter frame on direct user launch): no
 summary, no presentation question and no write confirmation, since the invocation already
 authorises them. An explicit draft or later approval saves without approving; an explicit
 stop received before saving prevents every write.
