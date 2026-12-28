@@ -2,16 +2,16 @@
 name: nestor
 description: Use the Nestor MCP server as the canonical source whenever the user asks to consult or change tasks, todos, action items, backlog, journal entries, notes, chat transmissions, memos, reminders, history, journal projects, tags, priorities, due dates, pending work, next actions, inter-account messages, contacts, or sharing. Trigger even when the user does not mention Nestor or MCP, including equivalent requests in any language such as asking what to do next, recording something, adding or completing a task, logging progress, checking project status, finding a past note, messaging a contact, or sharing a project or item. Do not trigger for generic software logs or unrelated project work unless the user asks to store or retrieve that information in the journal.
 metadata:
-  pluginVersion: "0.14.0"
+  pluginVersion: "0.15.0"
 ---
 
 # Nestor Journal
 
 ## Identify the plugin version
 
-This plugin version is 0.14.0, hashed as `07f01345003df9aa`.
+This plugin version is 0.15.0, hashed as `1d4d28664730f982`.
 
-Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "107f01345003df9aa", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
+Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "11d4d28664730f982", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
 
 - After every tool response, read `pluginUpdate` when present: in `structuredContent`, in the JSON text of an error, or on the first line of a text response.
 - If `pluginUpdate.status` is `update_available` and `pluginName` is `nestor` or `nestor-beta`, tell the user that an update is available for the Nestor or Nestor Beta plugin. Without `pluginName`, it concerns the Nestor tool catalog, not a plugin: follow its action.
@@ -34,6 +34,7 @@ lists, prose, conclusions, answers about code, repeated mentions, and slugs supp
 - Write the description in the conversation's language from information already held; omit it when unavailable. Never call a tool only to obtain it, and never copy the whole title.
 - This form names the item; it never replaces requested details such as its status or body.
 - Keep server-rendered trees, tool arguments and pull request footers in their required formats.
+- Apply this same citation rule to runbooks (`type: "runbook"`) as well as tasks, plans, notes, and transmissions.
 
 ## Use the MCP as the source of truth
 
@@ -65,6 +66,7 @@ lists, prose, conclusions, answers about code, repeated mentions, and slugs supp
 - Read the journal for questions about pending work, progress, or previously recorded information.
 - Preserve marker-prefixed text exactly. The default markers are `@@task`, `@@note`, `@@tags`, and `@@config`.
 - Ignore passing mentions of tasks, notes, logs, or history during unrelated coding and debugging unless durable journal storage is intended.
+- When work calls for structured specification, multi-step coordination, or execution safeguards, tell the user it warrants `spec` (`/nestor-beta:spec`), without choosing the shape (code Task, Plan, or runbook) yourself.
 
 ## Execute the request
 
@@ -99,7 +101,7 @@ Resolve the inferred name with `get_project` by exact `name` only — never call
 
 ## Find items and projects
 
-- Use `get_item` when id or slug is known, whatever the read is for (a single field, a status check, or a full read). Group up to 5 known references in one call instead of separate calls.
+- Use `get_item` when id or slug is known, whatever the read is for (a single field, a status check, or a full read), including reading a runbook (`type: "runbook"`, with `manage_runbook(operation: "inspect")` when checking its execution state). Group up to 5 known references in one call instead of separate calls.
 - Use `get_relations` to inspect the links of a known item, such as notes documenting a task or related work. Choose only the needed neighbors from their previews, then read them together in one grouped `get_item` call; never read every neighbor in full to find the relevant one. See [the link-reading example](references/item-reads.md#links-of-an-item).
 - Use `get_tree` for a hierarchy: a plan with its sub-plans and code tasks, or a task with its subtasks. Never use `get_relations` for it: it reads `related-to` and `documents` links only.
 - Use `search_items` only when the user describes content and no id or slug is known.

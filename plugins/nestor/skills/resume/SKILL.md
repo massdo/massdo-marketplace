@@ -8,7 +8,7 @@ disable-model-invocation: true
 # Nestor Resume
 
 Use the Nestor skill for shared MCP procedures and citations.
-Pass `{ "version_hash": "107f01345003df9aa" }` on every Nestor MCP call.
+Pass `{ "version_hash": "11d4d28664730f982" }` on every Nestor MCP call.
 This workflow is read-only. Start no work and invoke no other skill.
 
 ## Find the transmission
