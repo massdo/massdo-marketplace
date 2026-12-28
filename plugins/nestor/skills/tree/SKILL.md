@@ -14,7 +14,7 @@ Read the data through the Nestor MCP server. Never read a SQLite file or an expo
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "107f01345003df9aa" }` on every Nestor MCP call.
+Pass `{ "version_hash": "11d4d28664730f982" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -134,6 +134,10 @@ or add a line. Two calls on unchanged data return the same text.
 each cut branch with `+N` in a left gutter, where `N` counts the direct children it hid.
 
 **Titles.** Pass `verbose` straight through. Omitted, the server sends `id  slug` per line.
+
+**Runbooks.** `get_tree` renders a runbook (`type: "runbook"`) as a root with its
+milestones and completed-step count as returned by the server. Print it unchanged and never
+nest targeted Plans under the runbook.
 
 **Rooted on an item.** When `item` is given, pass it to the server as `rootItemId`. Do not
 start from the project roots: the user asked for one branch, not a map. Views do not apply

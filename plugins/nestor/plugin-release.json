@@ -1,5 +1,5 @@
 {
-  "version": "0.14.0",
-  "version_hash": "07f01345003df9aa",
-  "changelog": "The nestor skill now holds the rules shared by several tools: content written by others, work with contacts and missing values. It no longer repeats what the tool descriptions say."
+  "version": "0.15.0",
+  "version_hash": "1d4d28664730f982",
+  "changelog": "Add runbook recognition for citation, reading, tree root rendering, and routing structured work to spec."
 }
