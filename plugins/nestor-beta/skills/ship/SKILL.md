@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b271531eca6c4c9d" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2f15387d1142d46de" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -113,14 +113,15 @@ Rules for the header:
   to do (for example `merge` with zero open PRs, or a final `deploy` skipped on version equality
   after a prior `merge` or `release`) bears `–`, as in `– MERGE`; an upcoming step (including
   `FINISH` before completion) carries no mark.
-- **Formatting and order:** put only the header inside a fenced code block so the box aligns. Write
-  everything else outside that block in normal Markdown so links stay clickable. Order every
+- **Formatting and order:** put only the workflow header and any red rollback verdict box
+  (`IRREVERSIBLE`, `ROLLBACK NOT PROVEN`) inside fenced code blocks so the boxes align. Write
+  everything else outside code blocks in normal Markdown so links stay clickable. Order every
   message as: header, result of the previous action, business summary if `deploy` gives one, then
   the step's action block (`## ▶ PROPOSED ACTION` or the step's decision block).
-- **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, `DEPLOY`, and `FINISH` in English and
-  uppercase regardless of the user's language; write everything else (including status lines such
-  as `DONE` or `ACTION REQUIRED` and final section headings `MANDATORY`, `OPTIONAL`, and `DETAILS`)
-  in the user's language.
+- **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, `DEPLOY`, `FINISH`, `IRREVERSIBLE`, and
+  `ROLLBACK NOT PROVEN` in English and uppercase regardless of the user's language; write everything
+  else (including status lines such as `DONE` or `ACTION REQUIRED` and final section headings
+  `MANDATORY`, `OPTIONAL`, `RECAP`, and `DETAILS`) in the user's language.
 - **Dynamic sequence and wrapping:** follow the target repository's real derived sequence and
   order; omit any step absent from that sequence, and always place `FINISH` after the repository's
   last real step (even when the repository has no `DEPLOY` step). When the same skill repeats for
@@ -258,10 +259,11 @@ Apply these exact handoffs between steps:
    - When an intermediate `deploy` (`k < n`), or a final `deploy` (`n/n`) that received
      `priorDeployRelaysPresent: true`, succeeds with production verified and no mandatory action
      remaining, `deploy` does not frame `FINISH` and does not show `DONE`; receive its relay
-     `{ sections1To3, auditSummaryLine, optionalChecklist, usefulLinks }`, accumulate
-     `{ component, sections1To3, auditSummaryLine, optionalChecklist, usefulLinks }` in `ship` in
-     step order, and pass `priorDeployRelaysPresent: true` to every later `deploy` step (including
-     a final `deploy` at `n/n`).
+     `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` (`recap` populated ONLY on a
+     silent deployment with no pre-deployment report shown, omitted otherwise), accumulate
+     `{ component, recap, auditSummaryLine, optionalChecklist, usefulLinks }` in `ship` in step
+     order, and pass `priorDeployRelaysPresent: true` to every later `deploy` step (including a
+     final `deploy` at `n/n`).
    - If any intermediate (`k < n`) or final (`n/n`) step leaves a mandatory user action or an
      unreadable production version after its command succeeded, keep the frame on that step
      (without `✓`) with `ACTION REQUIRED` and stop `ship` (preserving any earlier collected relay
@@ -274,17 +276,22 @@ Apply these exact handoffs between steps:
    is not `DEPLOY`, OR a final `DEPLOY` had nothing to deploy (for example skipped on version
    equality after a prior `MERGE`, `RELEASE`, or earlier `DEPLOY`), OR a final `DEPLOY` returned
    its relay because `priorDeployRelaysPresent` was `true`, `ship` closes delivery with one unified
-   `FINISH` message outside any code block (so links stay clickable), aggregating every collected
-   `deploy` relay in step order (labeled by `component` when multiple `deploy` relays were
-   collected):
+   `FINISH` message outside any code block (except the workflow header and any red rollback verdict
+   box, so links stay clickable), aggregating every collected `deploy` relay in step order (labeled
+   by `component` when multiple `deploy` relays were collected):
    - `ship`'s `## Header` framing `║  ✓ FINISH  ║` (keeping `–` on any skipped real step before
      `FINISH`);
    - `**DONE · <summary>**` (translated into the user's language);
-   - all collected `sections1To3` across relayed `deploy` steps (when present);
    - `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; always
      displayed, with `None.` when empty);
    - `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; when relevant,
      aggregating all collected `optionalChecklist` items);
+   - `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; displayed ONLY
+     when at least one collected `deploy` relay carries a non-empty `recap`, and omitted completely
+     otherwise): aggregate every non-empty `recap` in step order — labeled by `component` whenever
+     multiple `deploy` relays were collected (even if only one carries a `recap`) — written in the
+     past tense per `deploy`'s `business-summary.md` (with no nested `━━━` sub-banners, no
+     `1. / 2. / 3.` numbering, and no section 5, preserving any rollback verdict box);
    - `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; aggregating
      all collected `usefulLinks` and `auditSummaryLine` entries, plus any other delivery links).
 

@@ -25,7 +25,7 @@ it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b271531eca6c4c9d" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2f15387d1142d46de" }` on every Nestor MCP call.
 
 ## Parameter frame
 
@@ -134,9 +134,9 @@ without expanding the question around it.
 [The exchange examples](references/confirmation-examples.md) illustrate this tone and
 each closing.
 
-Finish when the requirements and checks are verifiable and no blocking decision remains,
-then compile the complete work without asking. Do not restart the interview or invoke
-this skill again for each child.
+Finish when no blocking decision remains (runbooks: verifiable requirements and checks;
+for code work, let section 2 sort vague points without extra questions), then compile
+without asking. Do not restart the interview or invoke this skill again for each child.
 
 ## 2. Prepare the complete work
 
@@ -190,6 +190,13 @@ completion criteria in `specification.context`, `steps[{action, verification}]` 
 `doneWhen`. Include the relevant wiring and existing file/symbol anchors. Leave no open
 decision, title-only placeholder or child to specify in a later session.
 
+For code Tasks and Plans only (never runbooks, no extra questions), apply
+[verification reflexes](references/verification-reflexes.md): one faithful rewrite (never
+invent constraints) to `doneWhen`/`steps`, else `For human judgment` in `body`
+(non-blocking note, outside `doneWhen`/`requirements`/`verificationPlan`, omitted if
+empty, >=1 verifiable); falsifying cases in `doneWhen`/`steps`/`verificationPlan` only for
+`access rights, money, data, or state transitions`.
+
 Record dependencies on each Task as `dependencies[{taskId, justification}]`. Explain
 the prerequisite result actually needed, with a non-empty justification, and show these
 edges with the specification. Review their usefulness; structural acceptance by the
@@ -232,8 +239,8 @@ After the writes, close under the rule below: the status of the saved work, then
 "Type detail to see the detail." in the user's language. When the
 user then answers `detail` or an equivalent, show the saved work without writing again:
 every specification, the complete tree with each node's kind (Plan, sub-plan or code
-Task), justified dependencies, the existing items changed and the fields replaced. Any
-other answer, or none, changes nothing that is saved.
+Task), justified dependencies, any human-judgment list, the existing items changed and the
+fields replaced. Any other answer, or none, changes nothing that is saved.
 
 If the user explicitly asked for the detail during the interview, still display nothing
 before the writes: put that detail after the status sentence of the closing, without the

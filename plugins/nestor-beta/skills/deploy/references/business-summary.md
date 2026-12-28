@@ -20,7 +20,7 @@ Gather facts from all three sources together:
 1. **Merged pull requests** in the range between the production version and `targetVersion`.
 2. **Nestor Tasks and Plans** named in each PR's `nestor tasks:` footer. Resolve the Nestor project
    once via `get_project` using `REPO` as exact `name`, then fetch slugs in batches of up to five
-   via `get_item` with `{ "version_hash": "2b271531eca6c4c9d" }`. Always ignore any
+   via `get_item` with `{ "version_hash": "2f15387d1142d46de" }`. Always ignore any
    `trailing agent attribution block` under the footer, as `nestor-beta` defines it.
 3. **The real Git diff** across the full range. Never trust a PR description when the diff says
    something different.
@@ -85,7 +85,7 @@ Apply all thirteen rules:
 
 1. **Language.** This skill defines one single English template. Output the entire message in the
    user's language, section headings included (including final status lines `DONE` /
-   `ACTION REQUIRED` and closing section headings `MANDATORY`, `OPTIONAL`, and `DETAILS`).
+   `ACTION REQUIRED` and closing section headings `MANDATORY`, `OPTIONAL`, `RECAP`, and `DETAILS`).
    `GO / NO GO`, `SHIP WORKFLOW`, the step names `MERGE`, `RELEASE`, `DEPLOY`, and `FINISH`, and
    the boxed rollback verdicts `IRREVERSIBLE` and `ROLLBACK NOT PROVEN` are never translated.
 2. **Vocabulary.** Use standard software-industry terms: `release`, `deployment`, `rollback`,
@@ -130,11 +130,21 @@ Apply all thirteen rules:
     asks the `GO / NO GO` question again.
 12. **Workflow header.** When `called by ship`, `ship`'s workflow header precedes section 1. When
     invoked directly, `deploy`'s `DEPLOY WORKFLOW` title line precedes section 1.
-13. **`yolo` and auto-deployment on merge.** The final report keeps sections 1 to 3 (`WHAT'S NEW`,
-    `RISKS`, `ROLLBACK`) with no section 5 (`GO / NO GO`), placed inside the step 8 structured
-    closing format below (with the one-line audit summary inside `DETAILS` for `yolo`). The
-    blocking rules of `yolo` stay unchanged: missing rollback documentation alone still does not
-    block a code-only change, and section 3 displays `ROLLBACK NOT PROVEN`.
+13. **Closing report and silent deployments (`RECAP`).** Deciding whether to include a recap in
+    step 8 rests on one single criterion: whether the pre-deployment report was already shown
+    before deployment.
+    - **Pre-deployment report already shown** (normal mode, any `yolo` stop before deployment —
+      blocking gate, human-only step, unreadable production version, unexplained diff, or report
+      audit `NO GO` — or a runbook step that already showed the report even without `GO / NO GO`):
+      omit `RECAP` and never repeat `WHAT'S NEW`, `RISKS`, or `ROLLBACK` in the closing message
+      (`DONE` or `ACTION REQUIRED`).
+    - **Silent deployment with no pre-deployment report shown** (direct `deploy yolo` without a
+      stop, silent `yolo` runbook step, or auto-deployment triggered on merge): add one single
+      `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` block in the past tense strictly between
+      `OPTIONAL` and `DETAILS` (with the one-line audit summary inside `DETAILS` for `yolo`).
+    - The blocking rules of `yolo` stay unchanged: missing rollback documentation alone still does
+      not block a code-only change; its `ROLLBACK NOT PROVEN` verdict appears in section 3 of the
+      pre-deployment report if stopped before deployment, or inside `RECAP` on a silent deployment.
 
 ## Manual testing checklist (step 8)
 
@@ -147,8 +157,9 @@ status lines and section headings in the user's language, keeping `SHIP WORKFLOW
 
 - **Intermediate step (`k < n`), or final step (`n/n`) with `priorDeployRelaysPresent: true`,
   succeeding with verified production and empty `MANDATORY`:** do not frame `FINISH` and do not
-  display `DONE`. Return `{ sections1To3 (in yolo or auto-deployment on merge), auditSummaryLine,
-  optionalChecklist, usefulLinks }` to `ship` so `ship` renders the single combined `FINISH`
+  display `DONE`. Return `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` to `ship`
+  (`recap` populated ONLY on a silent deployment with no pre-deployment report shown, omitted when
+  the pre-deployment report was already shown) so `ship` renders the single combined `FINISH`
   report after the remaining steps succeed.
 - **`ACTION REQUIRED` (intermediate `k < n`, final `n/n`, or standalone):** render the full
   structured closing report below with `DEPLOY` framed without `✓` (when `called by ship`, then
@@ -169,18 +180,35 @@ status lines and section headings in the user's language, keeping `SHIP WORKFLOW
      version not verified` / « commande réussie, version en production non vérifiée »). Any failed
      deployment command or failed post-deployment verification check stays strictly on the step 8
      `On failure` rollback path — never `ACTION REQUIRED` and never `DONE`.
-2. **In `yolo` or auto-deployment on merge:** sections 1 to 3 (`WHAT'S NEW`, `RISKS`, `ROLLBACK`)
-   with no section 5 (`GO / NO GO`).
-3. **`**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading, always displayed, even when
+2. **`**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading, always displayed, even when
    empty with `None.`):
    - Include ONLY required configuration the user must perform themselves for the version to work
      (rule 10), and — when the deployment command succeeded but the production version could not be
      read — the manual action to verify the version in production (so `MANDATORY` is never empty
      under `ACTION REQUIRED`).
    - Manual tests are optional once production is verified and do not belong in `MANDATORY`.
-4. **`**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
+3. **`**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
    - Present what to test by hand for each visible change and any optional checks as a Markdown
      checkbox list (`- [ ] …`) once production is verified.
+4. **`**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading, translated into the user's
+   language; **silent deployments only**):
+   - Include ONLY when deployment ran silently with no pre-deployment report shown beforehand
+     (direct `deploy yolo` with no stop, silent `yolo` runbook step, or auto-deployment triggered on
+     merge).
+   - Omit completely — and never repeat `WHAT'S NEW`, `RISKS`, or `ROLLBACK` — whenever the
+     pre-deployment report was already shown before deployment (normal mode, any `yolo` stop on a
+     blocking gate, human-only step, unreadable production version, unexplained diff, or report
+     audit `NO GO`, or a runbook step that already showed the report even without `GO / NO GO`).
+   - **Internal format:** one single section written in the past tense using plain Markdown bullets
+     with bold labels (for example `**Deployed:**`, `**Risks:**`, `**Rollback:**`, translated into
+     the user's language). Never use nested `━━━ … ━━━` sub-banners, separate `WHAT'S NEW`,
+     `RISKS`, or `ROLLBACK` headings, `1. / 2. / 3.` numbering, or section 5 (`GO / NO GO`).
+   - **Content rules:** keep rules 4 to 9 unchanged inside `RECAP` — at most five user-facing
+     bullets for what was deployed, the complete risk list (including any PR received in
+     `mergedWithReservation`, or one line when there is no known risk), and the applicable rollback
+     verdict (`🟢 ROLLBACK POSSIBLE`, the framed `IRREVERSIBLE` box with `🔴 Permanent data loss:
+     <named data>`, or the framed `ROLLBACK NOT PROVEN` box with a `🔴` line, separating `During
+     the deployment` and `After the deployment` with every affected data set named).
 5. **`**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
    - Group useful links (production URL, release/deployment run URL, merged PR links) and, in
      `yolo`, the one-line report audit result.

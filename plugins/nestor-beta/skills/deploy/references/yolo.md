@@ -29,11 +29,17 @@ All of these must hold:
 When all hold, deploy without asking, verify the version in production, and then send the business
 summary and manual testing checklist (including one line stating the report audit result and any
 correction made) using the step 8 structured closing format in
-[references/business-summary.md](business-summary.md) (`DONE` or `ACTION REQUIRED`, sections 1 to 3
-without section 5, `MANDATORY`, `OPTIONAL`, and `DETAILS`). When `called by ship, step k/n` with
-`k < n` (or `n/n` with `priorDeployRelaysPresent: true`) succeeds with verified production and empty
-`MANDATORY`, do not frame `FINISH` or display `DONE`: relay `{ sections1To3, auditSummaryLine,
-optionalChecklist, usefulLinks }` to `ship` for its single combined `FINISH` report.
+[references/business-summary.md](business-summary.md): `DONE` or `ACTION REQUIRED`, `MANDATORY`,
+`OPTIONAL`, one past-tense `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` block (strictly between
+`OPTIONAL` and `DETAILS`, with no nested `━━━` sub-banners, no `1. / 2. / 3.` numbering, and no
+section 5, per [references/business-summary.md](business-summary.md)) ONLY when deployment ran
+silently with no pre-deployment report shown, and `DETAILS`. Whenever the pre-deployment report was
+already shown before deployment (such as after any `yolo` stop below), omit `RECAP` and never repeat
+`WHAT'S NEW`, `RISKS`, or `ROLLBACK`. When `called by ship, step k/n` with `k < n` (or `n/n` with
+`priorDeployRelaysPresent: true`) succeeds with verified production and empty `MANDATORY`, do not
+frame `FINISH` or display `DONE`: relay `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }`
+to `ship` (`recap` populated ONLY on a silent deployment with no pre-deployment report shown, omitted
+otherwise) for its single combined `FINISH` report.
 
 ## What blocks `deploy yolo` (stop and ask for agreement)
 
@@ -57,13 +63,16 @@ multiple ambiguous targets, an incompatible machine, or failing pre-deployment c
 ## Rollback absence and `mergedWithReservation` in `yolo`
 
 - **No rollback procedure documented:** the absence of a documented rollback procedure alone does
-  not block a code-only deployment whose checks are green. However, it must appear in the Rollback
-  section of the final report with `ROLLBACK NOT PROVEN` (using sections 1 to 3 and the manual
-  testing checklist, without section 5), and if deployment fails, `deploy` must describe the state
-  in production and ask for the user's validation.
+  not block a code-only deployment whose checks are green. However, `ROLLBACK NOT PROVEN` must appear
+  in section 3 (`Rollback section`) of the pre-deployment report if stopped before deployment, or
+  inside `RECAP` on a silent deployment with no pre-deployment report shown (never repeated after a
+  pre-deployment report was already shown); if deployment fails, `deploy` must describe the state in
+  production and ask for the user's validation.
 - **PRs received in `mergedWithReservation`:** allowed through `deploy yolo` only if their diff is
-  fully explainable, code-only, and touches none of the four blocking gates. Always keep them listed
-  in the risks of the final report.
+  fully explainable, code-only, and touches none of the four blocking gates. Always list them in the
+  risks of the pre-deployment report if stopped before deployment, or inside `RECAP` on a silent
+  deployment with no pre-deployment report shown — never repeat them in the closing message if the
+  pre-deployment report was already shown.
 
 ## Standalone linked packages or plugins in `yolo`
 
