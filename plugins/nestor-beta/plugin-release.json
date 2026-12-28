@@ -1,5 +1,5 @@
 {
-  "version": "0.39.0",
-  "version_hash": "b271531eca6c4c9d",
-  "changelog": "Add framed FINISH step to ship diagrams, multi-deploy relay aggregation, and structured MANDATORY / OPTIONAL / DETAILS closing sections to deploy."
+  "version": "0.40.0",
+  "version_hash": "f15387d1142d46de",
+  "changelog": "Avoid repeating pre-deployment sections in FINISH closing reports with a silent-only past-tense RECAP block, and add verification reflexes for code specifications in spec."
 }

@@ -18,7 +18,7 @@ Create an autonomous code Task in the backlog. Its repository belongs to the Tas
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Reject invalid export dates",
@@ -54,7 +54,7 @@ fields for its own scope and inherits the root repository.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Export dated records",
@@ -78,7 +78,7 @@ For a multi-PR Plan, create each own-git sub-plan (groups and leaves) top-down w
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Validate export date input",
@@ -104,7 +104,7 @@ once all ids are known:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -129,7 +129,7 @@ for full member content and matched preconditions, including completed work to p
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "rootItemId": "4W1R",
     "depth": 6,
@@ -154,7 +154,7 @@ and inherited repository instead of supplying the autonomous Git context below.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -189,7 +189,7 @@ Never patch `type` or migrate historical Task children automatically.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -217,7 +217,7 @@ autonomous Task without a question, using the latest pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "approve",
@@ -257,7 +257,7 @@ order in the closing message:
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "delivery"
@@ -271,7 +271,7 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "2b271531eca6c4c9d",
+    "version_hash": "2f15387d1142d46de",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "inspect"

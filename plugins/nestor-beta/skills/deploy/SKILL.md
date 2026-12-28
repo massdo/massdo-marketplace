@@ -18,7 +18,7 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2b271531eca6c4c9d" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2f15387d1142d46de" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -251,9 +251,9 @@ actual deployment and production state before making any new attempt.
   [references/business-summary.md](references/business-summary.md):
   - **Relayed `called by ship` step (`k < n`, or `n/n` with `priorDeployRelaysPresent: true`)
     succeeding with verified production and empty `MANDATORY`:** do not frame `FINISH` and do not
-    display `DONE`; return to `ship` the relay `{ sections1To3 (in yolo or auto-deployment on
-    merge), auditSummaryLine, optionalChecklist, usefulLinks }` so `ship` renders the single
-    combined `FINISH` report.
+    display `DONE`; return to `ship` the relay `{ recap, auditSummaryLine, optionalChecklist,
+    usefulLinks }` (`recap` only on silent deployment without a prior report, omitted otherwise) so
+    `ship` renders the single combined `FINISH` report.
   - **`ACTION REQUIRED` (intermediate `k < n`, final `n/n`, or standalone):** applies ONLY when
     required user configuration (rule 10) remains OR when the deployment command succeeded but the
     production version could not be read (carrying `command succeeded, production version not
@@ -267,14 +267,15 @@ actual deployment and production state before making any new attempt.
     `ship`'s `## Header` (or keep `DEPLOY WORKFLOW` when standalone) and open with
     `**DONE · <version> is in production**` (translated into the user's language).
   - **Structured body (outside any code block):** bold status line (`**DONE · <version> is in
-    production**` or `**ACTION REQUIRED · <summary>**`); in `yolo` or auto-deployment on merge,
-    sections 1 to 3 (`WHAT'S NEW`, `RISKS`, `ROLLBACK`) with no section 5; then three bold
-    uppercase sections translated into the user's language:
-    `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (always shown, `None.` when empty),
-    `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (manual testing checklist as `- [ ]` checkboxes once
-    production is verified), and `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (useful links and one-line
-    `yolo` audit result; omit raw technical proofs such as full SHA, service status, or disk space
-    when production is verified, showing them only on failure or unverified production version).
+    production**` or `**ACTION REQUIRED · <summary>**`), then bold uppercase sections translated
+    into the user's language: `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (always shown, `None.` when
+    empty), `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (manual testing checklist as `- [ ]` checkboxes
+    once production is verified), `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (ONLY on a silent
+    deployment with no pre-deployment report shown — past tense per `business-summary.md`, no `━━━`
+    sub-banners, `1. / 2. / 3.`, or section 5; omit whenever the pre-deployment report was already
+    shown), and `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (useful links and one-line `yolo` audit
+    result; omit raw technical proofs when production is verified, showing them only on failure or
+    unverified production version).
 - **On failure (failed deployment command or failed post-deployment verification check — never
   `ACTION REQUIRED` and never `DONE`):**
   - If a rollback procedure is documented and the deployment does not touch data or database
@@ -294,8 +295,9 @@ When invoked with `called by ship, step k/n`:
   `priorDeployRelaysPresent`.
 - When `k < n`, or `n/n` received `priorDeployRelaysPresent: true`, and deployment succeeds with
   production verified and empty `MANDATORY`, do not frame `FINISH` or display `DONE`; return
-  `{ sections1To3, auditSummaryLine, optionalChecklist, usefulLinks }` to `ship` for its single
-  combined `FINISH` report. When `ACTION REQUIRED` triggers (at `k < n` or `n/n`), render the full
+  `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` (`recap` only on silent deployment,
+  omitted when the pre-deployment report was already shown) to `ship` for its single combined
+  `FINISH` report. When `ACTION REQUIRED` triggers (at `k < n` or `n/n`), render the full
   structured closing report with `DEPLOY` framed without `✓` and return control so `ship` stops
   cleanly (preserving any prior relay context). When `n/n` without `priorDeployRelaysPresent`
   succeeds with production verified and empty `MANDATORY`, close delivery directly with `ship`'s
