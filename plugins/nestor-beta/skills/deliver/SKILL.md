@@ -14,7 +14,7 @@ merge, release, and deploy steps to those skills.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2b63f0e2cc3697756" }` on every Nestor MCP call.
 
 ## Model selection
 

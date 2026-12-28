@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nestor Status"
+  short_description: "See what waits on you and what is in progress — $nestor-beta:status [project|all]"
+  default_prompt: "Use $nestor-beta:status [project|all] to show what waits on you first and what is currently in progress; omit the argument to infer the project from this Git repository (falling back to all), pass a project name to inspect that project, or pass all for every project."
+
+policy:
+  allow_implicit_invocation: false

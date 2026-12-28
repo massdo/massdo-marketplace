@@ -1,5 +1,5 @@
 {
-  "version": "0.37.0",
-  "version_hash": "5a01f8fe61db10c9",
-  "changelog": "Add color-coded launch parameter frame to parameterized Nestor Beta skills; present options and recommendations for choice questions in scope and require explicit user agreement before leaving any decision open."
+  "version": "0.38.0",
+  "version_hash": "b63f0e2cc3697756",
+  "changelog": "Add read-only status skill for waiting and in-progress work with parameter frame support; show choice-question recommendations inline inside the recommended option in scope."
 }

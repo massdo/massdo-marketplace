@@ -13,7 +13,7 @@ Conduct the entire conversation and write the saved task in the user's language.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "25a01f8fe61db10c9" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2b63f0e2cc3697756" }` on every Nestor MCP call.
 
 ## Scope and entry boundaries
 
@@ -86,11 +86,18 @@ Keep the interview focused on business meaning and accessible to a non-technical
 - **One question at a time**: ask a single clear question per turn, in everyday words and
   in the user's language.
 - **Choice questions vs. open questions**: when a question involves a real choice between
-  several possible answers, present at most four options, stating each option's concrete
-  effect in plain words, followed by one recommendation and its reason in plain words.
-  The model conducting the interview forms that recommendation and includes it directly in
-  the question the user reads. When only the user knows the factual answer (not a choice
-  between options), keep the question strictly open, with no options and no recommendation.
+  several possible answers, present at most four options labeled with letters (`A.`, `B.`,
+  etc.), stating each option's concrete effect in plain words. Mark the single recommended
+  option by placing `(recommended)` (in French `(recommandé)`) immediately after its letter
+  and before its text (`B (recommended).` / `B (recommandé).`); never put this label on any
+  other option. Include the reason for the recommendation in plain words directly inside
+  that same recommended option. Never add any text or paragraph below the list giving or
+  repeating the recommendation or its reason (for example "I recommend B" / *« Je
+  recommande B »*). The model conducting the interview forms that recommendation and
+  includes it directly in the question the user reads. When only the user knows the factual
+  answer (not a choice between options), keep the question strictly open, with no options
+  and no recommendation: none of these three rules apply (no options, no `(recommended)` /
+  `(recommandé)` label, and no reason).
 - **No technical questions**: never ask about code, tools' internals, databases, APIs,
   architecture, file paths, or implementation details. Focus on who needs it, why, the
   expected outcome, rules, exceptions, exclusions, and how success will be visible.

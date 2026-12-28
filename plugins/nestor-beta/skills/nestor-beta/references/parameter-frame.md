@@ -112,7 +112,8 @@ populate it (zero writes, zero mutations):
   recorded on a runbook).
 - Read-only project resolution following each skill's own rules: `origin` remote URL or the
   primary repository root folder name when there is no `origin`, exact `get_project` lookup
-  by name or id, plus single-match `search_project` ONLY in `doctor` and `next-tasks`.
+  by name or id, plus single-match `search_project` ONLY in `doctor`, `next-tasks`, and
+  `status` (for an explicit project name in `status`).
 
 ## Typos, hesitation, and unknown model names
 
