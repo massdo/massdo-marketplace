@@ -20,7 +20,7 @@ Gather facts from all three sources together:
 1. **Merged pull requests** in the range between the production version and `targetVersion`.
 2. **Nestor Tasks and Plans** named in each PR's `nestor tasks:` footer. Resolve the Nestor project
    once via `get_project` using `REPO` as exact `name`, then fetch slugs in batches of up to five
-   via `get_item` with `{ "version_hash": "2f15387d1142d46de" }`. Always ignore any
+   via `get_item` with `{ "version_hash": "215a6b6b30316d715" }`. Always ignore any
    `trailing agent attribution block` under the footer, as `nestor-beta` defines it.
 3. **The real Git diff** across the full range. Never trust a PR description when the diff says
    something different.
@@ -142,6 +142,10 @@ Apply all thirteen rules:
       stop, silent `yolo` runbook step, or auto-deployment triggered on merge): add one single
       `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` block in the past tense strictly between
       `OPTIONAL` and `DETAILS` (with the one-line audit summary inside `DETAILS` for `yolo`).
+    - **When `called by ship`:** `RECAP` (when silent) and the one-line audit summary feed only the
+      relay returned to `ship` — never displayed directly by `deploy`. `ship` keeps them hidden
+      until requested on a simplified closing message, or displays them immediately on error /
+      `failed`, blockage, `k < n` stop, or unverified production version.
     - The blocking rules of `yolo` stay unchanged: missing rollback documentation alone still does
       not block a code-only change; its `ROLLBACK NOT PROVEN` verdict appears in section 3 of the
       pre-deployment report if stopped before deployment, or inside `RECAP` on a silent deployment.
@@ -155,21 +159,26 @@ status lines and section headings in the user's language, keeping `SHIP WORKFLOW
 
 ### Routing when `called by ship, step k/n`
 
-- **Intermediate step (`k < n`), or final step (`n/n`) with `priorDeployRelaysPresent: true`,
-  succeeding with verified production and empty `MANDATORY`:** do not frame `FINISH` and do not
-  display `DONE`. Return `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` to `ship`
-  (`recap` populated ONLY on a silent deployment with no pre-deployment report shown, omitted when
-  the pre-deployment report was already shown) so `ship` renders the single combined `FINISH`
-  report after the remaining steps succeed.
-- **`ACTION REQUIRED` (intermediate `k < n`, final `n/n`, or standalone):** render the full
-  structured closing report below with `DEPLOY` framed without `✓` (when `called by ship`, then
-  hand back to `ship` to stop cleanly, preserving any prior relay context) or with
-  `DEPLOY WORKFLOW` (when invoked directly).
-- **Final step (`n/n`) without `priorDeployRelaysPresent` succeeding with verified production and
-  empty `MANDATORY`:** frame `║  ✓ FINISH  ║` in `ship`'s `## Header`. When invoked directly
-  (standalone), keep the `DEPLOY WORKFLOW` title line unchanged.
+- **Every step `k/n` (including `n/n`, on verified success, `ACTION REQUIRED`, or `failed`):** do
+  not frame `FINISH`, do not display `DONE`, and do not render the `ACTION REQUIRED` closing body.
+  Always return
+  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`
+  to `ship` (`'verified'` when production is verified and `mandatoryActions` is empty;
+  `'action_required'` strictly for rule 10 required user configuration with
+  `productionVerified: true` or an unreadable production version after command success with
+  `productionVerified: false`, `command succeeded, production version not verified` / « commande
+  réussie, version en production non vérifiée », and the manual check in `mandatoryActions` —
+  never on failure; `'failed'` on a failed deployment command or failed post-deployment check,
+  rollback path, with `productionVerified: false`; `recap` populated ONLY on a silent deployment
+  with no pre-deployment report shown, omitted otherwise; `technicalProofs` populated ONLY when
+  `productionVerified` is `false` or `status` is `'failed'`). `ship` owns the final message and
+  any error, blockage, or unverified-production report.
 
 ### Structured closing format (step 8)
+
+This structured closing format applies strictly to standalone `deploy` (invoked directly, not
+`called by ship`): keep the `DEPLOY WORKFLOW` title line and display `MANDATORY`, `OPTIONAL`,
+silent `RECAP`, and `DETAILS` immediately.
 
 1. **Bold status line:**
    - `**DONE · <version> is in production**` ONLY when `targetVersion` is verified in production
