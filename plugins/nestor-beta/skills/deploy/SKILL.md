@@ -18,7 +18,7 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f15387d1142d46de" }` on every Nestor MCP call.
+Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -246,36 +246,22 @@ actual deployment and production state before making any new attempt.
 
 ## 8. Report, manual testing checklist, and rollback
 
-- **On success (or command succeeded with unreadable production version):** format the closing
-  report outside any fenced code block (so links stay clickable) following
-  [references/business-summary.md](references/business-summary.md):
-  - **Relayed `called by ship` step (`k < n`, or `n/n` with `priorDeployRelaysPresent: true`)
-    succeeding with verified production and empty `MANDATORY`:** do not frame `FINISH` and do not
-    display `DONE`; return to `ship` the relay `{ recap, auditSummaryLine, optionalChecklist,
-    usefulLinks }` (`recap` only on silent deployment without a prior report, omitted otherwise) so
-    `ship` renders the single combined `FINISH` report.
-  - **`ACTION REQUIRED` (intermediate `k < n`, final `n/n`, or standalone):** applies ONLY when
-    required user configuration (rule 10) remains OR when the deployment command succeeded but the
-    production version could not be read (carrying `command succeeded, production version not
-    verified` / « commande réussie, version en production non vérifiée » and adding the manual
-    production-version check to `MANDATORY` so `MANDATORY` is never empty). Render the full
-    structured closing format below with `DEPLOY` framed without `✓` (when `called by ship`, then
-    hand back to `ship` to stop cleanly, preserving any prior relay context) or `DEPLOY WORKFLOW`
-    (when standalone).
-  - **Final delivery (`n/n` when `called by ship` without `priorDeployRelaysPresent`, or
-    standalone) with verified production and empty `MANDATORY`:** frame `║  ✓ FINISH  ║` in
-    `ship`'s `## Header` (or keep `DEPLOY WORKFLOW` when standalone) and open with
-    `**DONE · <version> is in production**` (translated into the user's language).
-  - **Structured body (outside any code block):** bold status line (`**DONE · <version> is in
-    production**` or `**ACTION REQUIRED · <summary>**`), then bold uppercase sections translated
-    into the user's language: `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (always shown, `None.` when
-    empty), `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (manual testing checklist as `- [ ]` checkboxes
-    once production is verified), `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (ONLY on a silent
-    deployment with no pre-deployment report shown — past tense per `business-summary.md`, no `━━━`
-    sub-banners, `1. / 2. / 3.`, or section 5; omit whenever the pre-deployment report was already
-    shown), and `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (useful links and one-line `yolo` audit
-    result; omit raw technical proofs when production is verified, showing them only on failure or
-    unverified production version).
+- **On success (or command succeeded with unreadable production version):**
+  - **When `called by ship` (every step `k/n`, including `n/n`, on verified success,
+    `ACTION REQUIRED`, or `failed`):** never frame `FINISH`, display `DONE`, or render an
+    `ACTION REQUIRED` closing body; return the relay in `## Relay contract with \`ship\``.
+  - **Standalone `deploy` only** (outside any fenced code block so links stay clickable, per
+    [references/business-summary.md](references/business-summary.md), keeping `DEPLOY WORKFLOW`):
+    `**DONE · <version> is in production**` (verified, empty `MANDATORY`) or
+    `**ACTION REQUIRED · <summary>**` (strictly rule 10 user config or unreadable version after
+    command success, with `command succeeded, production version not verified` / « commande réussie,
+    version en production non vérifiée » and the manual check in `MANDATORY`), then immediately:
+    `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (`None.` when empty),
+    `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (`- [ ]` checkboxes once verified),
+    `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (silent deployment only, past tense per
+    `business-summary.md`, no `━━━` sub-banners, `1./2./3.`, or section 5; omit if prior report
+    shown), and `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (useful links, one-line `yolo` audit
+    result; omit raw technical proofs when verified, show only on failure or unverified version).
 - **On failure (failed deployment command or failed post-deployment verification check — never
   `ACTION REQUIRED` and never `DONE`):**
   - If a rollback procedure is documented and the deployment does not touch data or database
@@ -284,6 +270,7 @@ actual deployment and production state before making any new attempt.
     the state in production and ask for the user's explicit agreement.
   - If no rollback procedure is documented: state explicitly that no rollback procedure is
     documented, describe the exact state in production, and ask for the user's validation.
+  - When `called by ship`, report that production/rollback state in the `status: 'failed'` relay.
 
 ## Relay contract with `ship`
 
@@ -291,17 +278,18 @@ When invoked with `called by ship, step k/n`:
 
 - Accept optional verbatim `component`, `sequence` with each step's state to render `ship`'s
   `## Header` (never add `DEPLOY WORKFLOW`), `baselineMainSha`, `targetVersion` / `publishedTag`,
-  `previousProductionVersion`, `autoTriggeredRuns`, `mergedPrs`, `mergedWithReservation`, and
-  `priorDeployRelaysPresent`.
-- When `k < n`, or `n/n` received `priorDeployRelaysPresent: true`, and deployment succeeds with
-  production verified and empty `MANDATORY`, do not frame `FINISH` or display `DONE`; return
-  `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` (`recap` only on silent deployment,
-  omitted when the pre-deployment report was already shown) to `ship` for its single combined
-  `FINISH` report. When `ACTION REQUIRED` triggers (at `k < n` or `n/n`), render the full
-  structured closing report with `DEPLOY` framed without `✓` and return control so `ship` stops
-  cleanly (preserving any prior relay context). When `n/n` without `priorDeployRelaysPresent`
-  succeeds with production verified and empty `MANDATORY`, close delivery directly with `ship`'s
-  `## Header` framing `║  ✓ FINISH  ║`.
+  `previousProductionVersion`, `autoTriggeredRuns`, `mergedPrs`, and `mergedWithReservation`.
+- For every `k/n` (including `n/n`, on verified success, `ACTION REQUIRED`, or `failed`), never
+  frame `FINISH`, display `DONE`, or render an `ACTION REQUIRED` closing body; always return
+  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`.
+  `'verified'`: verified (`productionVerified: true`), empty `mandatoryActions`.
+  `'action_required'`: rule 10 user config (`productionVerified: true`), or succeeded command with
+  unreadable version (`productionVerified: false`, `command succeeded, production version not
+  verified` / « commande réussie, version en production non vérifiée », manual check in
+  `mandatoryActions` — never on failure). `'failed'`: failed command/check (rollback path, never
+  `'action_required'` or `DONE`), `productionVerified: false`, real production/rollback state.
+  `recap`: silent deployment only (omitted if prior report shown). `technicalProofs`: only when
+  `!productionVerified` or `status === 'failed'`.
 - Never run standalone linked package or plugin publications when `called by ship` (with or without
   `component`) or when called with `runbook:<slug> step:<stepKey>`, and leave all sibling steps
   owned by `ship` to `ship`; when a verbatim `component` is given, scope strictly to that

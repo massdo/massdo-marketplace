@@ -26,20 +26,25 @@ All of these must hold:
 - If `REMOTE/main` moved after `baselineMainSha`, either `baselineMainSha` is pinned with green CI
   or the new `REMOTE/main` has green CI and passes all protections below.
 
-When all hold, deploy without asking, verify the version in production, and then send the business
-summary and manual testing checklist (including one line stating the report audit result and any
-correction made) using the step 8 structured closing format in
-[references/business-summary.md](business-summary.md): `DONE` or `ACTION REQUIRED`, `MANDATORY`,
-`OPTIONAL`, one past-tense `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` block (strictly between
-`OPTIONAL` and `DETAILS`, with no nested `━━━` sub-banners, no `1. / 2. / 3.` numbering, and no
-section 5, per [references/business-summary.md](business-summary.md)) ONLY when deployment ran
-silently with no pre-deployment report shown, and `DETAILS`. Whenever the pre-deployment report was
-already shown before deployment (such as after any `yolo` stop below), omit `RECAP` and never repeat
-`WHAT'S NEW`, `RISKS`, or `ROLLBACK`. When `called by ship, step k/n` with `k < n` (or `n/n` with
-`priorDeployRelaysPresent: true`) succeeds with verified production and empty `MANDATORY`, do not
-frame `FINISH` or display `DONE`: relay `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }`
-to `ship` (`recap` populated ONLY on a silent deployment with no pre-deployment report shown, omitted
-otherwise) for its single combined `FINISH` report.
+When all hold, deploy without asking and verify the version in production. When `deploy` runs
+standalone (not `called by ship`), send the business summary and manual testing checklist
+(including one line stating the report audit result and any correction made) using the step 8
+structured closing format in [references/business-summary.md](business-summary.md): `DONE` or
+`ACTION REQUIRED`, `MANDATORY`, `OPTIONAL`, one past-tense
+`**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` block (strictly between `OPTIONAL` and `DETAILS`, with
+no nested `━━━` sub-banners, no `1. / 2. / 3.` numbering, and no section 5, per
+[references/business-summary.md](business-summary.md)) ONLY when deployment ran silently with no
+pre-deployment report shown, and `DETAILS`. Whenever the pre-deployment report was already shown
+before deployment (such as after any `yolo` stop below), omit `RECAP` and never repeat `WHAT'S NEW`,
+`RISKS`, or `ROLLBACK`. When `called by ship, step k/n` (every `k`, including `n/n`, on verified
+success, `ACTION REQUIRED`, or `failed`), do not frame `FINISH`, do not display `DONE`, and do not
+render the `ACTION REQUIRED` closing body: `RECAP` (when silent) and the one-line audit summary feed
+only the relay
+`{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`
+returned to `ship` (`recap` omitted when the pre-deployment report was already shown;
+`technicalProofs` only when `!productionVerified` or `status === 'failed'`), which keeps them
+hidden until requested on a simplified closing message or displays them immediately on error /
+`failed`, blockage, `k < n` stop, or unverified production version.
 
 ## What blocks `deploy yolo` (stop and ask for agreement)
 

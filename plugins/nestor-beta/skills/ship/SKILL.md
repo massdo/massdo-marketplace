@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2f15387d1142d46de" }` on every Nestor MCP call.
+Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -121,7 +121,7 @@ Rules for the header:
 - **Language:** keep `SHIP WORKFLOW`, `MERGE`, `RELEASE`, `DEPLOY`, `FINISH`, `IRREVERSIBLE`, and
   `ROLLBACK NOT PROVEN` in English and uppercase regardless of the user's language; write everything
   else (including status lines such as `DONE` or `ACTION REQUIRED` and final section headings
-  `MANDATORY`, `OPTIONAL`, `RECAP`, and `DETAILS`) in the user's language.
+  `User action` / `Action utilisateur`, `OPTIONAL`, `RECAP`, and `DETAILS`) in the user's language.
 - **Dynamic sequence and wrapping:** follow the target repository's real derived sequence and
   order; omit any step absent from that sequence, and always place `FINISH` after the repository's
   last real step (even when the repository has no `DEPLOY` step). When the same skill repeats for
@@ -137,7 +137,10 @@ Rules for the header:
   succeeded, production is verified (when applicable), and no mandatory action remains. Keep `–`
   on any skipped real step before `║  ✓ FINISH  ║` (including when `merge` or `release` ran and a
   final `deploy` was skipped on version equality, and in "nothing to ship" where every real step
-  bears `–` before `║  ✓ FINISH  ║` above the concise sentence).
+  bears `–` before `║  ✓ FINISH  ║` above the concise sentence). On simplified closing messages
+  (`DONE`, or `ACTION REQUIRED` at `n/n` verified), show `User action` (`Action utilisateur`),
+  `OPTIONAL` if non-empty, and hide `RECAP`/`DETAILS` until requested; on error, `failed`,
+  blockage, `k < n` stop, or unverified production, show them immediately.
 - **Unknown sequence:** until the sequence is known (for example on an ambiguous repository or a
   missing rule), show only the title line (`━━━ SHIP WORKFLOW ━━━━━━━━━━━━━━━━━━━━━`).
 - **Replacing the old sequence line:** the header diagram replaces listing `sequence` inside the
@@ -224,9 +227,7 @@ Run each step `k` of `n` in order, passing the unified relay payload:
 - `targetVersion` and `publishedTag` (populated from a prior `release` targeting that same
   `component`, or the sole default component when unscoped)
 - `previousProductionVersion`, `autoTriggeredRuns` (preserving each entry's `effect` and target
-  `component`), `mergedPrs`, `mergedWithReservation`, and `priorDeployRelaysPresent` (set to `true`
-  on later `deploy` steps — including when `deploy` is the final step `n/n` — once at least one
-  prior `deploy` relay has already been collected)
+  `component`), `mergedPrs`, and `mergedWithReservation`
 
 Apply these exact handoffs between steps:
 
@@ -255,45 +256,59 @@ Apply these exact handoffs between steps:
 3. **After auto-deployment on merge:**
    - Pass `previousProductionVersion`, `autoTriggeredRuns`, and `mergedPrs` to `deploy` so `deploy`
      waits if needed, verifies production, and delivers the manual testing checklist.
-4. **After `deploy` (intermediate `k < n`, multi-`deploy` relay, or `ACTION REQUIRED`):**
-   - When an intermediate `deploy` (`k < n`), or a final `deploy` (`n/n`) that received
-     `priorDeployRelaysPresent: true`, succeeds with production verified and no mandatory action
-     remaining, `deploy` does not frame `FINISH` and does not show `DONE`; receive its relay
-     `{ recap, auditSummaryLine, optionalChecklist, usefulLinks }` (`recap` populated ONLY on a
-     silent deployment with no pre-deployment report shown, omitted otherwise), accumulate
-     `{ component, recap, auditSummaryLine, optionalChecklist, usefulLinks }` in `ship` in step
-     order, and pass `priorDeployRelaysPresent: true` to every later `deploy` step (including a
-     final `deploy` at `n/n`).
-   - If any intermediate (`k < n`) or final (`n/n`) step leaves a mandatory user action or an
-     unreadable production version after its command succeeded, keep the frame on that step
-     (without `✓`) with `ACTION REQUIRED` and stop `ship` (preserving any earlier collected relay
-     context; a failed command or failed verification remains on the failure / rollback path).
+4. **After `deploy` (every `called by ship` step `k/n`, including `n/n`):**
+   - `ship` owns its final message. `deploy` never frames `FINISH`, shows `DONE`, or renders an
+     `ACTION REQUIRED` body; it always returns
+     `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`:
+     `'verified'` = verified (`productionVerified: true`), empty `mandatoryActions`;
+     `'action_required'` = rule 10 user config (`productionVerified: true`) or unreadable version
+     after command success (`productionVerified: false`, `command succeeded, production version not
+     verified` / « commande réussie, version en production non vérifiée », manual check in
+     `mandatoryActions` — never on failure); `'failed'` = failed command or check (rollback path,
+     never `ACTION REQUIRED`/`DONE`, `productionVerified: false`, real production/rollback state);
+     `recap` ONLY on silent deployment with no prior report; `technicalProofs` ONLY when
+     `!productionVerified` or `status === 'failed'`.
+   - Accumulate each returned relay with its `component` in step order.
+   - Stop and apply rule 7 on `'failed'`, `k < n` `'action_required'`, or
+     `productionVerified: false`; close with rule 6 on `n/n` `'action_required'` with
+     `productionVerified: true`.
 5. **Nothing to ship:** announce "nothing to ship" in one concise sentence ONLY when `0 open PRs
    targeting main` (no standalone PR and no own-git sub-plan tree targeting `main`), nothing is to
-   release, and production already equals `main`. Open that message with `ship`'s `## Header`
-   marking every real step with `–` before `║  ✓ FINISH  ║` above the concise sentence.
-6. **Closing delivery (`FINISH`):** when no mandatory action remains and the final real step `n/n`
-   is not `DEPLOY`, OR a final `DEPLOY` had nothing to deploy (for example skipped on version
-   equality after a prior `MERGE`, `RELEASE`, or earlier `DEPLOY`), OR a final `DEPLOY` returned
-   its relay because `priorDeployRelaysPresent` was `true`, `ship` closes delivery with one unified
-   `FINISH` message outside any code block (except the workflow header and any red rollback verdict
-   box, so links stay clickable), aggregating every collected `deploy` relay in step order (labeled
-   by `component` when multiple `deploy` relays were collected):
-   - `ship`'s `## Header` framing `║  ✓ FINISH  ║` (keeping `–` on any skipped real step before
-     `FINISH`);
-   - `**DONE · <summary>**` (translated into the user's language);
-   - `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; always
-     displayed, with `None.` when empty);
-   - `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; when relevant,
-     aggregating all collected `optionalChecklist` items);
-   - `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; displayed ONLY
-     when at least one collected `deploy` relay carries a non-empty `recap`, and omitted completely
-     otherwise): aggregate every non-empty `recap` in step order — labeled by `component` whenever
-     multiple `deploy` relays were collected (even if only one carries a `recap`) — written in the
-     past tense per `deploy`'s `business-summary.md` (with no nested `━━━` sub-banners, no
-     `1. / 2. / 3.` numbering, and no section 5, preserving any rollback verdict box);
-   - `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (translated into the user's language; aggregating
-     all collected `usefulLinks` and `auditSummaryLine` entries, plus any other delivery links).
+   release, and production already equals `main`. Open with `ship`'s `## Header` marking every real
+   step `–` before `║  ✓ FINISH  ║`.
+6. **Simplified closing delivery (`ship` final message):** when not `'failed'`, unblocked, and
+   production is verified (when applicable) — covering `DONE` (empty `mandatoryActions`, whether
+   `n/n` is not `DEPLOY`, skipped on version equality, or returned `'verified'`) and `n/n`
+   `ACTION REQUIRED` with `productionVerified: true` — close outside any code block (except the
+   workflow header):
+   - `## Header`: `║  ✓ FINISH  ║` when empty `mandatoryActions` (keeping `–` on skipped steps), or
+     `DEPLOY` framed without `✓` on `n/n` `ACTION REQUIRED` with `productionVerified: true`;
+   - `**DONE · <summary>**` or `**ACTION REQUIRED · <summary>**` (user's language);
+   - `**━━━ User action ━━━━━━━━━━━━━━━━━**` (French: `Action utilisateur`): `No action required.`
+     (French: `Aucune action requise.`) when empty; otherwise list `mandatoryActions`;
+   - `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (user's language): aggregate `optionalChecklist`
+     items from all collected `deploy` relays in step order; display ONLY when at least one
+     collected relay carries a non-empty `optionalChecklist`, and omit completely otherwise (no
+     heading, no `None.`);
+   - `Details available on request.` (French: `Détails disponibles sur demande.`). If a silent
+     `recap` flags `IRREVERSIBLE`, `ROLLBACK NOT PROVEN`, or `mergedWithReservation`, add a brief
+     parenthetical hint on that line without showing `RECAP` or `DETAILS`.
+   - Hide `RECAP` and `DETAILS` until requested. On request after ANY simplified closing message
+     (`DONE` or `n/n` verified `ACTION REQUIRED`), show faithfully:
+     - `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (user's language; ONLY with a non-empty `recap`,
+       omitted otherwise), in step order, labeled by `component` when multiple `deploy` relays were
+       collected (even if only one has `recap`), past tense per `business-summary.md` (no nested
+       `━━━`, no `1./2./3.`, no section 5, rollback verdict boxes kept);
+     - `**━━━ DETAILS ━━━━━━━━━━━━━━━━━━━━━**` (user's language): all `usefulLinks`,
+       `auditSummaryLine` entries, and delivery links.
+     Without a request, keep both hidden.
+7. **Immediate details (error, blockage, or unverified production):** on `'failed'` (rollback
+   path), any blockage (stop condition, waiting, opt-out, audit `NO GO`/unavailable, blocking gate,
+   or `k < n` `ACTION REQUIRED`), or `productionVerified: false` (`command succeeded, production
+   version not verified` / « commande réussie, version en production non vérifiée »), keep the
+   active step framed without `✓`, use `User action` (`Action utilisateur`), and show `RECAP` (if
+   any) and `DETAILS` immediately (with `technicalProofs` when `'failed'` or
+   `!productionVerified`).
 
 ## 3. `ship list` and `ship yolo`
 
@@ -309,10 +324,12 @@ Apply these exact handoffs between steps:
     condition of `merge`; missing or contradictory rules (opt-out); an unreadable version in
     production; a deploy report audit `NO GO` (or unavailable audit); or any of the four blocking
     gates (data changes or database migrations, payment changes, server configuration changes, or
-    steps reserved for a human).
+    steps reserved for a human). Show details immediately per section 2, rule 7 for every stop
+    except nothing remaining to ship (rule 5).
 
 ## 4. Handle failure or waiting
 
 When any step fails or remains waiting, follow what the repository's rules prescribe. When the
 repository's rules are silent or ambiguous, stop immediately, state clearly where delivery stands
-(what succeeded, what failed or is waiting, and useful links), and ask the user how to proceed.
+with immediate details per section 2, rule 7 (what succeeded, what failed or is waiting, useful
+links, and any `technicalProofs`), and ask the user how to proceed.
