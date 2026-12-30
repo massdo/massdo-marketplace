@@ -19,6 +19,16 @@ export type NestorPriority = 'low' | 'normal' | 'high' | 'urgent'
 
 export type NestorProgress = 'not_started' | 'in_progress' | 'blocked' | 'completed'
 
+export type NestorDeliveryStage =
+  | 'spec'
+  | 'spec_audit'
+  | 'build'
+  | 'code_audit'
+  | 'runbook'
+  | 'task'
+
+export type NestorDeliveryHold = { stage: NestorDeliveryStage; executionId?: string | null }
+
 export type NestorTask = {
   id: string
   type: 'task'
@@ -35,6 +45,7 @@ export type NestorTask = {
   template?: 'code'
   workRevision?: number
   approval?: NestorApproval
+  deliveryHold?: NestorDeliveryHold
   project?: NestorProject
   tags?: NestorTag[]
 }
@@ -49,6 +60,7 @@ export type NestorPlan = {
   workRevision?: number
   approval?: NestorApproval
   progress?: NestorProgress
+  deliveryHold?: NestorDeliveryHold
   project?: NestorProject
   tags?: NestorTag[]
 }

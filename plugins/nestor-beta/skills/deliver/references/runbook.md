@@ -1,9 +1,18 @@
 # Runbook rail
 
 Read this reference when delivering a runbook (`type: "runbook"`) or an ordinary Task
-linked to a non-closed runbook. Pass `{ "version_hash": "215a6b6b30316d715" }` on every
-Nestor MCP call. Never hold state outside Nestor: a fresh session resumes with the slug
-alone.
+linked to a non-closed runbook. Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every
+Nestor MCP call. Never keep state outside Nestor, except the proofs of the hold and of the
+reservation: a fresh session resumes with the slug and the person's « reprends » / "take over".
+
+The hold ([hold.md](hold.md)) covers the runbook and the targets of its `delivery` steps:
+
+- `reserve` and `takeover` of the runbook, and every write on a target or on the original
+  Task, carry the `ownership` of the hold. After `reserve`, every write on the runbook itself
+  carries the `ownership` that it returned.
+- A `deliver` launched for the target of a `delivery` step receives the `ownership` of the hold.
+- A code item created during the runbook, after a defect, joins the hold at its creation.
+- Every wait keeps the hold. It returns after `finish` or `cancel`.
 
 ## 1. Upfront meeting and YOLO order
 
@@ -21,7 +30,7 @@ In `yolo` mode ([yolo.md](yolo.md)), follow this strict order:
    triage to the audit note per [triage.md](triage.md) (if `audit` returned an unlinked note
    id because the runbook is reserved, link it with `add_link` using `ownership`).
 3. Apply any specification fixes needed.
-4. Call `manage_runbook(operation: "reserve")`.
+4. Call `manage_runbook(operation: "reserve")` with the `ownership` of the hold.
 5. Call `manage_runbook(operation: "grant_yolo")` so the server verifies one-time upfront
    agreement on the dashboard (never click or approve the agreement page yourself).
 6. Run the preflight step checking accesses, browser, and tools, then proceed alone.
@@ -62,14 +71,13 @@ Call `manage_runbook(operation: "inspect")`, call `reserve` if unreserved, then 
   go straight to the closing report in section 7 (mark a linked ordinary Task `completed`
   only when `status === "done"`).
 
-**Resuming an existing runbook execution:** invoking `/nestor-beta:deliver <slug>`
-authorizes taking over the runbook's own execution (`manage_runbook takeover`). Outside
-`yolo`, if the previous session acted less than 10 minutes ago, state so and ask before
-taking over. In `yolo`, take over without asking, but observe every open `binding` step at
-the third party using its `trace` before repeating it and declare `not_done` ONLY when the
-request can no longer succeed (the previous agent or third party may still finish it). If
-any write is refused because another execution now holds the runbook, stop every action
-immediately (browser included).
+**Resuming an existing runbook execution:** invoking `/nestor-beta:deliver <slug>` never
+authorizes taking over the runbook's own execution, even in `yolo`: [hold.md](hold.md) asks the
+person first. After their answer, the previous reservation is over and its active steps are
+uncertain: call `reserve`, then observe every open `binding` step at the third party using its
+`trace` before repeating it and declare `not_done` ONLY when the request can no longer succeed
+(the previous agent or third party may still finish it). If any write is refused because
+another execution now holds the runbook, stop every action immediately (browser included).
 
 **Isolated journal (`journal: "isolated"` in `inspect`):**
 - Refuse `yolo` immediately (`yolo_unverifiable`) before any action and offer non-YOLO
@@ -145,15 +153,16 @@ immediately (browser included).
   valid when no new risk is added. Resolve `replaces` chains before consulting
   `referenceCodeTrees[resolvedDeliveryKey]`.
 - **Orphan `build` reservation:** NEVER take over a `build` reservation on your own
-  initiative, even in `yolo`. On resume, inspect `reservation` via `get_item` on the
-  `delivery` target — and for an own-git grouping Plan, call
-  `manage_build(operation: "delivery", id: rootPlanId)` to inspect `reservation` on every
-  leaf sub-plan. If any foreign `build` reservation exists: call `observe` with
-  `observation: "happened"` and required `reference` citing the foreign `build` reservation
-  (affected item id/slug and `executionId`), put the step in `wait` for the human (advancing
-  independent steps), display each affected item,
-  its `executionId`, timestamp, and session, and ask ONCE in conversation whether to take
-  over and release those reservations (the dashboard "Mark as done" signal is NOT a yes).
+  initiative, even in `yolo`. The hold already settles the reservations of the targets that it
+  covers ([hold.md](hold.md)); the rest of this rule is for a target outside the hold. On
+  resume, inspect `reservation` via `get_item` on the `delivery` target — and for an own-git
+  grouping Plan, call `manage_build(operation: "delivery", id: rootPlanId)` to inspect
+  `reservation` on every leaf sub-plan. If any foreign `build` reservation exists: call
+  `observe` with `observation: "happened"` and required `reference` citing the foreign `build`
+  reservation (affected item id/slug and `executionId`), put the step in `wait` for the human
+  (advancing independent steps), display each affected item, its `executionId`, timestamp, and
+  session, and ask ONCE in conversation whether to take over and release those reservations
+  (the dashboard "Mark as done" signal is NOT a yes).
   After yes: `resume`, call `manage_build takeover` with that `executionId`, then call
   `manage_build release` with the returned proof so a fresh `build` subagent can reserve
   cleanly. After no or silence, stay waiting.
@@ -220,48 +229,48 @@ runbook, call `update_item` (`operation: "append_body"`) passing
 After `manage_runbook(operation: "finish")` succeeds — or directly when
 `next.kind === "finished"` (do not call `finish` on an already closed runbook) — if the
 runbook ended `done` and originated from a linked ordinary Task whose criteria are
-satisfied by the runbook's criteria, mark that Task `completed` and say so. Close in three
-concise lines: cited runbook and outcome, key references/links, and any decisions logged
-during execution.
+satisfied by the runbook's criteria, mark that Task `completed` (with the `ownership` of the
+hold when it covers that Task) and say so. Then return the hold. Close in three concise lines:
+cited runbook and outcome, key references/links, and any decisions logged during execution.
 
 ## MCP examples
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
 ```
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
+{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
 ```

@@ -16,7 +16,7 @@ publishing tool. Every release step comes from the target repository's documenta
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Modes
 

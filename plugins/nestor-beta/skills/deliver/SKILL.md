@@ -6,15 +6,14 @@ argument-hint: "[yolo] <idea-or-id-or-slug> [target:<branch>] [--worktree] [--pa
 
 # Nestor Deliver
 
-Single automatic delivery entry point for an idea, standalone Task, root Plan, or runbook.
+Single delivery entry point for an idea, standalone Task, root Plan, or runbook.
 Delegates to `spec`, `audit`, `build`, `merge`, `release`, and `deploy` without copying
 their rules. On a code Task or Plan, both `deliver` and `deliver yolo` stop at the ready
-audited pull request (`ship` / `ship yolo` merges); on a runbook, `deliver` delegates
-merge, release, and deploy steps to those skills.
+audited pull request (`ship` / `ship yolo` merges).
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -45,21 +44,22 @@ This rule governs every audit and every read-only advisor consultation, in every
 `/nestor-beta:deliver [yolo] <idea-or-id-or-slug> [target:<branch>] [--worktree] [audit instructions]`;
 in Codex, `$nestor-beta:deliver [yolo] …` with the same arguments (also accepts dashboard
 resume phrasing such as `Resume runbook <slug>`). An agent can also invoke it when asked;
-"the user" below is whoever asked, except for the go of the non-code rail and `yolo` (which
-only a human grants). An item merely mentioned in conversation is not enough. On the code
-rail, invocation authorises targeting `main` by default, fast-forwarding a clean worktree
-from `origin/<target>` (`origin/main` by default) without asking, specification, approval,
-build, commits, push, and PR (including a root Plan created during `spec`), NEVER merging
-even in `yolo`. On the non-code rail, it authorises reading, drafting, and recording in
+"the user" below is whoever asked, except for the go of the non-code rail, `yolo` and
+« reprends » (which only a human grants). An item merely mentioned in conversation is not
+enough. On the code rail, invocation authorises targeting `main` by default, fast-forwarding a
+clean worktree from `origin/<target>` (`origin/main` by default) without asking,
+specification, approval, build, commits, push, and PR (including a root Plan created during
+`spec`), NEVER merging even in `yolo`. On the non-code rail, it authorises reading, drafting, and recording in
 Nestor, waiting for a human's go outside `yolo`. On a runbook, it authorises running or
 resuming via `manage_runbook`.
 
 The first argument (after optional `yolo`) is an item reference or a free-text idea; without
-one, ask for it in one line and stop. A free-text idea ALWAYS goes through `spec` first
-(answering its questions from the request, repository, Nestor, and the specification advisor),
-then follows whichever of the four shapes `spec` returns: code Task or root Plan -> code
-rail; runbook -> runbook rail; ordinary Task -> record it in Nestor and take the non-code
-rail with the answers already obtained, without redoing the interview.
+one, ask for it in one line and stop. A free-text idea is first recorded and held as an
+ordinary Task, then ALWAYS goes through `spec` (answering its questions from the request,
+repository, Nestor, and the specification advisor), then follows whichever of the four shapes
+`spec` returns: code Task or root Plan -> code rail; runbook -> runbook rail; single non-code
+action -> that same Task takes the non-code rail with the answers already obtained, without
+redoing the interview.
 Read the rest by meaning, not by position, once:
 
 - `yolo`: read [references/yolo.md](references/yolo.md) first; comes ONLY from the user.
@@ -110,6 +110,7 @@ already holds a `yolo` agreement).
 
 | Reference | Read when |
 | --- | --- |
+| [references/hold.md](references/hold.md) | every launch, before any other action |
 | [references/runbook.md](references/runbook.md) | delivering or resuming a runbook |
 | [references/yolo.md](references/yolo.md) | `yolo` was requested by the user |
 | [references/non-code.md](references/non-code.md) | non-code ordinary Task |
@@ -117,6 +118,14 @@ already holds a `yolo` agreement).
 | [references/sub-plans.md](references/sub-plans.md) | own-git grouping root Plan (`kind: "group"`) |
 | [references/triage.md](references/triage.md) | persisting or resuming audit triage |
 | [references/advisor.md](references/advisor.md) | consulting an advisor through a CLI |
+
+## Take the hold
+
+Right after the parameter frame, follow [references/hold.md](references/hold.md) before any
+other action: refuse what this skill never delivers, record a free-text idea, then take the
+hold of the item. When another delivery holds it, stop: only the person's « reprends » /
+"take over" for that hold continues it, even in `yolo`. Send the hold's `ownership` with every
+write on held work and record each change of stage.
 
 ## Choose the rail
 
@@ -140,36 +149,37 @@ a second one):
 ## Find the starting point
 
 On the code rail, also read a root Plan's full tree with `get_tree` and its members, and the
-item's pull request on GitHub; this skill keeps no state of its own. From then on, the
-reference is the slug this read returns: `audit` takes digits for a pull request number.
+item's pull request on GitHub; apart from the hold, this skill keeps no state. From then on,
+the reference is the slug this read returns: `audit` takes digits for a pull request number.
 
 For a standalone Task or flat/legacy root Plan (details in [references/code-rail.md](references/code-rail.md)):
 
+- First, a Task in review or with a `blockage`: after a takeover, the suspended build of that
+  reference; without one, say so and stop.
 - Unstarted, unreserved, no branch/PR: step 1 if ordinary, unapproved, or empty Plan, else
-  step 2 (even if already audited).
+  step 2.
+- Interrupted build (approved, unfinished, unreserved, with a work branch or an open pull
+  request): step 3 on that same branch; step 1 if unapproved. Without « reprends », a Plan
+  that matches the next line follows it instead.
 - Partially completed with an open pull request (flat/legacy root Plan, unreserved, >=1
   `completed`, remaining `todo` or `ready_to_build`): step 1 (`spec`) if the Plan or any
   remaining Task is unapproved (`todo`), else step 2 (spec audit then `build` without
   redoing completed work).
-- Completed (all code Tasks completed), unreserved, open PR (including a `Staging
+- All code Tasks completed, unreserved, open PR (including a `Staging
   verification pending` draft without `**Open question:**`): step 4 (when the code audit
   schedule has 0 rounds, say nothing remains to run and stop); with `fix: <defect>`, fix
   first then audit. If the PR is already `MERGED`, say so and create a new code item with
   its own PR via `spec`.
-- Any other state, such as building, blocked, in review, reserved or cancelled: say so and
-  stop (for a flat Plan, any other state such as building, blocked, in review, cancelled or
-  reserved: say so and stop).
+- Any other state: say so and stop.
 
 For a root Plan with own-git sub-plans (`manage_build(operation: "delivery")` returns
 `kind: "group"` on the root), follow [references/sub-plans.md](references/sub-plans.md):
 unapproved (including partially delivered after adding a leaf Task or new leaf sub-plan,
 never a direct Task on the grouping Plan) -> step 1 then step 2 then affected leaves;
 approved with no work branch -> step 2 then step 3; Approved with partial progress -> sync
-absent root `git.targetBranch` then enter [references/sub-plans.md](references/sub-plans.md).
-Immediate tree-wide blockers (active foreign reservation on a parent/group Plan or actively
-`building` leaf, `archived`/`trashed`/`cancelled` member, or `delivery` error) stop the
-tree; a leaf that is `blocked`, `need_review`, or has a draft PR with an open question is
-isolated with its dependents while independent branches finish.
+absent root `git.targetBranch` then enter that reference. Immediate tree-wide blockers (its
+section 1) stop the tree; a leaf that is `blocked`, `need_review`, or has a draft PR with an
+open question is isolated with its dependents while independent branches finish.
 
 Never take over another execution's reservation. When a reservation is held by another
 execution, show the user that reservation and ask them how to proceed before any action.
@@ -179,12 +189,12 @@ note lets you resume directly at the correction step without re-running the audi
 [references/triage.md](references/triage.md). When `fix: <defect>` is given, the reported
 defect takes precedence over any previously recorded triage.
 
-Before the first step, resolve what the chain needs ([references/code-rail.md](references/code-rail.md)):
-target branch (`main` by default — never ask to confirm `main`, asking only on conflict with
-a different recorded `git.targetBranch`), structurally validated audit plan, and repository
-checkout (outside step 4, in a linked worktree where `git rev-parse --path-format=absolute
---git-dir` differs from `--git-common-dir` or on the target branch without `--worktree`,
-fetch `origin/<target>` and run `git merge --ff-only origin/<target>` without asking when
+Before the first step, resolve what the chain needs: target branch (`main` by default — never
+ask to confirm `main`, asking only on conflict with a different recorded `git.targetBranch`),
+structurally validated audit plan, and repository checkout (outside step 4, in a linked
+worktree where `git rev-parse --path-format=absolute --git-dir` differs from
+`--git-common-dir` or on the target branch without `--worktree`, fetch `origin/<target>` and,
+except for an interrupted build, run `git merge --ff-only origin/<target>` without asking when
 the working tree is clean).
 
 ## Run the chain
@@ -197,7 +207,6 @@ Continue without waiting unless a question or stop applies. Follow
    run `spec` on the reference, and answer routine questions yourself using the repository
    and the specification advisor; escalate only on a major blockage. If `spec` reorganises
    a standalone Task into a new root Plan, switch the reference to that Plan's slug.
-   Continue only if the reference is an approved standalone code Task or root Plan.
 2. **Specification audit**, in this conversation: even when the spec audit schedule has
    0 rounds, if `git.targetBranch` is missing or differs from the resolved target, update
    it via `update_item` (resending all `git` fields; approval stands). Run the `spec`
@@ -207,20 +216,18 @@ Continue without waiting unless a question or stop applies. Follow
 3. **Build**, in a fresh subagent from the approved specification alone (or hand steps 3–4
    and closing to [references/sub-plans.md](references/sub-plans.md) when `kind: "group"`
    in `delivery`, never opening the root PR or merging). Pass the reference, resolved
-   `target:<branch>` (`target:main` by default), `--worktree` if given, and
-   `staging-pending` when requested ([references/code-rail.md](references/code-rail.md)).
+   `target:<branch>` (`target:main` by default), `--worktree` if given, `staging-pending`
+   when requested, and the `ownership` of the hold.
 4. **Code audit**, in this conversation: with `fix: <defect>`, skip resuming any recorded
    triage, have a fresh subagent fix that defect first on the open PR branch without running
-   `build` or writing to Nestor ([references/code-rail.md](references/code-rail.md)), then
-   run a code audit round (which reviews the whole PR and persists its fresh triage; `fix:`
-   never answers an `**Open question:**`). Without `fix:`, run the `code` schedule from
-   `### Audit plan and cycles` (skip when 0 rounds). For retained defects, have a fresh
-   subagent fix them on the PR branch without running `build` or writing to Nestor
-   ([references/code-rail.md](references/code-rail.md)), tolerating any
-   `trailing agent attribution block` under the `nestor tasks:` footer. Keep the
-   `**Open question:**` lines and the draft state, unless you are given the user's answer:
-   then apply it and mark the pull request ready by the same skill's open-question rule
-   (keeping draft state while `Staging verification pending` remains present).
+   `build` or writing to Nestor, then run a code audit round (which reviews the whole PR and
+   persists its fresh triage; `fix:` never answers an `**Open question:**`). Without `fix:`,
+   run the `code` schedule from `### Audit plan and cycles` (skip when 0 rounds). For retained
+   defects, have a fresh subagent fix them on the PR branch without running `build` or writing
+   to Nestor, tolerating any `trailing agent attribution block` under the `nestor tasks:`
+   footer. Keep the `**Open question:**` lines and the draft state, unless you are given the
+   user's answer: then apply it and mark the pull request ready by the same skill's
+   open-question rule (keeping draft state while `Staging verification pending` remains present).
 
 ### Audit plan and cycles
 
@@ -317,16 +324,17 @@ read-only agent (no file edits, no mutating commands, no Nestor writes) followin
 
 ## Finish
 
+On every rail, first return the hold, or keep it and say so when the delivery waits or fails
+([references/hold.md](references/hold.md)). The non-code and runbook rails then finish as
+their own references say.
+
 In a few sentences, say what the delivery changes, cite the delivered Task or Plan by Nestor's
 item citation rule and give the pull request link, which audit rounds ran (or were skipped)
 when customized, any audit points set aside (including those from a triage resumed from an
 audit note) and any corrections pushed after the last audit.
 End with the next step: review and merge, with `ship` (or `ship yolo` when `yolo` was used)
-when the target is `main`, the only branch it handles. For a root Plan with own-git sub-plans, list every sub-plan in
-`delivery.assemblyOrder` per [references/sub-plans.md](references/sub-plans.md) without opening
-the root PR. If the pull request is in draft for an open question, the next step is the answer
-to that question, not the merge. Never merge, wait for CI, publish or deploy on the code rail
-(even in `yolo`).
-
-On the non-code rail, finish as [references/non-code.md](references/non-code.md) says; on the
-runbook rail, finish as [references/runbook.md](references/runbook.md) says.
+when the target is `main`, the only branch it handles. For a root Plan with own-git
+sub-plans, list every sub-plan in `delivery.assemblyOrder` per
+[references/sub-plans.md](references/sub-plans.md) without opening the root PR. If the pull
+request is in draft for an open question, the next step is the answer to that question, not
+the merge. Never merge, wait for CI, publish or deploy on the code rail (even in `yolo`).

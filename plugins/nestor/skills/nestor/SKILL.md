@@ -2,16 +2,16 @@
 name: nestor
 description: Use the Nestor MCP server as the canonical source whenever the user asks to consult or change tasks, todos, action items, backlog, journal entries, notes, chat transmissions, memos, reminders, history, journal projects, tags, priorities, due dates, pending work, next actions, inter-account messages, contacts, or sharing. Trigger even when the user does not mention Nestor or MCP, including equivalent requests in any language such as asking what to do next, recording something, adding or completing a task, logging progress, checking project status, finding a past note, messaging a contact, or sharing a project or item. Do not trigger for generic software logs or unrelated project work unless the user asks to store or retrieve that information in the journal.
 metadata:
-  pluginVersion: "0.15.0"
+  pluginVersion: "0.16.0"
 ---
 
 # Nestor Journal
 
 ## Identify the plugin version
 
-This plugin version is 0.15.0, hashed as `1d4d28664730f982`.
+This plugin version is 0.16.0, hashed as `0bf7c4d90a29dbce`.
 
-Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "11d4d28664730f982", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
+Pass `version_hash` on every call to a Nestor MCP tool, like `{ "version_hash": "10bf7c4d90a29dbce", ... }`. When another loaded skill handles the request, use its declared version_hash. Copy the value exactly, including its prefix.
 
 - After every tool response, read `pluginUpdate` when present: in `structuredContent`, in the JSON text of an error, or on the first line of a text response.
 - If `pluginUpdate.status` is `update_available` and `pluginName` is `nestor` or `nestor-beta`, tell the user that an update is available for the Nestor or Nestor Beta plugin. Without `pluginName`, it concerns the Nestor tool catalog, not a plugin: follow its action.
@@ -118,6 +118,14 @@ An `antipattern` is an action the agent must avoid at all costs:
 - `search_for_known_identity`: never call `search_items` or `list_items` to reach an item whose id or slug is already known, not even to read a single field or avoid a long body. `get_item` is the only deterministic access to a known item.
 - `search_project_for_named_project`: never call `search_project` to resolve a project the user names. `get_project` reads a project by exact `name`; use `search_project` only to browse all projects (without `query`) or to propose candidates after `get_project` fails, and never authorize a write from a fuzzy result without user confirmation.
 - `get_item_burst`: never issue avoidable separate `get_item` calls for known references that one call with an array in `ref` can read (up to 5 references per call; smaller groups are allowed for large content, output limits, different scopes, or dependent reads).
+
+## Respect a running delivery
+
+An item with `deliveryHold`, or marked `[deliver: …]` in a tree, is taken: a `deliver` is working on it. The agent that has the proof of that hold continues with its `ownership`. An agent that this `deliver` launched with the `executionId` of that hold, for work that writes nothing in Nestor, continues that work. Every other agent follows these rules:
+
+- Never present it as "to do". Say who holds it, since when and at which stage instead: « pris par `deliver`, session de Dorian, depuis 22 h 06, étape spec » / "taken by `deliver`, Dorian's session, since 22:06, spec stage". Without a readable holder, say "another session".
+- Do not write it or what it contains, and do not start its work. Reading it, auditing it and linking the audit note stay possible.
+- Release it only when the person asks for it after seeing that hold: call `manage_hold` with `operation: "release"` and `confirmation: { executionId, userConfirmed: true }`, for the execution that you showed. When `canControl` is `false`, say that only the person who launched `deliver` and the person who administers the project can release it.
 
 ## Update items
 

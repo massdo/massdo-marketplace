@@ -51,7 +51,8 @@ standard single-PR flow in `SKILL.md` unchanged.
      - Push each missing parent branch from top to bottom BEFORE calling `reserve` using
        `git push origin <baseSha>:refs/heads/<branch>`, then save it on that ancestor with
        `update_item(patch: { git: { workBranch } })` (never send `repository` on a
-       sub-plan).
+       sub-plan). On an ancestor held by `deliver`, this write carries the hold proof that
+       `deliver` gave, as `ownership`.
 
 ## 3. Bring prerequisite sub-plan code before editing
 

@@ -15,17 +15,16 @@ detail stays available afterwards on request. An explicit request for a draft or
 approval limits this to saving; an explicit stop ends the session without further writes.
 Never ask for approval again to get around that choice.
 
-An agent can also invoke the skill on its own, with the same arguments, when this process
-is asked of it: by its user in plain words, by its instructions, or by the agent that
-started it, as for a subagent. It then follows these steps itself. When another agent
-asked, that agent stands for the user throughout this skill: it receives the questions and
-the closing, answers from what it holds or asks its own user, and its request carries the
-invocation's authority and any draft, stop or detail request. The language is then the one
-it names, otherwise that of its request.
+An agent can also invoke the skill, with the same arguments, when its user, its instructions
+or the agent that started it ask for this process. It then follows these steps itself. When
+another agent asked, that agent stands for the user throughout this skill: it receives the
+questions and the closing, answers from what it holds or asks its own user, and its request
+carries the invocation's authority and any draft, stop or detail request. The language is
+then the one it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Parameter frame
 
@@ -53,6 +52,13 @@ passing the received value in `ref`, `scope: { mode: "global" }`, `known` (follo
 `get_item` contract) and `version_hash`. Never choose an input field from the reference's
 spelling. An unmistakable slug or full id that is not found ends the session. An
 ambiguous short word not found can instead be a one-word idea.
+
+**Held item.** When an item read here carries `deliveryHold` and the caller gave no proof of
+that hold, follow [the delivery hold](../nestor-beta/references/delivery-hold.md) and stop
+before the interview. With the proof given by `deliver`, send it as `ownership` on every
+write. Each root item created from the held item (autonomous code Task, root Plan or runbook)
+joins the hold right after its creation, before any other write on it
+([calls](references/mcp-examples.md#item-held-by-deliver)).
 
 Once an existing item's content is read, read its links. When the catalogue exposes
 `get_relations`, read their first page with the item's id in `ref`, its scope and
@@ -220,9 +226,8 @@ HTTPS form without `.git`, such as `https://github.com/owner/repo`, never a loca
 and retain existing Git references. Resolve an unknown repository during the interview.
 Do not introduce a different repository in a descendant.
 
-Compile all of this internally before saving. What is displayed never shortens the
-specification: every Plan, sub-plan, code Task and dependency must be fully prepared and
-saved, whatever level of detail is displayed.
+Compile all of this internally before saving. Whatever level of detail is displayed, every
+Plan, sub-plan, code Task and dependency must be fully prepared and saved.
 
 ## 3. Save, then report the status
 
@@ -252,18 +257,11 @@ the server refuses writes from another one: when `project:` names a different pr
 say so and ask whether to continue in the item's project before any write. Reuse an
 already resolved project id. An explicit `project:` is authoritative: read no Git to
 confirm or replace it. Without `project:`, infer the project of work started from an
-idea from the workspace's Git repository:
-
-1. Work from the repository root, not from the current directory — a subdirectory and a
-   linked worktree must give the same answer as the root of the reference repository.
-2. Read the `origin` remote and keep the last segment of its URL, without a `.git` suffix.
-   Recognize the usual HTTPS, SSH and SCP forms, with or without the suffix.
-3. With no `origin`, use the name of the repository root directory — never the arbitrary
-   directory name of a linked worktree standing in for another project.
-
-Resolve that inferred name with `get_project(name)` only. When Git yields no reliable
-name or that read reports `NOT_FOUND`, ask for the project in one question, accepting
-global scope when the user chooses none.
+idea from the workspace's Git repository, by
+[the name rule](references/mcp-examples.md#project-inferred-from-git). Resolve that inferred
+name with `get_project(name)` only. When Git yields no reliable name or that read reports
+`NOT_FOUND`, ask for the project in one question, accepting global scope when the user
+chooses none.
 Resolve an explicit name with `get_project(name)` and an id with `get_project(projectId)`.
 For an ambiguous `project:` value, try both exact selectors: proceed only when they
 identify the same project or exactly one succeeds and the other reports `NOT_FOUND` or

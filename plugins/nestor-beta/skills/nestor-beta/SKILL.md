@@ -2,7 +2,7 @@
 name: nestor-beta
 description: Extension of the nestor skill. Use whenever code is written from Nestor tasks, and whenever a branch, a commit or a pull request is created or updated for such code, to trace those tasks in the pull request footer and keep their ids and slugs out of branch names, commit subjects and pull request titles. Trigger even when the user mentions neither a footer nor traceability, in any language. Do not trigger for journal operations that involve no code change.
 metadata:
-  pluginVersion: "0.41.0"
+  pluginVersion: "0.42.0"
 ---
 
 # Nestor Beta
@@ -12,7 +12,14 @@ rules that link code to the Nestor tasks it implements.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+
+## Respect a delivery hold
+
+An item whose read carries `deliveryHold`, or whose write is refused with `delivery_held`, is
+taken by a running `deliver`. In every skill of this plugin, follow
+[the delivery hold](references/delivery-hold.md) before any write on that item: it says what
+to tell the person, who may release it and how to keep its proof private.
 
 ## Trace tasks in the pull request footer
 

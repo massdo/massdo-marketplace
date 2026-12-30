@@ -5,6 +5,8 @@ import type {
   NestorBusy,
   NestorCounts,
   NestorDate,
+  NestorDeliveryHold,
+  NestorDeliveryStage,
   NestorDetail,
   NestorEntry,
   NestorItem,
@@ -19,11 +21,11 @@ import type {
 } from '../types'
 
 /** This plugin's release hash, prefix 2, for a call no captured read lends one to; validate.py keeps it equal to plugin-release.json. */
-const VERSION_HASH = '215a6b6b30316d715'
+const VERSION_HASH = '21fd404bd84e1e2ef'
 const PANE = 'nestor-taches'
 const COMMAND = 'nestor-taches'
 const NESTOR_TOOL =
-  /^mcp__(.+)__(list_items|get_item|get_project|update_item|create_item|manage_build)$/i
+  /^mcp__(.+)__(list_items|get_item|get_project|update_item|create_item|manage_build|manage_hold)$/i
 const NESTOR_LIST = /^mcp__(.+)__list_items$/i
 /** The server the nestor plugin brings, which the engine connects itself: `plugin:nestor:nestor` as a tool names it. */
 const OWN_SERVER = /^plugin_nestor_/i
@@ -76,6 +78,15 @@ const PROGRESS: Record<NestorProgress, Mark> = {
   in_progress: { glyph: '◐', label: 'en cours', color: 'text' },
   blocked: { glyph: '⊘', label: 'bloqué', color: 'error' },
   completed: { glyph: '✓', label: 'terminé', color: null },
+}
+
+const STAGE: Record<NestorDeliveryStage, string> = {
+  spec: 'spec',
+  spec_audit: 'audit de la spécification',
+  build: 'build',
+  code_audit: 'audit du code',
+  runbook: 'runbook',
+  task: 'tâche',
 }
 
 const PRIORITY: Record<NestorPriority, Part | null> = {
@@ -143,12 +154,20 @@ function markOf(one: NestorEntry): Mark {
   return { glyph: '¶', label: 'note', color: null }
 }
 
+function holdOf(one: NestorTask | NestorPlan): Part[] {
+  const stage = one.deliveryHold?.stage
+
+  return stage === undefined
+    ? []
+    : [{ text: `🔒 étape ${STAGE[stage] ?? stage}`, color: null }]
+}
+
 /** The quiet status after a title; only an overdue date, an urgent priority or a blocked plan stands out. */
 function metaOf(one: NestorEntry, now: number): Part[] {
   const dim = (text: string): Part => ({ text, color: null })
   const parts: Part[] = []
   if (one.type === 'task') {
-    parts.push(dim(markOf(one).label))
+    parts.push(dim(markOf(one).label), ...holdOf(one))
     const priority = PRIORITY[one.priority]
     if (priority) {
       parts.push(priority)
@@ -172,6 +191,7 @@ function metaOf(one: NestorEntry, now: number): Part[] {
     if (label !== '') {
       parts.push({ text: label, color: one.progress === 'blocked' ? 'error' : null })
     }
+    parts.push(...holdOf(one))
   } else {
     parts.push(dim('note'))
   }
@@ -457,13 +477,62 @@ async function absorbItem($: EngineInterface, item: NestorItem & Loose, isConten
   }))
 }
 
+async function setHold(
+  $: EngineInterface,
+  value: unknown,
+  isConcerned: (one: NestorTask | NestorPlan) => boolean,
+) {
+  const deliveryHold = isRecord(value) ? (value as NestorDeliveryHold) : undefined
+  const held = (one: NestorItem): NestorItem =>
+    one.type !== 'note' && isConcerned(one) ? { ...one, deliveryHold } : one
+  await update($, items, all => all.map(held))
+  await update($, ancestors, all =>
+    Object.fromEntries(Object.entries(all).map(([id, one]) => [id, held(one)])),
+  )
+}
+
 async function absorbRead($: EngineInterface, page: Loose) {
   const entries = Array.isArray(page.results) ? page.results : [page]
   for (const entry of entries) {
     if (isRecord(entry) && isItem(entry.item)) {
-      await absorbItem($, entry.item as NestorItem & Loose, entry.contentUnchanged === true)
+      const item = { ...entry.item, deliveryHold: entry.deliveryHold } as NestorItem & Loose
+      await absorbItem($, item, entry.contentUnchanged === true)
+    } else if (isRecord(entry) && entry.unchanged === true) {
+      await setHold($, entry.deliveryHold, one => one.id === entry.id)
     }
   }
+}
+
+function isHeldThrough(one: NestorItem, rootId: string, known: Record<string, NestorItem>) {
+  const seen = new Set<string>()
+  let id: string | undefined = one.id
+  while (id !== undefined && id !== rootId && !seen.has(id)) {
+    seen.add(id)
+    const held: NestorItem | undefined = known[id]
+    id =
+      held?.type === 'task' ? held.planId : held?.type === 'plan' ? held.parentPlanId : undefined
+  }
+
+  return id === rootId
+}
+
+async function absorbHold($: EngineInterface, call: Loose, page: Loose) {
+  const { itemId } = page
+  if (typeof itemId !== 'string') {
+    return
+  }
+  const listed = Object.fromEntries((await read($, items)).map(one => [one.id, one]))
+  const known = { ...(await read($, ancestors)), ...listed }
+  const executionIds = [page.deliveryHold, call.ownership, call.confirmation].flatMap(one =>
+    isRecord(one) && typeof one.executionId === 'string' ? [one.executionId] : [],
+  )
+  await setHold(
+    $,
+    page.deliveryHold,
+    one =>
+      executionIds.some(id => id === one.deliveryHold?.executionId) ||
+      isHeldThrough(one, itemId, known),
+  )
 }
 
 async function absorbProject($: EngineInterface, page: Loose) {
@@ -902,6 +971,8 @@ export const register: Register = on => {
         await absorbRead($, page)
       } else if (name === 'get_project') {
         await absorbProject($, page)
+      } else if (name === 'manage_hold') {
+        await absorbHold($, call, page)
       } else {
         await absorbMutation($, name, call, page)
       }

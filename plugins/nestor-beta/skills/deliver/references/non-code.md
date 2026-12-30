@@ -7,10 +7,15 @@ the browser and the connectors are. Never convert the Task to a code Task, and d
 
 ## Entry
 
-Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
+Pass the `version_hash` of `SKILL.md` on every Nestor MCP call. The Task is already held
+([hold.md](hold.md)): every `update_item` below carries the `ownership` of the hold. When the
+hold shows another stage than `task`, such as `spec` for a free-text idea, record `task` first.
+For a free-text idea, the Task is the one recorded at the launch: use it, and add the answers
+already obtained to its body.
 
 Read the Task's subtasks with `get_tree` on the Task. If the Task has a parent
-(`parentTaskId`) or subtasks, refuse in one sentence: this rail does not handle them yet.
+(`parentTaskId`) or subtasks, return the hold and refuse in one sentence: this rail does not
+handle them yet.
 
 Then go by the Task's status:
 
@@ -20,7 +25,7 @@ Then go by the Task's status:
   not recorded there. Reuse the drafts recorded in the body: update a recorded connector
   draft in place when a change is asked, and delete a connector draft that a new draft
   replaces. Never create a second draft for the same message. Then ask for the go again.
-- `need_review`, `completed` or `cancelled`: say so and stop.
+- `need_review`, `completed` or `cancelled`: say so and stop, without a hold.
 
 ## Frame
 
@@ -51,7 +56,7 @@ refusal or a requested change, correct the recorded draft instead of creating an
 update a connector draft in place, or replace the text of a text draft recorded in the
 body. When the change affects the result, also correct the result recorded in the Task's
 body. Then show the corrected result and each draft, and ask again. Without a go, nothing
-is sent and the Task stays `in_progress`.
+is sent and the Task stays `in_progress`. It also stays held: say so with the question.
 
 A Task without an irreversible action, such as a plain list or a report, skips this wait:
 show the result, then record it.
@@ -76,6 +81,6 @@ recipients, subject and text, not only a draft id. Then set the Task to `complet
 
 ## Finish
 
-In a few sentences, say what was done, cite the Task by Nestor's item citation rule, and
-name each action taken and each action still waiting for the go. Never present an action
-that was not taken as done.
+Return the hold once the Task is `completed` ([hold.md](hold.md)). In a few sentences, say
+what was done, cite the Task by Nestor's item citation rule, and name each action taken and
+each action still waiting for the go. Never present an action that was not taken as done.

@@ -6,20 +6,20 @@ project with confirmed values.
 ## Read without root filters
 
 ```json
-{"tool":"list_items","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"project","projectId":"QYQi"},"view":"active"}}
+{"tool":"list_items","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"project","projectId":"QYQi"},"view":"active"}}
 ```
 
 Read every page. A short next-page reference restores the original scope and view:
 
 ```json
-{"tool":"list_items","arguments":{"version_hash":"215a6b6b30316d715","cursor":"c1"}}
+{"tool":"list_items","arguments":{"version_hash":"21fd404bd84e1e2ef","cursor":"c1"}}
 ```
 
 If an ancestor is missing from the collected pages, read its known identity instead of
 searching or listing its descendants. Missing full content uses null in `known`:
 
 ```json
-{"tool":"get_item","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"project","projectId":"QYQi"},"ref":["5snR"],"known":[null]}}
+{"tool":"get_item","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"project","projectId":"QYQi"},"ref":["5snR"],"known":[null]}}
 ```
 
 A held complete ancestor uses its own matched version and ETag instead. Batch at most
@@ -34,6 +34,16 @@ For a complete active result containing the Task and its Plan, even in that orde
 
 The Task is not a second independent workstream. Its scope remains core/API; the Plan
 holds the wider refactoring objective. A zero Task count cannot hide a returned Plan.
+
+## An item that `deliver` holds
+
+The mention follows the status; the item keeps its place in the tree:
+
+- `silver_whitefish (architecture overhaul)` — Plan; progress: in progress; current approval; taken by `deliver`, Dorian's session, since 22:06, build stage.
+  - `scarlet_tiglon (core and public API migration)` — ready to build; taken by `deliver`.
+- `amber_koala (login fix)` — to do.
+
+Only `amber_koala (login fix)` is free to start.
 
 ## An ancestor outside the view
 
@@ -57,7 +67,7 @@ inventing a Plan.
 Only then read it:
 
 ```json
-{"tool":"list_items","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"project","projectId":"QYQi"},"view":"backlog"}}
+{"tool":"list_items","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"project","projectId":"QYQi"},"view":"backlog"}}
 ```
 
 The returned Tasks remain visible under contextual ancestors. Label the Task as backlog,
