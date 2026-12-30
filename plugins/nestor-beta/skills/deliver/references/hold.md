@@ -30,7 +30,7 @@ takes the non-code rail. Never create a second Task for the idea.
 ## 2. Take the hold
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"}}}
 ```
 
 - `stage` is the first stage that you expect (section 4). `client` is the kebab-case name of
@@ -52,7 +52,7 @@ takes the non-code rail. Never create a second Task for the idea.
 "take over", replace the execution that you showed:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
 ```
 
 - That answer comes only from the person, after your question. `yolo` never gives it, and
@@ -100,7 +100,7 @@ Record the stage each time it changes, and only then:
 | Non-code rail | `task` |
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 With parallel sub-plans, the stage stays `build` until the end of the wave, then becomes
@@ -113,14 +113,14 @@ other write on it: an autonomous code Task, a root Plan or a runbook, also when 
 during a runbook creates it. `spec` adds those that it creates.
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 The original Task stays held with the Plan or the runbook born from it, even when the
 reference of the delivery changes.
 
-- **Give the proof** to `spec`, to each agent that runs `build`, and to the `deliver` that
-  delivers the target of a runbook step.
+- **Give the proof** to `spec`, to each agent that runs `build`, to the `merge` of a runbook step,
+  which sends it with `close`, and to the `deliver` that delivers the target of a runbook step.
 - **Never give it** to an auditor, an advisor or an agent that corrects the code. `add_link`
   and the audit note need no proof.
 
@@ -135,22 +135,23 @@ reference of the delivery changes.
 
 ## 6. Keep or return the hold
 
-**Keep it** while the delivery waits or fails: a pending question, a requested review, a human or
-technical wait of a runbook, a draft pull request with an open question, a failed audit, a
-failed or blocked build. End that message by saying that the item stays taken, and that
-« libère » / "release" frees it.
+**Keep it** while the delivery waits or fails: a pending question, a requested review (except an
+acceptance that counts as completed, [code-rail.md](code-rail.md)), a human or technical wait of
+a runbook, a draft pull request with an open question, a failed audit, a failed or blocked
+build. End that message by saying that the item stays taken, and that « libère » / "release"
+frees it.
 
 **Return it** just before the final message:
 
 - code: the pull request is ready and audited as asked; with sub-plans, every leaf is. The
-  next step, `merge` or `ship`, finds the item free;
+  next step, `merge` or `ship`, finds the item free and asks for any acceptance that remains;
 - non-code: the work is done and recorded in the Task;
 - runbook: it is finished or cancelled;
 - the person stops or abandons the delivery: first stop the agents that you launched, return
   the hold at once, then say that the item is free.
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 At that moment only, a hold that no longer exists (`NOT_FOUND`) does not prevent the end of the

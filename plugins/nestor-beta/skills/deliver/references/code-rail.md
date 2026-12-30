@@ -6,8 +6,16 @@ invocation, code-audit fixes, and post-delivery corrections.
 
 ## Starting-point details
 
-- **Suspended build:** an approved Task that is `need_review` or carries a `blockage`, alone or
-  in a Plan, follows this rule before any other. After a takeover ([hold.md](hold.md),
+- **Acceptance that counts as completed:** a Task that is `need_review` with
+  `completionEvidence.reviewRequest.kind: "acceptance"`, without a reservation and with an open
+  PR, counts as `completed` in every rule below when the three conditions of the
+  [review requests](../../build/references/execution-details.md#review-requests) of `build`
+  hold: nothing remains to build in the reference, the delivery ends in `main`, and the PR has no
+  `Staging verification pending` line. A relaunch then follows step 4: the code audit, or `fix:`
+  then the code audit, without writing the Task. `fix:` is not an acceptance: the Task stays in
+  review until the merge.
+- **Suspended build:** any other approved Task that is `need_review` or carries a `blockage`,
+  alone or in a Plan, follows this rule before any other. After a takeover ([hold.md](hold.md),
   section 3), it restarts at step 3 on its recorded branch, as an interrupted build, as soon as
   the person has accepted the review or asked for corrections, or the `resumeCondition` is met.
   Until then, ask the person that question and keep the hold. Without a takeover, say so and
@@ -78,12 +86,17 @@ of the person or the observation that the `resumeCondition` is met. Add nothing 
 build lacks belongs in the specification. Because the subagent is invoked by `deliver` (not
 directly by the user), it MUST NOT display a parameter frame.
 
-If the build subagent returns anything other than a delivery (refusal, blockage, requested
-review, or question), relay it to the user and stop there, keeping the hold. After the user's
-answer, continue that same subagent — the only holder of its reservation's proof — and never
+An acceptance review that counts as completed ("Starting-point details") is a delivery: go on to
+step 4, then return the hold. The final message says that `ship` will show the result to accept,
+and that `deliver <reference> fix: <correction>` applies a correction.
+
+If the build subagent returns anything other than a delivery (refusal, blockage, any other
+requested review, or question), relay it to the user and stop there, keeping the hold. After the
+user's answer, continue that same subagent — the only holder of its reservation's proof — and never
 launch a second build beside it. If it can no longer be continued, settle its reservation first
 ([hold.md](hold.md), section 3, "Reserved under your own hold"), then run this step again on the
-same branch with that answer.
+same branch with that answer. A requested review leaves no reservation to settle: `build` reserves
+again to apply the answer.
 
 ## Step 4: Code-audit and post-delivery correction subagent
 

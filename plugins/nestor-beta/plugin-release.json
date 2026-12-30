@@ -1,5 +1,5 @@
 {
-  "version": "0.42.0",
-  "version_hash": "1fd404bd84e1e2ef",
-  "changelog": "Deliver now holds its item from launch until the pull request is ready and audited. Spec and build stop on an item held by another delivery, and status, next-tasks and the task pane show who holds it."
+  "version": "0.43.0",
+  "version_hash": "aa7593911bf313b3",
+  "changelog": "Merge now closes the code tasks a pull request delivers, and turns a check that needs production into a follow-up task. Ship waits for each confirmed closing before release and deploy, and build frees its reservation when it asks for a review. Requires the Nestor server v0.80.0."
 }

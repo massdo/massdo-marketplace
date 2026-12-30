@@ -40,7 +40,12 @@ passes. If any condition fails on even one sub-plan, block the **entire** tree (
 `yolo`) and state exactly what is missing; unrelated PRs in the repository continue normally.
 
 1. **Server delivery state.** `delivery.readyToAssemble === true` and the root target is
-   `main`. Otherwise list every item in `delivery.missing`.
+   `main`. Otherwise list every item in `delivery.missing`. One exception: an `incomplete` entry
+   whose open Tasks are all `awaiting_acceptance` does not block, and when no other entry
+   remains, the tree is ready once the person accepts these reviews in the proposal
+   ([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 3). In
+   `yolo` and in a runbook step, it blocks. The same rule applies to the `reserved` entry of such a
+   leaf: the proposal also asks the person to free it.
 2. **Leaf PR health.** Every leaf sub-plan has an `OPEN` PR with `isDraft: false`,
    `baseRefName` equal to its effective parent branch (`parent.workBranch`), conforming title
    and footer (citing only that sub-plan and its tasks, never a parent or prerequisite), no
@@ -82,7 +87,8 @@ passes. If any condition fails on even one sub-plan, block the **entire** tree (
 ## 4. Bottom-up assembly and merging into `main`
 
 After agreement (or in `yolo`), assemble `R` inside a clean temporary worktree following
-`delivery.assemblyOrder` from bottom to top:
+`delivery.assemblyOrder` from bottom to top. Right before the first push, read the `closures` of
+every Task of the tree again: a new review, question or obstacle stops the assembly.
 
 1. Start each intermediate group branch from its own existing remote branch
    (`REMOTE/<group.workBranch>`), pushing fast-forward only (never force-push). Start ONLY
@@ -110,8 +116,10 @@ After agreement (or in `yolo`), assemble `R` inside a clean temporary worktree f
      `references/grouped-merge.md` or `references/yolo.md` for any failed grouped PR) and
      tell the user that the fix goes directly on the root PR (child PRs are already
      `MERGED`; do not reopen them).
-6. Once the root PR is confirmed `MERGED` in `main` and fetched, clean up the whole tree per
-   `references/cleanup.md`.
+6. Once the root PR is confirmed `MERGED` in `main` and fetched, and not before, close each Task
+   of the tree with the address of its leaf PR
+   ([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 4), then
+   clean up the whole tree per `references/cleanup.md`.
 
 ## 5. Coexistence with standalone ready PRs
 

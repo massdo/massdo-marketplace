@@ -11,8 +11,8 @@
    - **What it changes:** the effect for the user or the product, in one sentence.
    - **State:** with the cause and the action needed when it is not ready.
    - **Risk:** with its reason in one sentence.
-   - **Task:** the items of its footer, cited with Nestor's item citation rule, or the missing
-     footer and the decision it needs.
+   - **Task:** the items of its footer, cited with Nestor's item citation rule, with the review to
+     accept or the obstacle of each one, or the missing footer and the decision it needs.
 3. **End.** **If I merge**: what the merges start automatically — CI, a release, a deployment, or
    nothing published — plus eligible merged branches and linked worktrees scheduled for cleanup
    (`references/cleanup.md`). **Next**: any remaining manual step such as `release` or `deploy`,

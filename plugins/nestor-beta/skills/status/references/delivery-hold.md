@@ -7,7 +7,7 @@ its item. For that delivery, these rules win over sections 3 and 4 of `SKILL.md`
 ## 1. Read the holds
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"project","projectId":"QYQi"},"operation":"list"}}
+{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"project","projectId":"QYQi"},"operation":"list"}}
 ```
 
 - Each entry of `holds[]` is one delivery: its `roots[]` and its `deliveryHold`. A root can be
@@ -34,8 +34,9 @@ Take the first case that applies:
 
 1. **The delivery waits for the person -> 🔴 waiting (blocked):** a pull request with
    `**Open question:**`, a runbook `blocked` or with `needsHuman: true`, a non-null `blockage`,
-   or a task in `need_review`. Give the expected action and the command of the usual row in
-   section 5 of `SKILL.md`, then the mention of the hold.
+   or a task in `need_review`, except an acceptance review that counts as completed (section 4 of
+   `SKILL.md`): `deliver` goes on with its audit. Give the expected action and the command of the
+   usual row in section 5 of `SKILL.md`, then the mention of the hold.
 2. **`deliveryHold.lastActivityAt` is more than 24 hours old -> 🔴 waiting (stalled):** the
    threshold of a build. It applies to every held delivery, a runbook included.
 3. **Every other case -> 🟡 in progress:** also when the item is `todo`, `ready_to_build` or in

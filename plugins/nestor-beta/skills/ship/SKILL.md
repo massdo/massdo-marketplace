@@ -18,7 +18,7 @@ target repository's rules on `REMOTE/main`.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -232,7 +232,14 @@ Run each step `k` of `n` in order, passing the unified relay payload:
 Apply these exact handoffs between steps:
 
 1. **After `merge`:**
-   - Receive `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns }`.
+   - Receive `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns, closedTasks, followUpTasks, unconfirmedClosures }`.
+   - **Closing lock:** while `unconfirmedClosures` is not empty (a read that Nestor did not answer
+     included), start no `release` or `deploy` step, even in `yolo` or with `0 open PRs targeting
+     main`: stop by rule 7 and name each Task and its action. When no `merge` step comes before the
+     first of these steps, run section 2 of
+     [the delivery closure](../nestor-beta/references/delivery-closure.md) yourself before it.
+   - **Every ending** (rules 5, 6 and 7) shows `leftOutPrs`, `closedTasks` and `followUpTasks` as
+     section 5 of [the delivery closure](../nestor-beta/references/delivery-closure.md) says.
    - An own-git sub-plan tree targeting `main` (ready or blocked) counts as work to merge: `merge`
      never reports `0 open PRs targeting main` while such a tree exists, and outside `yolo` a ready
      tree awaiting agreement or a blocked tree stops `ship` before `release` and `deploy`.
@@ -259,7 +266,7 @@ Apply these exact handoffs between steps:
 4. **After `deploy` (every `called by ship` step `k/n`, including `n/n`):**
    - `ship` owns its final message. `deploy` never frames `FINISH`, shows `DONE`, or renders an
      `ACTION REQUIRED` body; it always returns
-     `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`:
+     `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs, openFollowUps }`:
      `'verified'` = verified (`productionVerified: true`), empty `mandatoryActions`;
      `'action_required'` = rule 10 user config (`productionVerified: true`) or unreadable version
      after command success (`productionVerified: false`, `command succeeded, production version not
@@ -285,7 +292,8 @@ Apply these exact handoffs between steps:
      `DEPLOY` framed without `✓` on `n/n` `ACTION REQUIRED` with `productionVerified: true`;
    - `**DONE · <summary>**` or `**ACTION REQUIRED · <summary>**` (user's language);
    - `**━━━ User action ━━━━━━━━━━━━━━━━━**` (French: `Action utilisateur`): `No action required.`
-     (French: `Aucune action requise.`) when empty; otherwise list `mandatoryActions`;
+     (French: `Aucune action requise.`) only when these three are empty; otherwise list
+     `mandatoryActions`, then the left-out PRs that wait for the person, then `openFollowUps`;
    - `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (user's language): aggregate `optionalChecklist`
      items from all collected `deploy` relays in step order; display ONLY when at least one
      collected relay carries a non-empty `optionalChecklist`, and omit completely otherwise (no
@@ -321,9 +329,9 @@ Apply these exact handoffs between steps:
     `mergedWithReservation` to `deploy`.
   - Stops immediately when any of these occurs: nothing remains to ship; a second grouped-PR failure
     or an unattributable failure; a merge still pending in a merge queue; red CI on `main`; any stop
-    condition of `merge`; missing or contradictory rules (opt-out); an unreadable version in
-    production; a deploy report audit `NO GO` (or unavailable audit); or any of the four blocking
-    gates (data changes or database migrations, payment changes, server configuration changes, or
+    condition of `merge`; the closing lock; missing or contradictory rules (opt-out); an unreadable
+    version in production; a deploy report audit `NO GO` (or unavailable audit); or any of the four
+    blocking gates (data changes or database migrations, payment changes, server configuration changes, or
     steps reserved for a human). Show details immediately per section 2, rule 7 for every stop
     except nothing remaining to ship (rule 5).
 

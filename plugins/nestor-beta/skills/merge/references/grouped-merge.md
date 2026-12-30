@@ -47,12 +47,12 @@ in it and its CI did not fail, else to replace it.
 Shall I do it? Reply "yes", "one by one" or "details".
 ```
 
-- **"yes"** covers the group branch, the grouped PR, its CI, its merge, the deletion of that
-  branch, and post-merge cleanup of eligible merged branches and linked worktrees
+- **"yes"** covers the group branch, the grouped PR, its CI, its merge, the reviews shown, the
+  deletion of that branch, and post-merge cleanup of eligible merged branches and linked worktrees
   (`references/cleanup.md`), for those PRs at those heads.
 - **"one by one"** is the agreement to merge the same list in the same order, one PR after the other,
-  with the branch updates and the CI each one needs, even if not announced, by the documented method
-  or else with a merge commit. When this publishes more than the group does, the `⚠` line says so.
+  with the same reviews, the branch updates and the CI each one needs, even if not announced, by the
+  documented method or else with a merge commit. When this publishes more than the group does, the `⚠` line says so.
 - **A plain refusal** brings back the one-by-one proposal, which waits for its own agreement, unless
   the user wants nothing merged.
 
@@ -77,12 +77,13 @@ Shall I do it? Reply "yes", "one by one" or "details".
    mark it as merged.
 4. Verify the grouped PR as in section 2, then follow steps 1 to 6 of "The merges" on it alone, with
    a merge commit. Just before merging, read each original again as in step 1 — still open, not a draft,
-   same head, reviews, title and footer still good — and check that
-   `git merge-base --is-ancestor <headRefOid> <grouped head>` succeeds: an original that changed stops
-   the group.
+   same head, reviews, title and footer still good — with the `closures` of its cited Tasks, and check
+   that `git merge-base --is-ancestor <headRefOid> <grouped head>` succeeds: an original that changed,
+   or whose Task can no longer be closed, stops the group.
 5. Read each original with `gh pr view N --repo OWNER/REPO --json state,mergedAt`, a few times:
    GitHub needs some seconds. Each `state` must be `MERGED`. Report one that stays open with its
-   cause, and never close it by hand.
+   cause, and never close it by hand. Then close each Task once, with the address of its own original
+   ([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 4).
 6. Remove the temporary worktree, then delete the group branch, local and remote; one that GitHub
    already deleted is not a failure. Once the merge into `main` is confirmed and fetched, clean up
    eligible merged original branches and linked worktrees (and any assembled plan tree) per

@@ -14,13 +14,16 @@ when a group is not possible, merge one by one. An existing grouped PR (`merge/g
 holds every original head and its CI did not fail, else closed and replaced. `yolo` covers the title
 and footer corrections listed below, conflict-free updates of a branch behind `main`, bottom-up
 assembly of ready own-git plan trees (`references/plan-assembly.md`), the group branch and its PR,
-launching the CI, the merges, post-merge cleanup of eligible merged branches and linked worktrees
-(`references/cleanup.md`), the publication or code-only deployment that a merge starts by itself,
-and closing a failed or outdated grouped PR, with its branch.
+launching the CI, the merges, the closing of the Tasks that they deliver, with their follow-up Tasks
+([the delivery closure](../../nestor-beta/references/delivery-closure.md)), post-merge cleanup of
+eligible merged branches and linked worktrees (`references/cleanup.md`), the publication or
+code-only deployment that a merge starts by itself, and closing a failed or outdated grouped PR,
+with its branch.
 
 It never covers `--admin`, a force-push, solving a conflict, changing a PR's code, a merge through
 the GitHub API, a separate `release` or `deploy` step (a tag, a manual workflow, a publishing or
-deployment command), or an auto-deployed change touching the four blocking gates.
+deployment command), or an auto-deployed change touching the four blocking gates. Nor does it free a
+reserved review (section 3 of the delivery closure).
 
 **Method, one by one:** the documented one, else a merge commit, else the only one allowed, else
 stop.
@@ -36,16 +39,20 @@ as a slug that Nestor does not know or that the diff does not serve, leaves the 
 
 - **Leave the PR out, and report why:** not ready, draft, review missing, unpushed commits on its
   head branch, a conflict, a head in a fork (`headRepository` is not `OWNER/REPO`: anyone can open
-  one on a public repository), an own-git plan tree where any sub-plan fails a readiness check of
-  `references/plan-assembly.md` (leave the **entire** tree out of the batch without asking a
-  question and continue with unrelated ready PRs), or a PR whose merge would automatically trigger
-  a deployment touching any of the four blocking gates — data changes or database migrations,
-  payment changes, server configuration changes, or a step reserved for a human. Leave any such PR
-  or plan tree out of the batch without asking a question, proceed with the remaining ready PRs
-  outside the gates, and name the exact gate or tree blocker in `leftOutPrs` and the final report.
-- **Merge it, and report it:** no footer, a footer that Nestor could not confirm (unreachable, or no
-  project of that name), uncommitted local changes, a PR that changes the merge command or the CI
-  scripts. Record each in `mergedWithReservation`.
+  one on a public repository), a PR that section 3 of
+  [the delivery closure](../../nestor-beta/references/delivery-closure.md) holds (a Task that waits
+  for an acceptance or a decision, missing code, an obstacle), a PR whose footer Nestor could not
+  confirm (unreachable, or no project of that name), an own-git plan tree where any sub-plan fails
+  a readiness check of `references/plan-assembly.md` (leave the **entire** tree out of the batch
+  without asking a question and continue with unrelated ready PRs), or a PR whose merge would
+  automatically trigger a deployment touching any of the four blocking gates — data changes or
+  database migrations, payment changes, server configuration changes, or a step reserved for a
+  human. Leave any such PR or plan tree out of the batch without asking a question, proceed with
+  the remaining ready PRs outside the gates that do not depend on it, and name the exact gate, tree
+  blocker, Task or obstacle, and the review expected from the person, in `leftOutPrs` and the
+  final report.
+- **Merge it, and report it:** no footer, uncommitted local changes, a PR that changes the merge
+  command or the CI scripts. Record each in `mergedWithReservation`.
 - **Stop, merge nothing more, and report why:** ambiguous repository, contradictory merge
   instructions, a merge reserved for a human, a procedure that would publish the Nestor footer, a
   merge still pending in a queue, or `gh pr merge` that cannot run here. When `called by ship`, any
@@ -67,6 +74,7 @@ After section 5, or as soon as merge stops, a few lines and no question: the mer
 links, the grouped PR, the PRs or plan trees left out with their reason (including the exact
 blocking gate when an auto-deploy gate excluded a PR), what was merged with a reservation, cleaned
 and kept worktrees or branches (`references/cleanup.md`), what the merge triggered automatically
-and its result, and any `release` or `deploy` step that remains without running it.
-When `called by ship`, return `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns }`
+and its result, the closed Tasks, follow-up Tasks and unconfirmed closures as section 5 of `SKILL.md`
+says, and any `release` or `deploy` step that remains without running it.
+When `called by ship`, return `{ baselineMainSha, mergedPrs, mergedWithReservation, leftOutPrs, autoTriggeredRuns, closedTasks, followUpTasks, unconfirmedClosures }`
 so `ship` continues unless a stop condition halted merge.

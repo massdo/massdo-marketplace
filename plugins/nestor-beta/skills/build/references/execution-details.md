@@ -40,6 +40,38 @@ recovery, or resuming a blocked or interrupted build.
 - Without `--worktree`, if `git worktree list --porcelain` shows the work branch checked out
   in another worktree, continue there rather than switching branches.
 
+## Review requests
+
+A criterion that only production can show is not a reason for a review: mark it `pending`, and
+the merge leaves its check to a follow-up task. Never give that mark to a criterion that a test,
+a local run, a preview or a staging version can show, and never say that a `pending` criterion
+was verified. When it is all that remains, the Task is complete with `review: "none"`.
+
+A requested review says what the person must do:
+
+- **`reviewRequest.kind: "acceptance"`:** every criterion passes or is `pending`, and the person
+  only has to accept the result. `text` says that result in plain words.
+- **`reviewRequest.kind: "decision"`:** the person must answer a question before the work can
+  end. `text` repeats that question, and the PR is in draft with the same one.
+
+`merge` shows the result of an acceptance and asks for the agreement itself, so its PR opens
+normally, without draft or `**Open question:**` line, when these three conditions hold:
+
+1. nothing remains to build in the selection;
+2. the delivery ends in `main`: the PR's target branch, or the root Plan's for an own-git leaf
+   sub-plan;
+3. the build does not serve a runbook step: `staging-pending` is absent.
+
+When one of them fails, the rest of the Plan, the runbook (which needs a `completed` Task) or the
+other branch waits for the answer: the PR follows the open-question rule, and `build` records the
+acceptance itself, before the merge.
+
+After either request, `release` ends the reservation at once and keeps the Task in `need_review`
+with its evidence, so that no reservation waits for a person. To apply the answer, reserve the
+same reference again (`SKILL.md`, section 5): `resume` for corrections or a decision that changes
+the work, `complete(review: "accepted")` for an acceptance, then `release`. A review requested
+by an older version still holds its reservation: continue it with the proof you kept.
+
 ## Continuation, resumption, and transfer details
 
 - On an explicit continuation, read the selection, root context, remaining Tasks, and shared
@@ -48,10 +80,10 @@ recovery, or resuming a blocked or interrupted build.
 - Reconcile `contextId`, `selectionId`, and `taskIds`, then re-validate repository,
   checkout, pushed head, open PR, and prerequisite checks (with `--worktree`, locate the
   worktree via `git worktree list --porcelain` or recreate it from the pushed work branch).
-- Do not call `reserve` again, except after a takeover (`SKILL.md`, section 5), or insert an
-  automatic `inspect`. Keep `need_review` suspended until explicit acceptance or correction
-  authorisation. Use retained private ownership; if another execution must take over, require
-  explicit `transfer` by the current owner.
+- Do not call `reserve` again, except after a requested review or a takeover (`SKILL.md`,
+  section 5), or insert an automatic `inspect`. Keep `need_review` suspended until explicit
+  acceptance or correction authorisation. Use retained private ownership; if another execution
+  must take over, require explicit `transfer` by the current owner.
 - An already `building` unblocked Task continues directly without an invalid `resume` call;
   if no Task is active and work remains in a selected Plan, call `next` with the selection's
   current pair.

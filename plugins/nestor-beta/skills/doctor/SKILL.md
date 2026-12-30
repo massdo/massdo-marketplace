@@ -17,7 +17,7 @@ Use the Nestor skill for journal operations and the MCP catalogue for tool contr
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Parameter frame
 

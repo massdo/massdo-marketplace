@@ -18,7 +18,7 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -243,6 +243,10 @@ actual deployment and production state before making any new attempt.
    database migrations, payment changes, server configuration changes, and steps reserved for a
    human) — or opt out via [references/missing-procedure.md](references/missing-procedure.md) if an
    instruction is missing.
+3. **Follow-up Tasks:** once the version is verified, apply section 6 of
+   [the delivery closure](../nestor-beta/references/delivery-closure.md) to the Tasks of the
+   deployed PRs: do their production checks, complete those that succeed and keep the others in
+   `openFollowUps` with the reason. This changes neither the result of the deployment nor `DONE`.
 
 ## 8. Report, manual testing checklist, and rollback
 
@@ -256,7 +260,7 @@ actual deployment and production state before making any new attempt.
     `**ACTION REQUIRED · <summary>**` (strictly rule 10 user config or unreadable version after
     command success, with `command succeeded, production version not verified` / « commande réussie,
     version en production non vérifiée » and the manual check in `MANDATORY`), then immediately:
-    `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (`None.` when empty),
+    `**━━━ MANDATORY ━━━━━━━━━━━━━━━━━━━**` (`None.` when empty, then `openFollowUps` if any),
     `**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**` (`- [ ]` checkboxes once verified),
     `**━━━ RECAP ━━━━━━━━━━━━━━━━━━━━━━━**` (silent deployment only, past tense per
     `business-summary.md`, no `━━━` sub-banners, `1./2./3.`, or section 5; omit if prior report
@@ -281,7 +285,7 @@ When invoked with `called by ship, step k/n`:
   `previousProductionVersion`, `autoTriggeredRuns`, `mergedPrs`, and `mergedWithReservation`.
 - For every `k/n` (including `n/n`, on verified success, `ACTION REQUIRED`, or `failed`), never
   frame `FINISH`, display `DONE`, or render an `ACTION REQUIRED` closing body; always return
-  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`.
+  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs, openFollowUps }`.
   `'verified'`: verified (`productionVerified: true`), empty `mandatoryActions`.
   `'action_required'`: rule 10 user config (`productionVerified: true`), or succeeded command with
   unreadable version (`productionVerified: false`, `command succeeded, production version not
@@ -289,10 +293,11 @@ When invoked with `called by ship, step k/n`:
   `mandatoryActions` — never on failure). `'failed'`: failed command/check (rollback path, never
   `'action_required'` or `DONE`), `productionVerified: false`, real production/rollback state.
   `recap`: silent deployment only (omitted if prior report shown). `technicalProofs`: only when
-  `!productionVerified` or `status === 'failed'`.
+  `!productionVerified` or `status === 'failed'`. `openFollowUps`: section 7, empty when nothing
+  remains.
 - Never run standalone linked package or plugin publications when `called by ship` (with or without
   `component`) or when called with `runbook:<slug> step:<stepKey>`, and leave all sibling steps
   owned by `ship` to `ship`; when a verbatim `component` is given, scope strictly to that
   `component`. When called with `runbook:<slug> step:<stepKey>`, return the deployed version,
-  `main` commit, and automatic effects (or on `NO GO`, the findings, version still in production,
-  and confirmation that nothing was sent) to the calling agent.
+  `main` commit, automatic effects, and `openFollowUps` (or on `NO GO`, the findings, version still
+  in production, and confirmation that nothing was sent) to the calling agent.

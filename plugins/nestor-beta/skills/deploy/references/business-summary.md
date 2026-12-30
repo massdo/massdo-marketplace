@@ -20,7 +20,7 @@ Gather facts from all three sources together:
 1. **Merged pull requests** in the range between the production version and `targetVersion`.
 2. **Nestor Tasks and Plans** named in each PR's `nestor tasks:` footer. Resolve the Nestor project
    once via `get_project` using `REPO` as exact `name`, then fetch slugs in batches of up to five
-   via `get_item` with `{ "version_hash": "21fd404bd84e1e2ef" }`. Always ignore any
+   via `get_item` with `{ "version_hash": "2aa7593911bf313b3" }`. Always ignore any
    `trailing agent attribution block` under the footer, as `nestor-beta` defines it.
 3. **The real Git diff** across the full range. Never trust a PR description when the diff says
    something different.
@@ -162,7 +162,7 @@ status lines and section headings in the user's language, keeping `SHIP WORKFLOW
 - **Every step `k/n` (including `n/n`, on verified success, `ACTION REQUIRED`, or `failed`):** do
   not frame `FINISH`, do not display `DONE`, and do not render the `ACTION REQUIRED` closing body.
   Always return
-  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`
+  `{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs, openFollowUps }`
   to `ship` (`'verified'` when production is verified and `mandatoryActions` is empty;
   `'action_required'` strictly for rule 10 required user configuration with
   `productionVerified: true` or an unreadable production version after command success with
@@ -171,8 +171,9 @@ status lines and section headings in the user's language, keeping `SHIP WORKFLOW
   never on failure; `'failed'` on a failed deployment command or failed post-deployment check,
   rollback path, with `productionVerified: false`; `recap` populated ONLY on a silent deployment
   with no pre-deployment report shown, omitted otherwise; `technicalProofs` populated ONLY when
-  `productionVerified` is `false` or `status` is `'failed'`). `ship` owns the final message and
-  any error, blockage, or unverified-production report.
+  `productionVerified` is `false` or `status` is `'failed'`; `openFollowUps` lists the follow-up
+  Tasks left open by step 7). `ship` owns the final message and any error, blockage, or
+  unverified-production report.
 
 ### Structured closing format (step 8)
 
@@ -196,6 +197,8 @@ silent `RECAP`, and `DETAILS` immediately.
      read — the manual action to verify the version in production (so `MANDATORY` is never empty
      under `ACTION REQUIRED`).
    - Manual tests are optional once production is verified and do not belong in `MANDATORY`.
+   - List `openFollowUps` last under this heading, after `None.` or the actions: they never make
+     `MANDATORY` non-empty and never change `DONE`.
 3. **`**━━━ OPTIONAL ━━━━━━━━━━━━━━━━━━━━**`** (bold uppercase heading):
    - Present what to test by hand for each visible change and any optional checks as a Markdown
      checkbox list (`- [ ] …`) once production is verified.

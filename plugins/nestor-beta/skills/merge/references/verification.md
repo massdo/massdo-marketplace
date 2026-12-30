@@ -69,5 +69,6 @@ afterwards; local CI waits for agreement.
   belong; own-git sub-plan PRs list only that sub-plan and its tasks; grouped or assembled
   PRs keep every slug of their child footers once).
 - A failing title or footer blocks the PR until fixed. A missing footer alone does not
-  block: report it and let the user confirm no Task or Plan applies. Unreachable Nestor
-  leaves references unverified.
+  block: report it and let the user confirm no Task or Plan applies. When Nestor does not
+  answer or has no project of that name, a PR that cites Tasks is blocked, because its
+  Tasks cannot be confirmed.
