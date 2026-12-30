@@ -25,7 +25,9 @@ every leaf is ready and audited: an isolated leaf keeps it.
    question: isolate that leaf and its dependents (never taking over a foreign reservation)
    so independent branches can still finish. The server can show `canReserve: true` on a leaf
    that is blocked or in review: keep it isolated until the suspended build rule of
-   [code-rail.md](code-rail.md) lets it start.
+   [code-rail.md](code-rail.md) lets it start. A leaf where only acceptances remain
+   ([code-rail.md](code-rail.md), "Starting-point details") still receives its code audit: only
+   its dependents wait, until the person accepts the result and `build` records it.
 4. Before launching any `build`, walk every missing parent/group `workBranch` from top to
    bottom (root Plan first, then intermediate groups):
    - The base commit for the root Plan is `origin/<root.targetBranch>`; for each
@@ -46,9 +48,9 @@ every leaf is ready and audited: an isolated leaf keeps it.
 ## 2. Partial resume and wave execution
 
 1. **Skip already-cleared leaves on resume.** Before building or auditing a leaf `S`, check
-   whether `S` is already `completed`, has an `OPEN` PR targeting `parent.workBranch` that is
-   either non-draft or a `Staging verification pending` draft without any `**Open question:**`
-   line, has every prerequisite in `prerequisitePlanIds` as an ancestor of `S`'s `headRefOid`
+   whether `S` is already `completed` (or only acceptances remain in it), has an `OPEN` PR
+   targeting `parent.workBranch` that is either non-draft or a `Staging verification pending`
+   draft without any `**Open question:**` line, has every prerequisite in `prerequisitePlanIds` as an ancestor of `S`'s `headRefOid`
    (`git merge-base --is-ancestor`), and carries a valid trusted `## deliver audit cleared`
    (or legacy `## deliver-task audit cleared`) block matching `S`, its PR URL, and its current
    `headRefOid` (section 3). Skip such leaves; resume only leaves needing build,
@@ -69,9 +71,9 @@ every leaf is ready and audited: an isolated leaf keeps it.
      `manage_build(operation: "delivery", id: rootPlanId)` before the next wave.
    - If the client has no native subagents or the calling agent is already a subagent, state
      so in one sentence and run sequentially.
-3. **Isolate failures.** If a leaf build or audit fails, blocks, enters `need_review`, or
-   opens a draft PR with `**Open question:**`, keep independent leaves running to completion
-   and hold back only the failing leaf's dependents.
+3. **Isolate failures.** If a leaf build or audit fails, blocks, enters `need_review` for more
+   than acceptances, or opens a draft PR with `**Open question:**`, keep independent leaves
+   running to completion and hold back only the failing leaf's dependents.
 
 ## 3. Code audit clearance contract (`## deliver audit cleared`)
 

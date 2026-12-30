@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -244,11 +244,18 @@ For the active Task, before completion:
 4. Call `manage_build(operation: "complete", id: activeTaskId)` with that Task's held pair,
    ownership and `completionEvidence`: an observed result for every exact `doneWhen`
    criterion and every exact step verification command, the full pushed commit SHA, and
-   the verified open PR. Use `review: "none"` only when every criterion passes. When work
-   stands but human review is required, first put the PR in draft with its question by the
-   same rule, then record `review: "requested"`; the returned
-   `need_review` suspends the whole cascade. Never claim unexecuted checks passed or
-   manufacture evidence. A failing required check cannot complete the Task.
+   the verified open PR. Mark a criterion `pending: "production_check"` only when nothing
+   before production can show it; its `result` then says what remains to check and who can
+   confirm it. Use `review: "none"` only when every other criterion passes. When human
+   review is required, set its `reviewRequest`
+   ([review requests](references/execution-details.md#review-requests)): `acceptance` when the
+   person only has to accept the result, `decision` when they must answer a question. The PR
+   opens ready only for an acceptance where nothing remains to build in the selection, the
+   delivery ends in `main` and `staging-pending` is absent; otherwise, first put the PR in
+   draft with its question by the same rule, then record `review: "requested"`. Right after
+   that, call `release` on the context: the Task stays `need_review` with its evidence. Never
+   claim unexecuted checks passed or manufacture evidence. A failing required check cannot
+   complete the Task.
 
 Only after confirmed completion may a Plan build call `manage_build(operation: "next",
 id: selectionId)` with ownership and that item's current pair. It rechecks the selection
@@ -287,10 +294,10 @@ Task or reserving again, then stop. For unfinished work, reconcile the reservati
 checkout, worktree, PR, and prerequisites per [execution details](references/execution-details.md)
 without calling `reserve` again or auto-inspecting.
 
-**Reservation ended by a takeover.** One continuation reserves again: `deliver` gave the proof
-of its hold and the answer for a Task that is `need_review` or carries a `blockage`, and no
-reservation is active. Call `reserve` as section 2 describes: the review or the blockage stays
-in place. Then apply the answer with the calls below and the returned ownership.
+**Reservation already ended.** A requested review or a takeover ends the reservation. With the
+answer for a Task that is `need_review` or carries a `blockage`, call `reserve` again on the
+same reference, as section 2 describes: the review or the blockage stays in place. Then apply
+the answer with the calls below and the returned ownership, and `release` when it is done.
 
 After observing that a stored `resumeCondition` is resolved, call
 `manage_build(operation: "resume", id: activeTaskId, conditionResolved: true)` with

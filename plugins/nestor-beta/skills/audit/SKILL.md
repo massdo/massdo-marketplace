@@ -16,7 +16,7 @@ the model selection rule and routes the audit: each step lives in the reference 
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Model selection
 

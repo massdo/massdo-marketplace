@@ -76,3 +76,11 @@ When `runbook:<slug> step:<stepKey>` is passed, call
    step such as `deploy`). If this merge step itself produces an effect not announced by
    its `risks` (data, payment, or server configuration), stop without merging and return
    that finding to the calling agent so the runbook can be amended.
+
+**Tasks of the step.** The agreement of a step never accepts a review: a PR that waits for an
+acceptance is not merged. Return it in `leftOutPrs` with the Task title and the result to accept,
+so that the calling agent asks the person. Nor does it free a reserved review: return that PR the
+same way, with its question. When you close the Tasks of a runbook, use the
+`ownership` of the hold that `deliver` gives only for `close`
+([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 4), and return
+`closedTasks`, `followUpTasks` and `unconfirmedClosures` with the evidence.

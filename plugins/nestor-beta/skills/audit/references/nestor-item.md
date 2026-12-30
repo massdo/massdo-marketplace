@@ -80,6 +80,9 @@ it runs in spec mode against the SHA of `origin/<targetBranch>`, or of `origin`'
 branch as `git ls-remote --symref origin HEAD` names it. Never run a code audit on an empty
 diff.
 
+To choose the mode, a `need_review` Task whose `completionEvidence.reviewRequest.kind` is
+`acceptance` counts as `completed`: its work is delivered, and the user only has to accept it.
+
 - **Own-git leaf sub-plan (`ownGit: true`, `kind: "leaf"`):** runs in code mode ONLY when
   all of its active code Tasks are `completed` AND its own PR or branch has commits ahead of
   its base (`base !== head`). Otherwise it stays in spec mode.

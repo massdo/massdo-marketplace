@@ -10,13 +10,12 @@ disable-model-invocation: true
 Show in seconds whether anything waits on the user, followed by work currently moving
 without them. Omit unstarted work.
 
-This skill is strictly read-only (section 7). Reply in the user's language (French examples
-below). Use the `nestor` skill for item citations and the `nestor-beta` skill for pull
-request footers and draft conventions.
+Reply in the user's language (French examples below). Use the `nestor` skill for item
+citations and the `nestor-beta` skill for pull request footers and draft conventions.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Explicit invocation only
 
@@ -29,8 +28,7 @@ or on the standalone word `status`, which already launches the `rr` report on Cl
 project threads. Never run unprompted or at the request of another agent, subagent, memory,
 or skill.
 
-Read the argument text written after the skill name (or from a client `ARGUMENTS: …` line)
-and trim leading and trailing whitespace:
+Trim the argument text after the skill name (or from a client `ARGUMENTS: …` line):
 
 - Empty or blank -> no argument (inferred scope).
 - Literal `all` (case-insensitive) -> global scope across every project from any directory.
@@ -188,9 +186,8 @@ When a completed standalone code task, flat root Plan, own-git root Plan
 (`gh pr view <url> --json state,isDraft,baseRefName,body,updatedAt`) to confirm whether it
 is `MERGED`, `CLOSED`, or `OPEN`.
 
-If GitHub verification fails (`gh` missing, unauthenticated, offline, or API error), never
-silently drop the item or assume its PR is merged: keep the item visible and annotate it
-with **« non vérifié »** (English: **"unverified"**).
+If GitHub verification fails, never silently drop the item or assume its PR is merged: keep
+the item visible and annotate it with **« non vérifié »** (English: **"unverified"**).
 
 ### Own-git grouping Plan (`kind: "group"`) leaf and root PR verification
 
@@ -280,11 +277,16 @@ Each workstream appears **at most once**, in **one** group only (never in both �
 
 ### Pull request, build, runbook, and task classification
 
+**Acceptance review.** In sections 3 and 4, an unreserved task in `need_review` with
+`completionEvidence.reviewRequest.kind: "acceptance"` and a non-draft `OPEN` PR counts as
+completed, also for a leaf `incomplete` in `missing` only for such tasks. The line of its unit
+says that a result remains to accept.
+
 - **Standalone code task or flat root Plan with a PR:**
   - Draft PR carrying `**Open question:**` -> **🔴 waiting (blocked)**.
   - Draft PR carrying `Staging verification pending` -> absorbed by its active runbook if
-    one exists; otherwise **🟡 in progress** (subject to the 24 h build inactivity rule).
-  - Any other draft PR -> **🟡 in progress** (subject to the 24 h build inactivity rule).
+    one exists; otherwise **🟡 in progress**.
+  - Any other draft PR -> **🟡 in progress**.
   - Non-draft `OPEN` PR -> **🔴 ready to merge** **only** if the entire unit is completed
     (standalone task `completed`, or flat root Plan `progress: "completed"`). While work in
     the unit remains unfinished, classify from its active state.
@@ -292,9 +294,8 @@ Each workstream appears **at most once**, in **one** group only (never in both �
     with **« non vérifié »** ("unverified").
 - **Own-git grouping Plan (`kind: "group"`):** classify from Section 3 (root PR when
   `root.git.pullRequestUrl` is present **or** an open PR's `nestor tasks:` footer names the
-  root Plan's slug, otherwise leaf PRs and `readyToAssemble`, reading the target branch
-  from the root Plan's `git.targetBranch`); while unfinished work remains and no PR carries
-  `**Open question:**`, classify from its active build state.
+  root Plan's slug, otherwise leaf PRs and `readyToAssemble`); while unfinished work remains
+  and no PR carries `**Open question:**`, classify from its active build state.
 - **Active builds without a ready PR:**
   - `blockage` non-null, plan `progress: "blocked"`, or task `need_review` -> **🔴 waiting**.
   - Active `building` / `in_progress` / reserved build -> **🟡 in progress** within 24 h,
@@ -340,7 +341,7 @@ command for any other case:
 | Runbook waiting on the user (`needsHuman: true` or `blocked`) | `/nestor-beta:deliver <slug>` (Codex: `$nestor-beta:deliver <slug>`), plus the pending agreement `url` when present |
 | Held delivery without activity for more than 24 h | Same command, then answer « reprends », or say « libère » |
 | Ready PR or own-git tree targeting a branch other than `main` | None — action only |
-| Blocked build or build in `need_review` | None — action only |
+| Blocked build or other build in `need_review` | None — action only |
 | Draft PR carrying `**Open question:**` | None — action only |
 | Ordinary task in `need_review` | None — action only |
 | Stalled work (`relancer ou abandonner ?` / `restart or abandon?`) | None — action only |

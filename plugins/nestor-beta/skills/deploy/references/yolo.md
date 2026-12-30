@@ -40,7 +40,7 @@ before deployment (such as after any `yolo` stop below), omit `RECAP` and never 
 success, `ACTION REQUIRED`, or `failed`), do not frame `FINISH`, do not display `DONE`, and do not
 render the `ACTION REQUIRED` closing body: `RECAP` (when silent) and the one-line audit summary feed
 only the relay
-`{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs }`
+`{ status: 'verified' | 'action_required' | 'failed', productionVerified, deployedVersion, mandatoryActions, optionalChecklist, recap, auditSummaryLine, usefulLinks, technicalProofs, openFollowUps }`
 returned to `ship` (`recap` omitted when the pre-deployment report was already shown;
 `technicalProofs` only when `!productionVerified` or `status === 'failed'`), which keeps them
 hidden until requested on a simplified closing message or displays them immediately on error /

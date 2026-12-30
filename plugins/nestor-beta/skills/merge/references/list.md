@@ -1,12 +1,12 @@
 # List mode
 
 `merge list` answers with the block of every open PR, in the format, order and risk scale of
-`details.md`, and nothing else: no workflow header, end of report, proposed action, question or
-progress narration. On a direct user launch of `merge list` only, emit the launch parameter frame
-alone (with no workflow header) before the PR blocks; suppress the frame whenever `merge list` is
-called by `ship list` or another skill or agent. No open PR: say only that. If the repository, the
-authentication or `main` cannot be resolved, or the target is ambiguous, give one concise error and
-stop, without asking.
+`details.md`, then the open closures, and nothing else: no workflow header, end of report, proposed
+action, question or progress narration. On a direct user launch of `merge list` only, emit the
+launch parameter frame alone (with no workflow header) before the PR blocks; suppress the frame
+whenever `merge list` is called by `ship list` or another skill or agent. No open PR: say only that,
+then the open closures. If the repository, the authentication or `main` cannot be resolved, or the
+target is ambiguous, give one concise error and stop, without asking.
 
 Put unknown data in the PR's State or Risk in plain words: local coverage limits, an unverified
 footer, a non-conforming title or footer, a check that was not run.
@@ -29,6 +29,10 @@ remote.
   unknown, in State.
 - **Post-merge effects:** look only at a workflow, release or deployment file that a PR changes, for
   its risk.
+- **Open closures:** Read the open closures and write nothing
+  ([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 2). After the
+  blocks, or alone when no PR is open, add one line per Task that still waits for its closing, with
+  its PR.
 - **Own-git plan trees:** discover trees targeting `main` through Nestor (`get_project`,
   `get_item`, `manage_build(operation: "delivery")`, and `get_relations` + `get_item` for
   `## deliver audit cleared` or legacy `## deliver-task audit cleared`). Check prerequisite ancestry via the GitHub Compare API

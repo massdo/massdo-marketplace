@@ -2,7 +2,7 @@
 name: nestor-beta
 description: Extension of the nestor skill. Use whenever code is written from Nestor tasks, and whenever a branch, a commit or a pull request is created or updated for such code, to trace those tasks in the pull request footer and keep their ids and slugs out of branch names, commit subjects and pull request titles. Trigger even when the user mentions neither a footer nor traceability, in any language. Do not trigger for journal operations that involve no code change.
 metadata:
-  pluginVersion: "0.42.0"
+  pluginVersion: "0.43.0"
 ---
 
 # Nestor Beta
@@ -12,7 +12,7 @@ rules that link code to the Nestor tasks it implements.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Respect a delivery hold
 
@@ -78,10 +78,13 @@ A draft pull request with a question at the top of its description means that th
 decide something. Without an open question, open the pull request normally.
 
 An **open question** is a decision that only the user can make and that must be made before
-the merge. A requested human review (`need_review`) is one, and so is a real defect that you
-hand back to the user uncorrected: the question is then whether to fix it, and how, or to
-accept it. A remark, an audit point set aside, a defect you fix yourself or a pending CI is
-not one.
+the merge. A requested human review (`need_review`) is one when it asks for a decision, and so
+is a real defect that you hand back to the user uncorrected: the question is then whether to
+fix it, and how, or to accept it. A review that only asks to accept the result
+(`reviewRequest.kind: "acceptance"`) is not one: `merge` shows that result and asks for the
+agreement, except when `build` needs the answer before the merge
+([review requests](../build/references/execution-details.md#review-requests)). A remark, an
+audit point set aside, a defect you fix yourself or a pending CI is not one either.
 
 - **To draft.** Open the pull request with `gh pr create --draft`, or convert the existing
   one with `gh pr ready <n> --undo`. Start its description with one line per question,

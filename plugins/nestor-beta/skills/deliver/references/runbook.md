@@ -1,7 +1,7 @@
 # Runbook rail
 
 Read this reference when delivering a runbook (`type: "runbook"`) or an ordinary Task
-linked to a non-closed runbook. Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every
+linked to a non-closed runbook. Pass `{ "version_hash": "2aa7593911bf313b3" }` on every
 Nestor MCP call. Never keep state outside Nestor, except the proofs of the hold and of the
 reservation: a fresh session resumes with the slug and the person's « reprends » / "take over".
 
@@ -125,9 +125,14 @@ another execution now holds the runbook, stop every action immediately (browser 
   `deploy` (`codeAction: "deploy"` carrying `"production"` in `risks`) to `merge`
   (`<pr> commit:<sha>` or `plan:<slug> tree:<testedTreeSha>`), `release`, and `deploy`,
   passing `runbook:<slug> step:<stepKey>` (and `yolo` to `deploy` in YOLO so fresh-agent
-  report audit runs). Execute staging or non-production deployments (`codeAction: "deploy"`
-  without `"production"` in `risks`) directly via the step's `action` on the staging
-  branch/environment — NEVER delegate them to `/nestor-beta:deploy`.
+  report audit runs). Give `merge` the `ownership` of the hold and apply section 5 of
+  [the delivery closure](../../nestor-beta/references/delivery-closure.md): a `merge` step
+  passes only when its `unconfirmedClosures` is empty. Resume the open closures (section 2 there)
+  before you start the first `release` or production `deploy` step after a merge, also after an
+  interruption: an unconfirmed closing leaves that step unstarted. Execute staging or
+  non-production deployments (`codeAction: "deploy"` without `"production"` in `risks`) directly
+  via the step's `action` on the staging branch/environment — NEVER delegate them to
+  `/nestor-beta:deploy`.
 - **`verification`:** a fresh agent that did not write the code tests like a user (including
   browser and test-card payment). For code tests, first read the version actually served by
   the environment and compare it to `referenceCodeTrees` from `inspect`.
@@ -232,45 +237,49 @@ runbook ended `done` and originated from a linked ordinary Task whose criteria a
 satisfied by the runbook's criteria, mark that Task `completed` (with the `ownership` of the
 hold when it covers that Task) and say so. Then return the hold. Close in three concise lines:
 cited runbook and outcome, key references/links, and any decisions logged during execution.
+When a `deploy` step left `openFollowUps`
+([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 6), add them
+under the user action: each follow-up Task still open, its reason and who can confirm it. They do
+not change the outcome of the runbook.
 
 ## MCP examples
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
 ```
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
+{"tool":"manage_runbook","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
 ```

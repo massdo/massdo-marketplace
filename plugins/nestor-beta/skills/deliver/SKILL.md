@@ -13,7 +13,7 @@ audited pull request (`ship` / `ship yolo` merges).
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
 
 ## Model selection
 
@@ -154,8 +154,8 @@ the reference is the slug this read returns: `audit` takes digits for a pull req
 
 For a standalone Task or flat/legacy root Plan (details in [references/code-rail.md](references/code-rail.md)):
 
-- First, a Task in review or with a `blockage`: after a takeover, the suspended build of that
-  reference; without one, say so and stop.
+- First, a Task in review (unless counted as completed) or with a `blockage`: after a
+  takeover, its suspended build; else say so and stop.
 - Unstarted, unreserved, no branch/PR: step 1 if ordinary, unapproved, or empty Plan, else
   step 2.
 - Interrupted build (approved, unfinished, unreserved, with a work branch or an open pull
@@ -168,8 +168,8 @@ For a standalone Task or flat/legacy root Plan (details in [references/code-rail
 - All code Tasks completed, unreserved, open PR (including a `Staging
   verification pending` draft without `**Open question:**`): step 4 (when the code audit
   schedule has 0 rounds, say nothing remains to run and stop); with `fix: <defect>`, fix
-  first then audit. If the PR is already `MERGED`, say so and create a new code item with
-  its own PR via `spec`.
+  then audit. If the PR is already `MERGED`, say so and create a new code item with its own
+  PR via `spec`.
 - Any other state: say so and stop.
 
 For a root Plan with own-git sub-plans (`manage_build(operation: "delivery")` returns
