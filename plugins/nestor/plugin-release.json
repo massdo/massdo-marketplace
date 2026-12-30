@@ -1,5 +1,5 @@
 {
-  "version": "0.15.0",
-  "version_hash": "1d4d28664730f982",
-  "changelog": "Add runbook recognition for citation, reading, tree root rendering, and routing structured work to spec."
+  "version": "0.16.0",
+  "version_hash": "0bf7c4d90a29dbce",
+  "changelog": "Say who holds an item while a delivery runs, and stop before changing it."
 }
