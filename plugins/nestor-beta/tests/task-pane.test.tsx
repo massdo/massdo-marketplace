@@ -78,6 +78,19 @@ const ORPHAN = {
   project: SKYLINE,
 }
 
+const HOLD = {
+  executionId: 'abcdefghijklmnopqrstuv',
+  rootItemId: 't2',
+  rootSlug: 'amber_koala',
+  holder: { alias: null, displayName: 'Dorian', handle: null, isSelf: true },
+  session: null,
+  stage: 'spec',
+  acquiredAt: '2026-12-29T21:06:00.000Z',
+  lastActivityAt: '2026-12-29T21:40:00.000Z',
+  canControl: true,
+  contentTrust: 'trusted',
+}
+
 const LATER = {
   id: 't3',
   type: 'task',
@@ -325,6 +338,189 @@ test('a next-tasks read fills the pane: the plan, its task beneath, the orphan a
     )
     await ui.unmount()
   }
+})
+
+test('a held row shows a padlock and its stage next to the status; a free row does not change', async ($, on) => {
+  const { reads } = world(on, {
+    first: [
+      { ...PLAN, deliveryHold: { ...HOLD, stage: 'code_audit' } },
+      TASK,
+      { ...ORPHAN, deliveryHold: HOLD },
+    ],
+  })
+  await $.session.start(STARTED)
+  await $.tool.call({ tool: LIST, version_hash: 'h1', scope: SCOPE, view: 'active' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect((await ui.find({ type: 'Button', key: 'row:p1' }))?.text).toBe(
+      `◐ ${PLAN.title} · plan · en cours · 🔒 étape audit du code`,
+    )
+    expect((await ui.find({ type: 'Button', key: 'row:t2' }))?.text).toBe(
+      `○ ${ORPHAN.title} · à faire · 🔒 étape spec · en retard, échéance 15 janv.`,
+    )
+    expect((await ui.find({ type: 'Button', key: 'row:t1' }))?.text).toBe(
+      `● ${TASK.title} · prête à build · ↑ haute · échéance 27 oct.`,
+    )
+    expect(await ui.findAll({ type: 'Text', text: /^🔒/ })).toHaveLength(2)
+    await ui.unmount()
+  }
+  expect(reads).toHaveLength(0)
+})
+
+test('a get_item answer gives a listed row its hold, then removes it once the delivery is over', async ($, on) => {
+  let deliveryHold: unknown = HOLD
+  world(on, { first: [PLAN, TASK] }, undefined, {
+    tool: call =>
+      call.tool === GET ? { ...READ, ...(deliveryHold === null ? {} : { deliveryHold }) } : undefined,
+  })
+  await $.session.start(STARTED)
+  await $.tool.call({ tool: LIST, version_hash: 'h1', scope: SCOPE, view: 'active' })
+  await $.tool.call({ tool: GET, version_hash: 'h1', scope: SCOPE, ref: 't1', known: null })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /^🔒 étape spec$/ })).toBeDefined()
+
+  deliveryHold = null
+  await $.tool.call({ tool: GET, version_hash: 'h1', scope: SCOPE, ref: 't1', known: null })
+  expect(await ui.find({ type: 'Text', text: /🔒/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+const HOLD_TOOL = 'mcp__plugin_nestor_nestor__manage_hold'
+const EXECUTION = HOLD.executionId
+const OTHER_EXECUTION = 'zyxwvutsrqponmlkjihgfe'
+const FREE = { ...ORPHAN, id: 't4', title: 'écrire le guide', slug: 'gray_newt', dueAt: undefined }
+const FREE_ROW = `○ ${FREE.title} · à faire`
+const PROOF = 'hold_secret-proof'
+
+const padlocks = async (ui: {
+  findAll: (q: { type: string }) => Promise<{ key?: string; text: string }[]>
+}) =>
+  Object.fromEntries(
+    (await ui.findAll({ type: 'Button' }))
+      .filter(one => one.key?.startsWith('row:'))
+      .map(one => [one.key?.slice(4), /🔒 étape ([^·]+?)(?: ·|$)/.exec(one.text)?.[1] ?? null]),
+  )
+
+test('an unchanged get_item answer refreshes the hold of a known row, then removes it; a free row does not change', async ($, on) => {
+  let answer: unknown = null
+  const { reads } = world(
+    on,
+    { first: [TASK, { ...ORPHAN, deliveryHold: HOLD }, FREE] },
+    undefined,
+    { tool: call => (call.tool === GET ? answer : undefined) },
+  )
+  await $.session.start(STARTED)
+  await $.tool.call({ tool: LIST, version_hash: 'h1', scope: SCOPE, view: 'active' })
+  answer = { item: PLAN, project: SKYLINE, tags: [], relations: [], etag: 'e' }
+  await $.tool.call({ tool: GET, version_hash: 'h1', scope: SCOPE, ref: 'p1', known: null })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await padlocks(ui)).toEqual({ p1: null, t1: null, t2: 'spec', t4: null })
+
+  answer = { unchanged: true, id: 't2', version: 1, deliveryHold: { ...HOLD, stage: 'spec_audit' } }
+  await $.tool.call({ tool: GET, version_hash: 'h1', scope: SCOPE, ref: 't2', known: { version: 1, etag: 'e' } })
+  expect(await padlocks(ui)).toEqual({ p1: null, t1: null, t2: 'audit de la spécification', t4: null })
+
+  answer = {
+    results: [
+      { ref: 't2', unchanged: true, id: 't2', version: 1 },
+      { ref: 'p1', unchanged: true, id: 'p1', version: 3, deliveryHold: { ...HOLD, stage: 'build' } },
+      { ref: 't4', unchanged: true, id: 't4', version: 1 },
+      { ref: 'zz', unchanged: true, id: 'zz', version: 1, deliveryHold: HOLD },
+    ],
+  }
+  const known = [null, null, null, null]
+  await $.tool.call({ tool: GET, version_hash: 'h1', scope: SCOPE, ref: ['t2', 'p1', 't4', 'zz'], known })
+  expect(await padlocks(ui)).toEqual({ p1: 'build', t1: null, t2: null, t4: null })
+  expect((await ui.find({ type: 'Button', key: 'row:t4' }))?.text).toBe(FREE_ROW)
+  expect(reads).toHaveLength(0)
+  await ui.unmount()
+})
+
+test('a release removes the padlock of every known row of that delivery and of no other one', async ($, on) => {
+  const { reads } = world(
+    on,
+    {
+      first: [
+        { ...PLAN, deliveryHold: { ...HOLD, stage: 'build' } },
+        { ...TASK, deliveryHold: { ...HOLD, stage: 'build' } },
+        { ...ORPHAN, deliveryHold: { ...HOLD, executionId: OTHER_EXECUTION } },
+        FREE,
+      ],
+    },
+    undefined,
+    {
+      tool: call =>
+        call.tool === HOLD_TOOL
+          ? { operation: 'release', itemId: call.id, deliveryHold: null, releasedReservations: [] }
+          : undefined,
+    },
+  )
+  await $.session.start(STARTED)
+  await $.tool.call({ tool: LIST, version_hash: 'h1', scope: SCOPE, view: 'active' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await padlocks(ui)).toEqual({ p1: 'build', t1: 'build', t2: 'spec', t4: null })
+
+  const release = { tool: HOLD_TOOL, version_hash: 'h1', scope: SCOPE, operation: 'release' } as const
+  await $.tool.call({ ...release, id: 'r1', ownership: { executionId: EXECUTION, proof: PROOF } })
+  expect(await padlocks(ui)).toEqual({ p1: null, t1: null, t2: 'spec', t4: null })
+
+  await $.tool.call({ ...release, id: 'r2', confirmation: { executionId: OTHER_EXECUTION, userConfirmed: true } })
+  expect(await padlocks(ui)).toEqual({ p1: null, t1: null, t2: null, t4: null })
+  expect((await ui.find({ type: 'Button', key: 'row:t4' }))?.text).toBe(FREE_ROW)
+  expect(reads).toHaveLength(0)
+  await ui.unmount()
+})
+
+test('acquire, stage, extend and takeover refresh the rows of the delivery and never keep its proof', async ($, on) => {
+  const stored: string[] = []
+  on('state.set', (_, e, next) => {
+    stored.push(JSON.stringify(e))
+
+    return next(e)
+  })
+  const { reads } = world(on, { first: [PLAN, TASK, ORPHAN, FREE] }, undefined, {
+    tool: call => {
+      if (call.tool !== HOLD_TOOL) {
+        return undefined
+      }
+      const isTaken = call.operation === 'takeover'
+      const executionId = isTaken ? OTHER_EXECUTION : EXECUTION
+      const stage = call.stage ?? 'build'
+
+      return {
+        operation: call.operation,
+        itemId: call.id,
+        deliveryHold: { ...HOLD, executionId, stage },
+        ...(isTaken || call.operation === 'acquire'
+          ? { ownership: { executionId, proof: PROOF } }
+          : {}),
+      }
+    },
+  })
+  await $.session.start(STARTED)
+  await $.tool.call({ tool: LIST, version_hash: 'h1', scope: SCOPE, view: 'active' })
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  const hold = (operation: string, id: string, rest: Call) =>
+    $.tool.call({ tool: HOLD_TOOL, version_hash: 'h1', scope: SCOPE, operation, id, ...rest })
+  const ownership = { executionId: EXECUTION, proof: PROOF }
+
+  await hold('acquire', 'p1', { stage: 'spec' })
+  expect(await padlocks(ui)).toEqual({ p1: 'spec', t1: 'spec', t2: null, t4: null })
+  await hold('stage', 't1', { stage: 'build', ownership })
+  expect(await padlocks(ui)).toEqual({ p1: 'build', t1: 'build', t2: null, t4: null })
+  await hold('extend', 't2', { ownership })
+  expect(await padlocks(ui)).toEqual({ p1: 'build', t1: 'build', t2: 'build', t4: null })
+  const confirmation = { executionId: EXECUTION, userConfirmed: true }
+  await hold('takeover', 't2', { stage: 'code_audit', confirmation })
+  const audited = 'audit du code'
+  expect(await padlocks(ui)).toEqual({ p1: audited, t1: audited, t2: audited, t4: null })
+
+  expect((await ui.find({ type: 'Button', key: 'row:t4' }))?.text).toBe(FREE_ROW)
+  expect(stored.some(one => one.includes(OTHER_EXECUTION))).toBe(true)
+  expect(stored.some(one => one.includes(PROOF))).toBe(false)
+  expect(reads).toHaveLength(0)
+  await ui.unmount()
 })
 
 test('a next-tasks read that sets a page size still fills and opens the pane, its next page too', async ($, on) => {

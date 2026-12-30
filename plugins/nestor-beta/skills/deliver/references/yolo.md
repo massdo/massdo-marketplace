@@ -11,6 +11,12 @@ Read this reference whenever the user invokes `/nestor-beta:deliver yolo <idea o
   runbook finishes: on resume, read `manage_runbook(operation: "inspect")` and never ask
   for that upfront agreement again.
 
+## An item that is not free
+
+YOLO never answers for the person when another delivery holds the item, or when another
+execution reserved it ([hold.md](hold.md), section 3): show who has it, ask, and stop. An old
+last activity changes nothing.
+
 ## What YOLO changes in each rail
 
 ### 1. Runbook rail ([runbook.md](runbook.md))
@@ -32,10 +38,10 @@ Read this reference whenever the user invokes `/nestor-beta:deliver yolo <idea o
      advance independent steps while waiting.
   2. **Repeating a spend, creation, or third-party commitment that may already have
      occurred:** observe via `trace` and obtain agreement before any repetition.
-  3. **Orphan `build` reservation left by a dead session:** NEVER take over a `build`
-     reservation on your own initiative, even in `yolo`; put the step in `wait`, show the
-     reservation, and ask ONCE in the conversation before calling `manage_build takeover`
-     and `manage_build release`.
+  3. **Orphan `build` reservation left by a dead session, on a target outside the hold:**
+     NEVER take over a `build` reservation on your own initiative, even in `yolo`; put the
+     step in `wait`, show the reservation, and ask ONCE in the conversation before calling
+     `manage_build takeover` and `manage_build release`.
 - **Mid-run business choices:** decide reversible or mid-run business choices yourself,
   log each decision and its reason in the runbook body via `update_item`
   (`operation: "append_body"`) passing `ownership: { executionId, proof }` alongside
@@ -64,7 +70,7 @@ Read this reference whenever the user invokes `/nestor-beta:deliver yolo <idea o
 - Act without waiting for the human go from [non-code.md](non-code.md).
 - **Mandatory exception:** if the action spends money, deletes real data, or commits to a
   third party, STOP without acting and propose creating a runbook instead so the server's
-  protections and agreements apply.
+  protections and agreements apply. The hold stays until the answer.
 
 ## Browser gestures and impossible gestures
 
@@ -103,5 +109,5 @@ references), any audit points set aside, and every decision logged under `yolo`.
 ## MCP example
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"215a6b6b30316d715","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"21fd404bd84e1e2ef","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```

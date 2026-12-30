@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -139,6 +139,13 @@ approval separately. A current approval matches `approval.workRevision` to `work
 if both are held, distinguish it from a recorded older approval. With no approval record,
 say none is recorded; with incomplete approval data, leave it unknown. Do not assign a
 Task status to a Plan, calculate progress, or infer build eligibility from approval.
+
+When an item carries `deliveryHold`, a `deliver` is working on it. Keep it at its place in the
+tree and add the short mention of [the delivery hold](../nestor-beta/references/delivery-hold.md)
+right after its status, backlog Tasks included. Under that item, the rows with the same
+`executionId` need only « pris par `deliver` » / "taken by `deliver`". Never offer a held item
+as the next Task to take, even when it is `todo` or `ready_to_build`. This skill only shows the
+hold: it never releases it and never takes it over.
 
 Cite every item exactly as the `nestor` skill prescribes, including contextual ancestors.
 See [the examples](references/examples.md) for mixed views,

@@ -1,5 +1,5 @@
 {
-  "version": "0.41.0",
-  "version_hash": "15a6b6b30316d715",
-  "changelog": "Simplify the final ship workflow message around user actions with on-demand details, and make deploy always relay to ship."
+  "version": "0.42.0",
+  "version_hash": "1fd404bd84e1e2ef",
+  "changelog": "Deliver now holds its item from launch until the pull request is ready and audited. Spec and build stop on an item held by another delivery, and status, next-tasks and the task pane show who holds it."
 }

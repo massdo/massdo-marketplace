@@ -10,6 +10,17 @@ use `type: "task"`, `template: "code"`, `planId`, the Task specification fields 
 justified dependencies. `parentTaskId` is the historical ordinary Task hierarchy and
 does not replace either Plan membership field. Type is immutable.
 
+## Project inferred from Git
+
+Without `project:`, the workspace's Git repository gives the name of the project:
+
+1. Work from the repository root, not from the current directory — a subdirectory and a
+   linked worktree must give the same answer as the root of the reference repository.
+2. Read the `origin` remote and keep the last segment of its URL, without a `.git` suffix.
+   Recognize the usual HTTPS, SSH and SCP forms, with or without the suffix.
+3. With no `origin`, use the name of the repository root directory — never the arbitrary
+   directory name of a linked worktree standing in for another project.
+
 ## Idea with one deliverable
 
 Create an autonomous code Task in the backlog. Its repository belongs to the Task.
@@ -18,7 +29,7 @@ Create an autonomous code Task in the backlog. Its repository belongs to the Tas
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Reject invalid export dates",
@@ -54,7 +65,7 @@ fields for its own scope and inherits the root repository.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Export dated records",
@@ -78,7 +89,7 @@ For a multi-PR Plan, create each own-git sub-plan (groups and leaves) top-down w
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Validate export date input",
@@ -104,7 +115,7 @@ once all ids are known:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -129,7 +140,7 @@ for full member content and matched preconditions, including completed work to p
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "rootItemId": "4W1R",
     "depth": 6,
@@ -154,7 +165,7 @@ and inherited repository instead of supplying the autonomous Git context below.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -189,7 +200,7 @@ Never patch `type` or migrate historical Task children automatically.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -208,6 +219,55 @@ Never patch `type` or migrate historical Task children automatically.
 }
 ```
 
+## Item held by `deliver`
+
+When `deliver` gave the proof of its hold, add that `ownership` to every `update_item` call
+on the held work, approval included, and to every `create_item` call inside a held Plan. Keep
+the proof as [the delivery hold](../../nestor-beta/references/delivery-hold.md) says.
+
+A root item created from the held item is not held yet: an autonomous code Task, a root Plan
+or a runbook. Add it to the hold right after its creation, before its approval, its members,
+its steps, its links or the attachment of the Task:
+
+```json
+{
+  "tool": "manage_hold",
+  "arguments": {
+    "version_hash": "21fd404bd84e1e2ef",
+    "scope": { "mode": "global" },
+    "operation": "extend",
+    "id": "4W1R",
+    "ownership": { "executionId": "abcdefghijklmnopqrstuv", "proof": "example-private-proof" }
+  }
+}
+```
+
+Its later writes then carry the same proof, such as this member of the held Plan:
+
+```json
+{
+  "tool": "create_item",
+  "arguments": {
+    "version_hash": "21fd404bd84e1e2ef",
+    "scope": { "mode": "global" },
+    "type": "task",
+    "title": "Serialize the selected records to CSV",
+    "template": "code",
+    "backlog": true,
+    "planId": "4W1R",
+    "ownership": { "executionId": "abcdefghijklmnopqrstuv", "proof": "example-private-proof" },
+    "specification": {
+      "context": "The export use case selects the records of one date; write them as CSV rows.",
+      "steps": [{ "action": "Serialize the selected records and test the rows.", "verification": "pnpm test -- csv-export" }],
+      "doneWhen": ["The export returns one CSV row per selected record."]
+    }
+  }
+}
+```
+
+When `extend` is refused, stop the writes and close by the failure rule of `SKILL.md`: the new
+item exists outside the hold.
+
 ## Approval after saving
 
 Once the complete work is saved, approve the selected Plan's current subtree or the
@@ -217,7 +277,7 @@ autonomous Task without a question, using the latest pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "approve",
@@ -257,7 +317,7 @@ order in the closing message:
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "delivery"
@@ -271,7 +331,7 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "215a6b6b30316d715",
+    "version_hash": "21fd404bd84e1e2ef",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "inspect"

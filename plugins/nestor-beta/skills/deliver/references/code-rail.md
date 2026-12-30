@@ -6,31 +6,49 @@ invocation, code-audit fixes, and post-delivery corrections.
 
 ## Starting-point details
 
+- **Suspended build:** an approved Task that is `need_review` or carries a `blockage`, alone or
+  in a Plan, follows this rule before any other. After a takeover ([hold.md](hold.md),
+  section 3), it restarts at step 3 on its recorded branch, as an interrupted build, as soon as
+  the person has accepted the review or asked for corrections, or the `resumeCondition` is met.
+  Until then, ask the person that question and keep the hold. Without a takeover, say so and
+  stop.
 - **Standalone Task:** not started, not reserved, no branch or PR -> step 1 if ordinary or
   unapproved, else step 2 (even if already audited). Completed, not reserved, open PR
   (including `Staging verification pending` draft without `**Open question:**`) -> step 4
   (with `fix: <defect>`, fix first then audit; if `MERGED`, create a new code item via
   `spec`; for a behavior change on a standalone Task, create a new code Task via `spec`).
-  Other states (`building`, `blocked`, `need_review`, reserved, `cancelled`) -> stop.
+  Approved and unfinished with a work branch or an open PR, not reserved -> step 3 on that
+  branch (interrupted build, below). Other states, such as `cancelled`, -> stop.
 - **Flat or legacy root Plan:** not reserved, no branch or PR, no member started/closed ->
   step 1 if unapproved or empty, else step 2. Partially completed with open PR (not
   reserved, at least one `completed`, rest `todo` or `ready_to_build`) -> step 1 if Plan or
   any remaining Task is `todo`, else step 2 (`build` constructs only remaining Tasks into
   the same PR). All Tasks `completed`, not reserved, open PR -> step 4 (or `spec` if
-  `MERGED`). Other states -> stop.
+  `MERGED`). Approved and unfinished with a work branch or an open PR, not reserved -> step 3
+  on that branch, always after « reprends » / "take over", and otherwise when the partially
+  completed case above does not match. Other states, such as `cancelled`, -> stop.
+- **Interrupted build:** a takeover or a release gives the unfinished Tasks back to
+  `ready_to_build` and keeps the completed ones, the recorded branch and the PR. Go straight to
+  step 3: `build` finds the recorded `git.workBranch` and PR, and builds only what remains.
+  Do not redo the specification or its audit. When the work is no longer approved, go to
+  step 1.
+- **Reservation:** a reservation of another execution never reaches these cases, because
+  [hold.md](hold.md) settles it before the starting point.
 - **Target & checkout pre-check:** outside step 4, default target is `main` (never ask to
   confirm `main`); ask only on conflict between an explicit target and a different recorded
   `git.targetBranch`. In a linked worktree or on the target branch without `--worktree`,
   fetch `origin/<target>` and fast-forward (`git merge --ff-only`) when clean; stop only on
-  a dirty tree, diverged branch, or fetch failure.
+  a dirty tree, diverged branch, or fetch failure. An interrupted build gets the fetch
+  without the fast-forward: its recorded branch stays as it is, even when the target has
+  advanced, and only a dirty tree or a fetch failure stops it.
 
 ## Step 1: Specification handoff
 
 Check the item's business intent against the repository (its docs, glossary, ADRs, and
-code), then run `spec` on the reference and answer its interview questions yourself using
-the repository and the specification advisor (`SKILL.md`). Escalate to the user only on a
-major blockage (an unsettled business, product, risk, or cost decision that neither the
-item, the repository, nor the advisor can settle).
+code), then run `spec` on the reference, with the `ownership` of the hold, and answer its
+interview questions yourself using the repository and the specification advisor (`SKILL.md`).
+Escalate to the user only on a major blockage (an unsettled business, product, risk, or cost
+decision that neither the item, the repository, nor the advisor can settle).
 
 If `spec` reorganises a standalone Task into a new root Plan, replace the reference with
 that new root Plan's slug (returned when creating it) for all following steps. Continue
@@ -54,25 +72,31 @@ Launch a new subagent of the client starting from the approved specification alo
 prompt explicitly asks it to run `build` with the reference, the resolved `target:<branch>`
 (`target:main` by default), `--worktree` if given, and `staging-pending` when requested by
 the caller (such as a runbook delivery step), and to return the pull request and the
-worktree path. Add nothing else: what the build lacks belongs in the specification. Because
-the subagent is invoked by `deliver` (not directly by the user), it MUST NOT display a
-parameter frame.
+worktree path. Also give it the `ownership` of the hold, for `reserve`; the build then writes
+with its own proof and never returns the hold. For a suspended build, also give it the answer
+of the person or the observation that the `resumeCondition` is met. Add nothing else: what the
+build lacks belongs in the specification. Because the subagent is invoked by `deliver` (not
+directly by the user), it MUST NOT display a parameter frame.
 
 If the build subagent returns anything other than a delivery (refusal, blockage, requested
-review, or question), relay it to the user and stop there. After the user's answer,
-continue that same subagent — the only holder of its reservation's proof — and never
-launch a second build. If it can no longer be continued, say so.
+review, or question), relay it to the user and stop there, keeping the hold. After the user's
+answer, continue that same subagent — the only holder of its reservation's proof — and never
+launch a second build beside it. If it can no longer be continued, settle its reservation first
+([hold.md](hold.md), section 3, "Reserved under your own hold"), then run this step again on the
+same branch with that answer.
 
 ## Step 4: Code-audit and post-delivery correction subagent
 
 When code-audit defects are retained, or when delivering a `fix: <observed defect>`
 correction on a completed item with an open PR, launch a fresh subagent given the
 reference, the pull request link, the defects to fix, `--worktree` if given, the worktree
-path if known, and these rules:
+path if known, the `executionId` of the hold, and these rules:
 
-- Do not run `build` (which stops on a completed Task or Plan), write nothing in Nestor,
-  and never display a parameter frame (chained `audit` runs and subagents launched by
-  `deliver` suppress their parameter frame).
+- Do not run `build` (which stops on a completed Task or Plan), write nothing in Nestor
+  (this subagent never receives the proof of the hold), and never display a parameter frame
+  (chained `audit` runs and subagents launched by `deliver` suppress their parameter frame).
+- The hold that shows this `executionId` belongs to the delivery that launched this subagent:
+  it does not stop the work on the branch. A hold with another `executionId` stops it.
 - Work on the pull request's branch where `git worktree list` shows it; otherwise check it
   out (in a linked worktree with `--worktree`, or in the current checkout without). A dirty
   working tree stops the work.

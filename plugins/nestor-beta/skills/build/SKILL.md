@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -72,6 +72,13 @@ fall back to status patches. Read [the MCP call examples](references/mcp-example
 preparing calls; the current catalogue takes precedence. Read
 [sub-plan builds](references/sub-plan-build.md) whenever the Plan has `ownGit: true`, a
 root Plan groups own-git sub-plans, or an attached Task belongs to an own-git sub-plan.
+
+**Held item.** When the item or its Git context carries `deliveryHold` and the caller gave no
+proof of that hold, follow [the delivery hold](../nestor-beta/references/delivery-hold.md) and
+stop before any branch or reservation. With the proof given by `deliver`, send it as
+`ownership` to `reserve`, and to `update_item` while no reservation is active; then use only
+the ownership that `reserve` returned. Never release, take over or change the hold. The first
+refusal that says the hold is lost stops the build at once, as that reference describes.
 
 Keep the selection id distinct from the shared context id and the active Task id. For a
 Plan, read its mixed tree with `get_tree` and the complete member objects. Follow any
@@ -279,6 +286,11 @@ apply that answer by the `nestor-beta` skill's open-question rule, without rebui
 Task or reserving again, then stop. For unfinished work, reconcile the reservation,
 checkout, worktree, PR, and prerequisites per [execution details](references/execution-details.md)
 without calling `reserve` again or auto-inspecting.
+
+**Reservation ended by a takeover.** One continuation reserves again: `deliver` gave the proof
+of its hold and the answer for a Task that is `need_review` or carries a `blockage`, and no
+reservation is active. Call `reserve` as section 2 describes: the review or the blockage stays
+in place. Then apply the answer with the calls below and the returned ownership.
 
 After observing that a stored `resumeCondition` is resolved, call
 `manage_build(operation: "resume", id: activeTaskId, conditionResolved: true)` with

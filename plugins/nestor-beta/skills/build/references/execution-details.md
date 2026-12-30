@@ -48,9 +48,10 @@ recovery, or resuming a blocked or interrupted build.
 - Reconcile `contextId`, `selectionId`, and `taskIds`, then re-validate repository,
   checkout, pushed head, open PR, and prerequisite checks (with `--worktree`, locate the
   worktree via `git worktree list --porcelain` or recreate it from the pushed work branch).
-- Do not call `reserve` again or insert an automatic `inspect`. Keep `need_review` suspended
-  until explicit acceptance or correction authorisation. Use retained private ownership; if
-  another execution must take over, require explicit `transfer` by the current owner.
+- Do not call `reserve` again, except after a takeover (`SKILL.md`, section 5), or insert an
+  automatic `inspect`. Keep `need_review` suspended until explicit acceptance or correction
+  authorisation. Use retained private ownership; if another execution must take over, require
+  explicit `transfer` by the current owner.
 - An already `building` unblocked Task continues directly without an invalid `resume` call;
   if no Task is active and work remains in a selected Plan, call `next` with the selection's
   current pair.

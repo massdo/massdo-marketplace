@@ -10,14 +10,13 @@ disable-model-invocation: true
 Show in seconds whether anything waits on the user, followed by work currently moving
 without them. Omit unstarted work.
 
-This skill is strictly read-only. It never mutates Nestor, GitHub, or the repository, and
-it never launches another skill or action. Reply in the user's language (French examples
-are included below). Use the `nestor` skill for item citations and the `nestor-beta` skill
-for pull request footers and draft conventions.
+This skill is strictly read-only (section 7). Reply in the user's language (French examples
+below). Use the `nestor` skill for item citations and the `nestor-beta` skill for pull
+request footers and draft conventions.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "215a6b6b30316d715" }` on every Nestor MCP call.
+Pass `{ "version_hash": "21fd404bd84e1e2ef" }` on every Nestor MCP call.
 
 ## Explicit invocation only
 
@@ -144,6 +143,9 @@ Use `{ mode: "project", projectId }` (single-project mode, `inferredFromGit = fa
    superseded via `steps[].step.replaces` — and reading `steps[].step.target.itemId` and
    `steps[].step.createsResource` with `billedOverTime: true` and `cleanupWithinDays`),
    and `next`.
+6. **Held deliveries:** make one `manage_hold(operation: "list", scope)` call and follow
+   [held deliveries](references/delivery-hold.md) for each entry, even when its item is `todo`
+   or in the backlog.
 
 ## 3. Cross-check GitHub and verify own-git leaf PRs
 
@@ -263,8 +265,11 @@ Each workstream appears **at most once**, in **one** group only (never in both �
   `steps[].step.replaces`), climbed to its root Plan, including any
   `Staging verification pending` draft PR for that target. Emit only the runbook line.
 - **Standalone code task or ordinary task = 1 line** when not absorbed by a runbook.
+- **Held delivery = 1 line** with who holds it, since when and its stage: 🔴 when it waits for
+  the user or when nothing moved for 24 h, otherwise 🟡; never unstarted, ready to build or
+  ready to merge.
 
-### Excluded work (never displayed)
+### Excluded work (never displayed, unless held)
 
 - Unstarted work: `todo` and `ready_to_build` tasks, `not_started` plans with no active
   reservation, `draft` runbooks, `approved` runbooks with `needsHuman: false`, backlog
@@ -326,13 +331,14 @@ Each workstream appears **at most once**, in **one** group only (never in both �
 
 ## 5. Exact command table
 
-End a 🔴 line with a slash command **only** in the first two rows below. Never invent a
+End a 🔴 line with a slash command **only** in the first three rows below. Never invent a
 command for any other case:
 
 | Waiting situation | Command to show |
 | --- | --- |
 | Pull request or own-git tree ready to merge targeting `main` | `/nestor-beta:ship` (Codex: `$nestor-beta:ship`) |
 | Runbook waiting on the user (`needsHuman: true` or `blocked`) | `/nestor-beta:deliver <slug>` (Codex: `$nestor-beta:deliver <slug>`), plus the pending agreement `url` when present |
+| Held delivery without activity for more than 24 h | Same command, then answer « reprends », or say « libère » |
 | Ready PR or own-git tree targeting a branch other than `main` | None — action only |
 | Blocked build or build in `need_review` | None — action only |
 | Draft PR carrying `**Open question:**` | None — action only |
@@ -375,19 +381,18 @@ French example (single project):
 > 🔴 `lavender_boa (jeu de test pour l'audit A6)` : build arrêté depuis le 9 décembre → relancer ou abandonner ?
 > 🟡 `brown_turtle (export CSV)` : build en cours depuis 2 h.
 
-In global mode, include the project name (or `(hors projet)`) on every item line:
+Global mode:
 
 > 🔴 [nestor-mcp] `green_heron (tri des factures)` : pull request prête → merger avec `/nestor-beta:ship`
 > 🟡 [(hors projet)] `amber_elk (tri administratif)` : en cours depuis 2 j.
 
 ## 7. Strictly read-only
 
-`status` only reads and reports.
-
 - **Never mutate Nestor:** use only read-only tools (`get_project`, `search_project`,
   `list_items`, `get_item`, `manage_build(operation: "delivery")`,
-  `manage_runbook(operation: "inspect")`). Never call `create_item`, `update_item`, or any
-  mutation on `manage_build`, `manage_runbook`, `manage_project`, or `manage_tag`.
+  `manage_runbook(operation: "inspect")`, `manage_hold(operation: "list")`). Never call
+  `create_item`, `update_item`, or any mutation on `manage_build`, `manage_hold`,
+  `manage_runbook`, `manage_project`, or `manage_tag`.
 - **Never mutate GitHub or Git:** never edit files, switch branches, create worktrees,
   push, comment, open/edit/ready/merge PRs, or run builds or tests.
 - **Never launch another skill or action:** do not invoke `ship`, `deliver`, `build`,

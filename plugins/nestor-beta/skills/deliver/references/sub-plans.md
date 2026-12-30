@@ -6,6 +6,11 @@ sub-plans (`ownGit` absent), and standalone code Tasks keep the single-PR flow i
 
 Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
 
+The hold of the root Plan covers the whole tree ([hold.md](hold.md)): your own writes on a Plan
+carry its `ownership`, and each `build` worker receives it. Its stage stays `build` until the
+end of a wave, then becomes `code_audit` while you audit that wave. The hold returns only when
+every leaf is ready and audited: an isolated leaf keeps it.
+
 ## 1. Prepare and create parent branches top-down (Rule 5)
 
 1. Run one `git fetch --prune origin`, then call
@@ -18,7 +23,9 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
 3. Do NOT stop unrelated branches for a leaf sub-plan that is `blocked`, `need_review`
    (even when the server holds a reservation on it), or has a draft PR with an open
    question: isolate that leaf and its dependents (never taking over a foreign reservation)
-   so independent branches can still finish.
+   so independent branches can still finish. The server can show `canReserve: true` on a leaf
+   that is blocked or in review: keep it isolated until the suspended build rule of
+   [code-rail.md](code-rail.md) lets it start.
 4. Before launching any `build`, walk every missing parent/group `workBranch` from top to
    bottom (root Plan first, then intermediate groups):
    - The base commit for the root Plan is `origin/<root.targetBranch>`; for each
@@ -30,8 +37,8 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
      verify `git ls-remote --heads origin <name>`, and pick another name on collision so an
      unrelated remote branch is never overwritten or adopted blindly.
    - Push each missing parent branch with `git push origin <baseSha>:refs/heads/<branch>`
-     and record it via `update_item(patch: { git: { workBranch } })` (never send
-     `repository` on a sub-plan).
+     and record it via `update_item(patch: { git: { workBranch } })` with the `ownership` of
+     the hold (never send `repository` on a sub-plan).
 5. **Re-read `manage_build(operation: "delivery", id: rootPlanId)` immediately** after
    recording missing parent branches and BEFORE computing wave 1, because the server keeps
    `canReserve: false` on every leaf while its parent branch is missing.
@@ -53,7 +60,8 @@ Pass the `version_hash` of `SKILL.md` on every Nestor MCP call.
    - If the current client supports native subagents and the calling agent is not already a
      subagent, launch in parallel ONLY `build <sub-plan-slug> --worktree` workers (also
      passing `staging-pending` when requested by the caller; never pass `target:main`, which
-     applies only to the root Plan) for each leaf with `canReserve: true` in the current wave.
+     applies only to the root Plan) for each leaf with `canReserve: true` in the current wave,
+     each with the `ownership` of the hold.
    - Instruct every `build` worker (sequential or parallel) and every chained `audit` run NOT
      to display a parameter frame, since `deliver` invoked it rather than the user directly.
    - Once the wave's builds finish, the root `deliver` agent runs code audits, triage,
@@ -151,11 +159,12 @@ If `A` (earlier in `assemblyOrder`) conflicts with `B` (later in `assemblyOrder`
 - **Within the existing specification (`fix: <observed defect>`):** identify the affected
   leaf sub-plan `S` whose PR is `OPEN` (including a `Staging verification pending` draft
   without `**Open question:**`). Do not resume a prior triage on `S`: have a fresh subagent
-  fix the reported defect on `S`'s branch (ordinary commits, checks rerun, push without
-  force, nothing written in Nestor), re-audit `S` (recording a fresh triage and
-  `## deliver audit cleared` block), propagate to `S`'s transitive dependents per section 4
-  (Rule 8), and re-run the temporary assembly trial per section 5 (Rule 11). If the root
-  Plan is already merged, report so and create a new code item via `spec`.
+  fix the reported defect on `S`'s branch by the step 4 rules of [code-rail.md](code-rail.md)
+  (ordinary commits, checks rerun, push without force, nothing written in Nestor), re-audit
+  `S` (recording a fresh triage and `## deliver audit cleared` block), propagate to `S`'s
+  transitive dependents per section 4 (Rule 8), and re-run the temporary assembly trial per
+  section 5 (Rule 11). If the root Plan is already merged, report so and create a new code
+  item via `spec`.
 - **Behavior-changing fix:** add the new code Task inside the affected leaf sub-plan or
   create a new own-git leaf sub-plan for cross-cutting changes — never add a direct code
   Task to the grouping Plan (forbidden by non-mixed structure). Once `spec` and `audit`
