@@ -43,11 +43,17 @@ SCRIPT_NAMES = (
 
 
 class RepositoryValidation(unittest.TestCase):
+    template = None
+
+    @classmethod
+    def drop_template(cls):
+        cls.template.cleanup()
+        cls.template = None
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="marketplace-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "repo"
-        self.root.mkdir()
         self.bin = Path(self.temp.name) / "bin"
         self.bin.mkdir()
         self.claude = self.bin / "claude"
@@ -69,6 +75,20 @@ class RepositoryValidation(unittest.TestCase):
             GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
             CI="false", PYTHONDONTWRITEBYTECODE="1",
         )
+        self.release = "plugins/demo/plugin-release.json"
+        self.skill = "plugins/demo/skills/example/SKILL.md"
+        cls = type(self)
+        if cls.template is None:
+            self.build_repository()
+            cls.template = tempfile.TemporaryDirectory(prefix="marketplace-template-")
+            cls.addClassCleanup(cls.drop_template)
+            shutil.copytree(self.root, Path(cls.template.name) / "repo", symlinks=True)
+        else:
+            shutil.copytree(Path(cls.template.name) / "repo", self.root, symlinks=True)
+        self.base = self.git("rev-parse", "HEAD").stdout.strip()
+
+    def build_repository(self):
+        self.root.mkdir()
         for directory in (".githooks", "scripts"):
             (self.root / directory).mkdir()
         for source in (ROOT / ".githooks").iterdir():
@@ -101,9 +121,7 @@ class RepositoryValidation(unittest.TestCase):
         self.json("plugins/demo/.antigravity-plugin/plugin.json", {
             "name": "demo", "version": "1.0.0", "skills": "./skills/",
         })
-        self.release = "plugins/demo/plugin-release.json"
         self.json(self.release, {"version": "1.0.0", "version_hash": "0123456789abcdef", "changelog": "Initial release"})
-        self.skill = "plugins/demo/skills/example/SKILL.md"
         self.write_skill()
         self.write("plugins/demo/rules/a.md", "a\n")
         self.write("plugins/demo/rules/b.md", "b\n")
@@ -112,9 +130,9 @@ class RepositoryValidation(unittest.TestCase):
         self.git("config", "user.email", "fixture@example.invalid")
         self.git("config", "commit.gpgsign", "false")
         self.git("config", "core.hooksPath", ".githooks")
+        self.git("config", "maintenance.auto", "false")
         self.commit("initial")
-        self.base = self.git("rev-parse", "HEAD").stdout.strip()
-        self.git("update-ref", "refs/remotes/origin/main", self.base)
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
 
     def write(self, path, text):
         target = self.root / path

@@ -16,6 +16,10 @@ POWERSHELL = os.environ.get('NESTOR_TEST_INSTALLER') == 'powershell'
 # Keys sent to the setup menu; each answer is followed by Enter.
 DOWN = '\x1b[B'
 ESCAPE = '\x1b'
+DOUBLE_SHEBANG = '#!/usr/bin/env -S python3 -S\n'
+ATTACH_TERMINAL = ('import fcntl, os, sys, termios\n'
+                   'fcntl.ioctl(0, termios.TIOCSCTTY, 0)\n'
+                   'os.execvp(sys.argv[1], sys.argv[1:])\n')
 
 
 @unittest.skipIf(os.name == 'nt' and not POWERSHELL, 'Bash is tested on macOS, Linux and WSL')
@@ -38,13 +42,16 @@ class Installer(unittest.TestCase):
         else:
             for client in ('codex', 'claude', 'cursor-agent'):
                 path = self.bin / client
-                path.write_text('#!/usr/bin/env python3\n' + fixture.split('\n', 1)[1])
+                path.write_text(DOUBLE_SHEBANG + fixture.split('\n', 1)[1])
                 path.chmod(0o755)
             menu = (ROOT / 'tests/fixtures/gum.py').read_text(encoding='utf-8')
-            (self.bin / 'gum').write_text('#!/usr/bin/env python3\n' + menu.split('\n', 1)[1])
+            (self.bin / 'gum').write_text(DOUBLE_SHEBANG + menu.split('\n', 1)[1])
             (self.bin / 'gum').chmod(0o755)
+            quick_sleep = self.bin / 'sleep'
+            quick_sleep.write_text(f'#!/bin/sh\nexec "{shutil.which("sleep")}" 0.02\n')
+            quick_sleep.chmod(0o755)
             git = self.bin / 'git'
-            git.write_text('#!/usr/bin/env python3\n'
+            git.write_text(DOUBLE_SHEBANG +
                            'import os, shutil, sys\n'
                            'from pathlib import Path\n'
                            'if sys.argv[1] != "clone": sys.exit(1)\n'
@@ -55,7 +62,7 @@ class Installer(unittest.TestCase):
             git.chmod(0o755)
             for opener in ('open', 'xdg-open'):
                 double = self.bin / opener
-                double.write_text('#!/usr/bin/env python3\n'
+                double.write_text(DOUBLE_SHEBANG +
                                   'import json, os, sys\n'
                                   'with open(os.environ["NESTOR_TEST_LOG"], "a") as handle:\n'
                                   '    handle.write(json.dumps([os.path.basename(sys.argv[0]), *sys.argv[1:]]) + "\\n")\n')
@@ -107,16 +114,18 @@ class Installer(unittest.TestCase):
 
     def run_interactive(self, command, responses):
         import pty
-        pid, terminal = pty.fork()
-        if pid == 0:
-            os.execvpe(command[0], command, {**self.env, 'TERM': 'dumb'})
+        terminal, child_terminal = pty.openpty()
+        process = subprocess.Popen([sys.executable, '-S', '-c', ATTACH_TERMINAL, *command],
+                                   env={**self.env, 'TERM': 'dumb'}, stdin=child_terminal,
+                                   stdout=child_terminal, stderr=child_terminal, start_new_session=True)
+        os.close(child_terminal)
         output = bytearray()
         deadline = time.monotonic() + 60
         pending = list(responses)
         try:
             while True:
                 if time.monotonic() >= deadline:
-                    os.killpg(pid, 9)
+                    os.killpg(process.pid, 9)
                     self.fail('Interactive scenario timed out: ' + output.decode(errors='replace'))
                 ready, _, _ = select.select([terminal], [], [], 1)
                 if not ready:
@@ -133,8 +142,36 @@ class Installer(unittest.TestCase):
                     os.write(terminal, (answer + '\n').encode())
         finally:
             os.close(terminal)
-            _, status = os.waitpid(pid, 0)
-        return os.waitstatus_to_exitcode(status), output.decode(errors='replace')
+            status = process.wait()
+        return status, output.decode(errors='replace')
+
+    def limit_path_to_utilities(self, names):
+        utilities = self.root / 'utilities'
+        utilities.mkdir()
+        for name in names:
+            source = shutil.which(name)
+            if source:
+                (utilities / name).symlink_to(source)
+        (utilities / 'codex').symlink_to(self.bin / 'codex')
+        curl = utilities / 'curl'
+        curl.write_text('#!/bin/bash\nprintf \'%s\\n\' "$@" > "$NESTOR_TEST_DOWNLOAD"\n'
+                        'while [ "$#" -gt 0 ]; do\n'
+                        'if [ "$1" = -o ]; then printf invalid > "$2"; exit 0; fi\nshift\ndone\nexit 1\n')
+        curl.chmod(0o755)
+        uname = utilities / 'uname'
+        uname.write_text('#!/bin/bash\n[ "$1" = -m ] && echo "$NESTOR_TEST_MACHINE" || echo "$NESTOR_TEST_SYSTEM"\n')
+        uname.chmod(0o755)
+        temporary = self.root / 'temporary'
+        temporary.mkdir()
+        self.download = self.root / 'download'
+        self.env.update(PATH=str(utilities), TMPDIR=str(temporary), NESTOR_TEST_DOWNLOAD=str(self.download))
+
+    def assert_rejected_download(self, code, output, url):
+        self.assertEqual(code, 1, output)
+        self.assertIn('SHA-256', output)
+        self.assertIn(url, self.download.read_text().splitlines())
+        self.assertEqual(list((self.root / 'temporary').iterdir()), [])
+        self.assertEqual(self.calls(), [])
 
     def test_connected_clients_succeed_without_login_or_configuration_changes(self):
         for client in ('codex', 'claude'):
@@ -326,26 +363,16 @@ class Installer(unittest.TestCase):
 
     @unittest.skipIf(POWERSHELL or os.name == 'nt', 'The menu tool is downloaded by the Bash wizard')
     def test_downloaded_menu_tool_with_wrong_checksum_is_never_executed(self):
-        utilities = self.root / 'utilities'
-        utilities.mkdir()
-        for name in ('uname', 'mktemp', 'mkdir', 'rm', 'sha256sum', 'shasum', 'jq', 'env', 'python3'):
-            source = shutil.which(name)
-            if source:
-                (utilities / name).symlink_to(source)
-        (utilities / 'codex').symlink_to(self.bin / 'codex')
-        curl = utilities / 'curl'
-        curl.write_text('#!/bin/bash\nwhile [ "$#" -gt 0 ]; do\n'
-                        'if [ "$1" = -o ]; then printf invalid > "$2"; exit 0; fi\nshift\ndone\nexit 1\n')
-        curl.chmod(0o755)
-        self.env['PATH'] = str(utilities)
-        temporary = self.root / 'temporary'
-        temporary.mkdir()
-        self.env['TMPDIR'] = str(temporary)
-        code, output = self.run_interactive(self.command(None, ()), [])
-        self.assertEqual(code, 1, output)
-        self.assertIn('SHA-256', output)
-        self.assertEqual(list(temporary.iterdir()), [])
-        self.assertEqual(self.calls(), [])
+        self.limit_path_to_utilities(('mktemp', 'mkdir', 'rm', 'sha256sum', 'shasum', 'jq', 'env', 'python3'))
+        version = re.search(r'^gum_version=(\S+)$', (ROOT / 'install.sh').read_text(encoding='utf-8'), re.MULTILINE).group(1)
+        for system, machine, asset in (('Darwin', 'arm64', 'Darwin_arm64'), ('Darwin', 'x86_64', 'Darwin_x86_64'),
+                                       ('Linux', 'aarch64', 'Linux_arm64'), ('Linux', 'arm64', 'Linux_arm64'),
+                                       ('Linux', 'x86_64', 'Linux_x86_64')):
+            with self.subTest(system=system, machine=machine):
+                self.env.update(NESTOR_TEST_SYSTEM=system, NESTOR_TEST_MACHINE=machine)
+                code, output = self.run_interactive(self.command(None, ()), [])
+                self.assert_rejected_download(code, output, 'https://github.com/charmbracelet/gum/releases/download/'
+                                              f'v{version}/gum_{version}_{asset}.tar.gz')
 
     @unittest.skipIf(POWERSHELL, 'The uninstall wizard is the Bash entry point')
     def test_uninstall_removes_only_the_selected_native_plugin(self):
@@ -408,17 +435,22 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn('Nestor removed from Cursor', output)
 
-    def test_failed_checks_never_report_complete(self):
+    def check_failed_checks_never_report_complete(self, client):
         cases = [{'connected': False}, {'disabled_skill': True}, {'enabled': False},
                  {'url': 'https://other.example/mcp'}, {'invalid_json': True},
                  {'installed': False}, {'network_failure': True}, {'missing_server': True}]
-        for client in ('codex', 'claude'):
-            for state in cases:
-                with self.subTest(client=client, state=state):
-                    result = self.run_installer(client, state)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertNotIn('Installation complete', result.stdout)
+        for state in cases:
+            with self.subTest(client=client, state=state):
+                result = self.run_installer(client, state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn('Installation complete', result.stdout)
         self.assert_no_mutations()
+
+    def test_failed_codex_checks_never_report_complete(self):
+        self.check_failed_checks_never_report_complete('codex')
+
+    def test_failed_claude_checks_never_report_complete(self):
+        self.check_failed_checks_never_report_complete('claude')
 
     def test_codex_requires_discovered_tools_in_object_or_array(self):
         for as_array in (False, True):
@@ -479,34 +511,39 @@ function Invoke-WebRequest {
                     self.assertTrue(result.stderr.strip())
         self.assert_no_mutations()
 
-    def test_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
-        for client in ('codex', 'claude'):
-            cases = [{'tools_error': 'offline'}]
-            cases.append({'runtime_status': 'failed'} if client == 'codex' else {'offline': True})
-            for failure in cases:
-                for options in (('--check',), ()):
-                    with self.subTest(client=client, failure=failure, options=options):
-                        state = {**failure, 'installed': bool(options), 'marketplace': bool(options),
-                                 'other_settings': ['keep']}
-                        result = self.run_installer(client, state, options)
-                        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-                        self.assertIn('Nestor is installed — finish connecting your account', result.stdout,
-                                      result.stderr + repr(self.calls()))
-                        self.assertIn('Try again:', result.stdout)
-                        self.assertIn('If you are asked to sign in afterward', result.stdout)
-                        server = 'nestor' if client == 'codex' else 'plugin:nestor:nestor'
-                        self.assertIn(client + ' mcp login ' + server, result.stdout)
-                        self.assertTrue(result.stderr.strip())
-                        saved = json.loads(self.state.read_text())
-                        self.assertTrue(saved['installed'])
-                        self.assertEqual(saved['other_settings'], ['keep'])
-                        self.assertFalse(any('login' in call and '--help' not in call for call in self.calls()))
-                        for key in failure:
-                            saved.pop(key)
-                        self.log.write_text('')
-                        resumed = self.run_installer(client, saved, ())
-                        self.assertEqual(resumed.returncode, 0, resumed.stderr)
-                        self.assert_no_mutations()
+    def check_connection_failure_keeps_plugin_and_prints_retry_without_login(self, client):
+        cases = [{'tools_error': 'offline'}]
+        cases.append({'runtime_status': 'failed'} if client == 'codex' else {'offline': True})
+        for failure in cases:
+            for options in (('--check',), ()):
+                with self.subTest(client=client, failure=failure, options=options):
+                    state = {**failure, 'installed': bool(options), 'marketplace': bool(options),
+                             'other_settings': ['keep']}
+                    result = self.run_installer(client, state, options)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn('Nestor is installed — finish connecting your account', result.stdout,
+                                  result.stderr + repr(self.calls()))
+                    self.assertIn('Try again:', result.stdout)
+                    self.assertIn('If you are asked to sign in afterward', result.stdout)
+                    server = 'nestor' if client == 'codex' else 'plugin:nestor:nestor'
+                    self.assertIn(client + ' mcp login ' + server, result.stdout)
+                    self.assertTrue(result.stderr.strip())
+                    saved = json.loads(self.state.read_text())
+                    self.assertTrue(saved['installed'])
+                    self.assertEqual(saved['other_settings'], ['keep'])
+                    self.assertFalse(any('login' in call and '--help' not in call for call in self.calls()))
+                    for key in failure:
+                        saved.pop(key)
+                    self.log.write_text('')
+                    resumed = self.run_installer(client, saved, ())
+                    self.assertEqual(resumed.returncode, 0, resumed.stderr)
+                    self.assert_no_mutations()
+
+    def test_codex_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
+        self.check_connection_failure_keeps_plugin_and_prints_retry_without_login('codex')
+
+    def test_claude_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
+        self.check_connection_failure_keeps_plugin_and_prints_retry_without_login('claude')
 
     def test_native_command_failures_keep_bounded_stderr(self):
         native_error = 'omitted native header\n' + 'detail\n' * 14 + 'fatal: accès au dépôt refusé'
@@ -745,26 +782,15 @@ function Invoke-WebRequest {
 
     @unittest.skipIf(POWERSHELL, 'PowerShell has a built-in JSON parser')
     def test_downloaded_json_parser_with_wrong_checksum_is_never_executed(self):
-        utilities = self.root / 'utilities'
-        utilities.mkdir()
-        for name in ('uname', 'mktemp', 'rm', 'sha256sum', 'shasum'):
-            source = shutil.which(name)
-            if source:
-                (utilities / name).symlink_to(source)
-        (utilities / 'codex').symlink_to(self.bin / 'codex')
-        curl = utilities / 'curl'
-        curl.write_text('#!/bin/bash\nwhile [ "$#" -gt 0 ]; do\n'
-                        'if [ "$1" = -o ]; then printf invalid > "$2"; exit 0; fi\nshift\ndone\nexit 1\n')
-        curl.chmod(0o755)
-        self.env['PATH'] = str(utilities)
-        temporary = self.root / 'temporary'
-        temporary.mkdir()
-        self.env['TMPDIR'] = str(temporary)
-        result = self.run_installer()
-        self.assertEqual(result.returncode, 1)
-        self.assertIn('SHA-256', result.stderr)
-        self.assertEqual(list(temporary.iterdir()), [])
-        self.assertEqual(self.calls(), [])
+        self.limit_path_to_utilities(('mktemp', 'rm', 'sha256sum', 'shasum'))
+        for system, machine, asset in (('Darwin', 'arm64', 'jq-macos-arm64'), ('Darwin', 'x86_64', 'jq-macos-amd64'),
+                                       ('Linux', 'aarch64', 'jq-linux-arm64'), ('Linux', 'arm64', 'jq-linux-arm64'),
+                                       ('Linux', 'x86_64', 'jq-linux-amd64')):
+            with self.subTest(system=system, machine=machine):
+                self.env.update(NESTOR_TEST_SYSTEM=system, NESTOR_TEST_MACHINE=machine)
+                result = self.run_installer()
+                self.assert_rejected_download(result.returncode, result.stderr,
+                                              f'https://github.com/jqlang/jq/releases/download/jq-1.8.1/{asset}')
 
     @unittest.skipIf(os.name == 'nt', 'Interactive terminal scenarios run on macOS and Linux')
     def test_oauth_acceptance_refusal_and_report_use_one_native_login(self):
