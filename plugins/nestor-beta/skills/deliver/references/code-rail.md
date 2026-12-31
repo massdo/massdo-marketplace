@@ -2,7 +2,7 @@
 
 Read this reference when running steps 1–4 of the code rail in `SKILL.md`. It holds the
 procedural detail for starting-point routing, specification handoff, build subagent
-invocation, code-audit fixes, and post-delivery corrections.
+invocation, code-audit fixes, post-delivery corrections, and the chain to `ship`.
 
 ## Starting-point details
 
@@ -123,3 +123,36 @@ path if known, the `executionId` of the hold, and these rules:
 
 An agent that cannot launch a subagent (because its client has none or it is already a
 subagent) performs the build and corrections in this conversation.
+
+## Chain `ship`
+
+Only when the person typed the `ship` parameter (`SKILL.md`, `## Invocation`). Wait until every pull
+request of this delivery is ready and audited as asked, and return the hold. Then launch `ship`, or
+`ship yolo` in `yolo`, in this conversation and without its parameter frame. Give it the designation
+of this delivery alone, because `ship` must not merge the other ready pull requests of the
+repository:
+
+- one pull request (standalone Task, flat or legacy root Plan): `<pr> commit:<sha>`, with the
+  current head of the pull request (`headRefOid`). Read it on GitHub once the audits and the
+  corrections of this delivery are finished, because a correction can follow the last audit;
+- several pull requests (own-git sub-plans): `plan:<slug> tree:<treeSha>`, with the root Plan and the
+  tree that the last assembly trial recorded ([sub-plans.md](sub-plans.md), section 5).
+
+**`main` moved.** When `merge` answers that `main` moved since that designation, `ship` retries once:
+
+- one pull request: update its branch with `main`, without force, run the repository's checks again
+  and designate its new head;
+- several pull requests: touch no branch. Redo the assembly trial of
+  [sub-plans.md](sub-plans.md) (section 5) on the new `main`, in a temporary worktree and without its
+  conflict handling, run the repository's checks there and designate the new `HEAD^{tree}`.
+
+A conflict, a failed check or a second move of `main` stops: say it to the person.
+
+An open question, a remaining defect, a failed audit, an isolated leaf or a
+`Staging verification pending` draft stops the chain before `ship`: finish as without the
+parameter, and say why `ship` did not start.
+
+An acceptance that counts as completed ("Starting-point details") does not stop it. `ship` shows the
+person the result to accept. `ship yolo` leaves that pull request out
+([the delivery closure](../../nestor-beta/references/delivery-closure.md), section 3). It stops there,
+before `release` and `deploy`, and says so.

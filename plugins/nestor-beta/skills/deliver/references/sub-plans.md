@@ -140,8 +140,9 @@ and push before their own dependents are updated):
 
 Before finishing (when all runnable leaves are cleared), simulate bottom-up assembly in
 `delivery.assemblyOrder` inside a clean temporary worktree detached at
-`origin/<root.targetBranch>`. Push nothing, and always remove the temporary worktree
-afterwards.
+`origin/<root.targetBranch>`. Push nothing. When every leaf is in and the trial passes, record
+the tree of the assembled commit (`git rev-parse HEAD^{tree}`): it is the `<treeSha>` that
+designates this delivery, and a later trial replaces it. Then always remove the temporary worktree.
 
 If `A` (earlier in `assemblyOrder`) conflicts with `B` (later in `assemblyOrder`):
 
@@ -177,5 +178,7 @@ If `A` (earlier in `assemblyOrder`) conflicts with `B` (later in `assemblyOrder`
 `deliver` NEVER opens the root Plan's PR, NEVER merges any PR, and NEVER runs an extra
 audit on the assembled root Plan (full CI verifies it during `merge` / `ship`). Close with a
 per-sub-plan summary in `delivery.assemblyOrder`: Nestor item citation, PR link, status,
-position in the order, audit points set aside, and any blockers — then point to `ship` when
-targeting `main`.
+position in the order, audit points set aside, and any blockers. When every leaf is delivered,
+also give the designation of this exact delivery, `plan:<slug> tree:<treeSha>` (section 5), with or
+without the `ship` parameter. Then point to `ship` when targeting `main`, or chain it when the
+person typed `ship` ([code-rail.md](code-rail.md), "Chain `ship`").

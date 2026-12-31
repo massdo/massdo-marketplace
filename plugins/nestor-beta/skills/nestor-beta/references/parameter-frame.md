@@ -43,11 +43,13 @@ Example (`deliver` with `yolo`, `paralèle` corrected to `PARALLEL`, and `target
 ┗━━━━━━━━━━━━━━━━━━
 ```
 
-Example (`ship` with `yolo`, directly above the workflow title line on launch):
+Example (`ship` with two pull requests and `yolo`, directly above the workflow title line on launch):
 
 ```text
 ┏━ SHIP ━━━━━━━━━━━
+┃ PR #12, #16
 ┃ 🟥 YOLO
+┃ ⬜ a̶l̶l̶
 ┃ ⬜ l̶i̶s̶t̶
 ┗━━━━━━━━━━━━━━━━━━
 
@@ -66,7 +68,7 @@ mapping in every skill and on every launch:
 | `🟩` | `PARALLEL` |
 | `🟪` | `TARGET` |
 | `🟧` | `AUDIT` (model, effort, CLI, audit plan) |
-| `🟨` | Every other parameter (`FIX`, `LIST`, `PROJECT`, `SINCE`, `HUMAN-GO`, `STAGING-PENDING`, `ADVISOR`, `COMMIT`, `TREE`, `RUNBOOK`) |
+| `🟨` | Every other parameter (`FIX`, `SHIP`, `LIST`, `ALL`, `PROJECT`, `SINCE`, `HUMAN-GO`, `STAGING-PENDING`, `ADVISOR`, `COMMIT`, `TREE`, `RUNBOOK`) |
 | `⬜` | Active default (not typed by user) or inactive parameter |
 
 ## Line states
@@ -98,7 +100,7 @@ uncolored line directly under the top bar:
 
 - Nestor item: `┃ <slug> (<short title>)` (with a concise title in the conversation's
   language, matching the item's meaning without copying a long title).
-- Pull request: `┃ PR #<n>`.
+- Pull request: `┃ PR #<n>`. Several pull requests share the line: `┃ PR #<n>, #<m>`.
 - Reference not found during minimal lookup: fall back to the raw reference (`┃ <ref>`)
   and let the skill's own flow report or handle the missing target.
 - Free-text idea or no target: omit the target line completely.

@@ -17,7 +17,7 @@ only decides which project to read and which tasks to show.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "24f8b954e1f3b500f" }` on every Nestor MCP call.
 
 ## Invocation
 
@@ -103,15 +103,16 @@ show the available work as partial, never as the whole view or as an empty view.
 
 ## Show the hierarchy
 
-Show any active runbook waiting on the user (`needsHuman: true`) **first**, before Plans
-and Tasks. Because `list_items` carries only `needsHuman` on a runbook, call
-`manage_runbook(operation: "inspect")` on those waiting runbooks (capped at the first five)
-to read `waitingSteps`, `agreements`, `blockage`, `next`, and `steps` — inspecting active
-`steps` entries with `createsResource` (`billedOverTime: true` with `cleanupWithinDays`)
-whose matching `cleanup` step is not `done` and whose open or started non-`not_done`
-attempt has exceeded `cleanupWithinDays` — and present the exact reason waiting on the
-user: pending human gesture, overdue external wait, pending agreement, overdue paid
-resource, or automatic blockage (pointing to `/nestor-beta:deliver <slug>` when resuming).
+Show any active runbook waiting on the user (`needsHuman: true`) **first**, before Plans and Tasks.
+Because `list_items` carries only `needsHuman` on a runbook, call
+`manage_runbook(operation: "inspect")` on those waiting runbooks (capped at the first five) to read
+`pullRequestBoundary`, `waitingSteps`, `agreements`, `blockage`, `next`, and `steps` — inspecting
+active `steps` entries with `createsResource` (`billedOverTime: true` with `cleanupWithinDays`)
+whose matching `cleanup` step is not `done` and whose open or started non-`not_done` attempt has
+exceeded `cleanupWithinDays` — and present the exact reason waiting on the user: pending human
+gesture, audited pull request that waits for `ship`, overdue external wait, pending agreement,
+overdue paid resource, or automatic blockage. To resume it, point to `/nestor-beta:ship <slug>`
+when `pullRequestBoundary` is `reached`, and to `/nestor-beta:deliver <slug>` otherwise.
 
 After reading the pages, group each item by its explicit relation:
 

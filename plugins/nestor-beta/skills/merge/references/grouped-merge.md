@@ -7,6 +7,9 @@ itself, and one PR can be reverted alone. A squash or a rebase breaks all of tha
 
 ## Who goes in
 
+The candidates are the chosen PRs and the ones they need
+([the pull request selection](../../nestor-beta/references/pull-request-selection.md)).
+
 Every candidate that is ready or "ready once …", whatever its risk, after all the checks of
 section 2: GitHub marks the originals as merged even when their own protections are not met, so
 nothing else catches a missing review or a wrong footer. Its own CI, when only waiting, to launch or
@@ -17,6 +20,9 @@ before proposing or pushing; on `"one by one"`, still assemble each plan tree in
 first (never merge a leaf sub-plan directly into `main`), then merge the root PR and standalone
 PRs one by one.
 
+A stacked PR never joins the group that holds its base. It follows alone, once its base is on `main`
+(section 3 of the selection).
+
 Do not group, say why in one sentence and merge one by one when the repository refuses merge
 commits, its merge command squashes or rebases, `main` has a merge queue, or its instructions forbid
 it. When `main` requires reviews, the grouped PR waits for its own; with `yolo`, which waits for
@@ -26,7 +32,8 @@ Recognize an existing grouped PR opened earlier by checking three signals togeth
 prefix (`merge/group-…` or legacy `ship/group-…`), the `#N` original PR references listed in its
 description, and Git ancestry (`git merge-base --is-ancestor <headRefOid> <grouped head>`). Such a
 grouped PR is never a candidate for a new group: propose to merge it if every original head is still
-in it and its CI did not fail, else to replace it.
+in it and its CI did not fail, else to replace it. When it holds a PR that is not a candidate, section
+6 of the selection applies instead: never merge it.
 
 ## Try it, then propose
 
@@ -35,9 +42,11 @@ in it and its CI did not fail, else to replace it.
    `git merge --no-ff -m "Merge pull request #N" <headRefOid>`. Push nothing, keep the hooks enabled,
    and remove the worktree.
 2. A PR that conflicts leaves the group (`git merge --abort`), and its State names the PR it
-   conflicts with. Fewer than two PRs left: no group.
+   conflicts with. It is then not ready, and section 4 of the selection says what happens to the
+   others. Fewer than two PRs left: no group.
 3. Except with `yolo`, open with the workflow header (`MERGE WORKFLOW` alone, or `ship`'s
-   `## Header` when `called by ship`), then propose, naming every PR in order:
+   `## Header` when `called by ship`) and the lines of section 7 of the selection, then propose,
+   naming every PR in order:
 
 ```text
 ## ▶ PROPOSED ACTION

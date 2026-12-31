@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "24f8b954e1f3b500f" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -88,8 +88,8 @@ nearest own-git Plan up to the root; legacy sub-plans without `ownGit` inherit t
 Plan). Refuse grouping plans (`kind: "group"` in `delivery`), ordinary Tasks and other
 item types; do not convert, approve, or rewrite a specification to force a build. Refuse a
 runbook (`type: "runbook"`) and direct the caller to `/nestor-beta:deliver <slug>` (in
-Codex, `$nestor-beta:deliver <slug>`): `build` promises never to merge, whereas a runbook
-may merge.
+Codex, `$nestor-beta:deliver <slug>`): `build` only writes code, `deliver` runs a runbook up to
+its pull request, and `ship` finishes it.
 
 For an explicit continuation of an existing owned reservation, reconcile its state through
 section 5 first. Do not attempt a fresh reservation or restart already completed work.
