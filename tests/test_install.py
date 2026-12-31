@@ -16,6 +16,7 @@ POWERSHELL = os.environ.get('NESTOR_TEST_INSTALLER') == 'powershell'
 # Keys sent to the setup menu; each answer is followed by Enter.
 DOWN = '\x1b[B'
 ESCAPE = '\x1b'
+DOUBLE_SHEBANG = '#!/usr/bin/env -S python3 -S\n'
 
 
 @unittest.skipIf(os.name == 'nt' and not POWERSHELL, 'Bash is tested on macOS, Linux and WSL')
@@ -38,13 +39,16 @@ class Installer(unittest.TestCase):
         else:
             for client in ('codex', 'claude', 'cursor-agent'):
                 path = self.bin / client
-                path.write_text('#!/usr/bin/env python3\n' + fixture.split('\n', 1)[1])
+                path.write_text(DOUBLE_SHEBANG + fixture.split('\n', 1)[1])
                 path.chmod(0o755)
             menu = (ROOT / 'tests/fixtures/gum.py').read_text(encoding='utf-8')
-            (self.bin / 'gum').write_text('#!/usr/bin/env python3\n' + menu.split('\n', 1)[1])
+            (self.bin / 'gum').write_text(DOUBLE_SHEBANG + menu.split('\n', 1)[1])
             (self.bin / 'gum').chmod(0o755)
+            quick_sleep = self.bin / 'sleep'
+            quick_sleep.write_text(f'#!/bin/sh\nexec "{shutil.which("sleep")}" 0.02\n')
+            quick_sleep.chmod(0o755)
             git = self.bin / 'git'
-            git.write_text('#!/usr/bin/env python3\n'
+            git.write_text(DOUBLE_SHEBANG +
                            'import os, shutil, sys\n'
                            'from pathlib import Path\n'
                            'if sys.argv[1] != "clone": sys.exit(1)\n'
@@ -55,7 +59,7 @@ class Installer(unittest.TestCase):
             git.chmod(0o755)
             for opener in ('open', 'xdg-open'):
                 double = self.bin / opener
-                double.write_text('#!/usr/bin/env python3\n'
+                double.write_text(DOUBLE_SHEBANG +
                                   'import json, os, sys\n'
                                   'with open(os.environ["NESTOR_TEST_LOG"], "a") as handle:\n'
                                   '    handle.write(json.dumps([os.path.basename(sys.argv[0]), *sys.argv[1:]]) + "\\n")\n')
@@ -408,17 +412,22 @@ class Installer(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn('Nestor removed from Cursor', output)
 
-    def test_failed_checks_never_report_complete(self):
+    def check_failed_checks_never_report_complete(self, client):
         cases = [{'connected': False}, {'disabled_skill': True}, {'enabled': False},
                  {'url': 'https://other.example/mcp'}, {'invalid_json': True},
                  {'installed': False}, {'network_failure': True}, {'missing_server': True}]
-        for client in ('codex', 'claude'):
-            for state in cases:
-                with self.subTest(client=client, state=state):
-                    result = self.run_installer(client, state)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertNotIn('Installation complete', result.stdout)
+        for state in cases:
+            with self.subTest(client=client, state=state):
+                result = self.run_installer(client, state)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn('Installation complete', result.stdout)
         self.assert_no_mutations()
+
+    def test_failed_codex_checks_never_report_complete(self):
+        self.check_failed_checks_never_report_complete('codex')
+
+    def test_failed_claude_checks_never_report_complete(self):
+        self.check_failed_checks_never_report_complete('claude')
 
     def test_codex_requires_discovered_tools_in_object_or_array(self):
         for as_array in (False, True):
@@ -479,34 +488,39 @@ function Invoke-WebRequest {
                     self.assertTrue(result.stderr.strip())
         self.assert_no_mutations()
 
-    def test_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
-        for client in ('codex', 'claude'):
-            cases = [{'tools_error': 'offline'}]
-            cases.append({'runtime_status': 'failed'} if client == 'codex' else {'offline': True})
-            for failure in cases:
-                for options in (('--check',), ()):
-                    with self.subTest(client=client, failure=failure, options=options):
-                        state = {**failure, 'installed': bool(options), 'marketplace': bool(options),
-                                 'other_settings': ['keep']}
-                        result = self.run_installer(client, state, options)
-                        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
-                        self.assertIn('Nestor is installed — finish connecting your account', result.stdout,
-                                      result.stderr + repr(self.calls()))
-                        self.assertIn('Try again:', result.stdout)
-                        self.assertIn('If you are asked to sign in afterward', result.stdout)
-                        server = 'nestor' if client == 'codex' else 'plugin:nestor:nestor'
-                        self.assertIn(client + ' mcp login ' + server, result.stdout)
-                        self.assertTrue(result.stderr.strip())
-                        saved = json.loads(self.state.read_text())
-                        self.assertTrue(saved['installed'])
-                        self.assertEqual(saved['other_settings'], ['keep'])
-                        self.assertFalse(any('login' in call and '--help' not in call for call in self.calls()))
-                        for key in failure:
-                            saved.pop(key)
-                        self.log.write_text('')
-                        resumed = self.run_installer(client, saved, ())
-                        self.assertEqual(resumed.returncode, 0, resumed.stderr)
-                        self.assert_no_mutations()
+    def check_connection_failure_keeps_plugin_and_prints_retry_without_login(self, client):
+        cases = [{'tools_error': 'offline'}]
+        cases.append({'runtime_status': 'failed'} if client == 'codex' else {'offline': True})
+        for failure in cases:
+            for options in (('--check',), ()):
+                with self.subTest(client=client, failure=failure, options=options):
+                    state = {**failure, 'installed': bool(options), 'marketplace': bool(options),
+                             'other_settings': ['keep']}
+                    result = self.run_installer(client, state, options)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn('Nestor is installed — finish connecting your account', result.stdout,
+                                  result.stderr + repr(self.calls()))
+                    self.assertIn('Try again:', result.stdout)
+                    self.assertIn('If you are asked to sign in afterward', result.stdout)
+                    server = 'nestor' if client == 'codex' else 'plugin:nestor:nestor'
+                    self.assertIn(client + ' mcp login ' + server, result.stdout)
+                    self.assertTrue(result.stderr.strip())
+                    saved = json.loads(self.state.read_text())
+                    self.assertTrue(saved['installed'])
+                    self.assertEqual(saved['other_settings'], ['keep'])
+                    self.assertFalse(any('login' in call and '--help' not in call for call in self.calls()))
+                    for key in failure:
+                        saved.pop(key)
+                    self.log.write_text('')
+                    resumed = self.run_installer(client, saved, ())
+                    self.assertEqual(resumed.returncode, 0, resumed.stderr)
+                    self.assert_no_mutations()
+
+    def test_codex_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
+        self.check_connection_failure_keeps_plugin_and_prints_retry_without_login('codex')
+
+    def test_claude_connection_failure_keeps_plugin_and_prints_retry_without_login(self):
+        self.check_connection_failure_keeps_plugin_and_prints_retry_without_login('claude')
 
     def test_native_command_failures_keep_bounded_stderr(self):
         native_error = 'omitted native header\n' + 'detail\n' * 14 + 'fatal: accès au dépôt refusé'

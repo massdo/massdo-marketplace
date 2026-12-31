@@ -2,33 +2,37 @@
 import json
 import os
 import sys
-from pathlib import Path
-from urllib.parse import urlsplit
 
-state_path = Path(os.environ['NESTOR_TEST_STATE'])
-state = json.loads(state_path.read_text())
-client = Path(sys.argv[0]).name
+
+def read_json(*parts):
+    with open(os.path.join(*parts), encoding='utf-8') as source:
+        return json.load(source)
+
+
+state_path = os.environ['NESTOR_TEST_STATE']
+state = read_json(state_path)
+client = os.path.basename(sys.argv[0])
 args = sys.argv[1:]
 if args[:1] == ['--fixture-client']:
     client, args = args[1], args[2:]
-with Path(os.environ['NESTOR_TEST_LOG']).open('a') as log:
+with open(os.environ['NESTOR_TEST_LOG'], 'a') as log:
     log.write(json.dumps([client, *args]) + '\n')
-plugin_dir = Path(os.environ['NESTOR_TEST_FIXTURE']).resolve().parents[2] / 'plugins/nestor'
-plugin_version = json.loads((plugin_dir / 'plugin-release.json').read_text(encoding='utf-8'))['version']
-endpoint = json.loads((plugin_dir / 'mcp.json').read_text(encoding='utf-8'))['mcpServers']['nestor']['url']
-url = urlsplit(endpoint)
-origin = url.scheme + '://' + url.netloc
-skills = sorted(path.parent.name for path in (plugin_dir / 'skills').glob('*/SKILL.md'))
+plugin_dir = os.path.join(os.path.dirname(os.path.realpath(os.environ['NESTOR_TEST_FIXTURE'])), '../../plugins/nestor')
+plugin_version = read_json(plugin_dir, 'plugin-release.json')['version']
+endpoint = read_json(plugin_dir, 'mcp.json')['mcpServers']['nestor']['url']
+origin = '/'.join(endpoint.split('/')[:3])
+skills = sorted(name for name in os.listdir(os.path.join(plugin_dir, 'skills'))
+                if os.path.isfile(os.path.join(plugin_dir, 'skills', name, 'SKILL.md')))
 installed_skills = state.get('skills', skills)
 
 def save():
-    state_path.write_text(json.dumps(state))
+    with open(state_path, 'w') as target:
+        target.write(json.dumps(state))
 
 
 def cursor_server_configured():
-    config = Path(os.environ['HOME']) / '.cursor/mcp.json'
     try:
-        return 'nestor' in json.loads(config.read_text()).get('mcpServers', {})
+        return 'nestor' in read_json(os.environ['HOME'], '.cursor/mcp.json').get('mcpServers', {})
     except (OSError, ValueError):
         return False
 
@@ -120,7 +124,7 @@ elif args[:3] == ['mcp', 'get', 'nestor']:
     emit({'enabled': True, 'transport': {'url': state.get('url', endpoint)}})
 elif args[:2] == ['app-server', '--stdio']:
     for line in sys.stdin:
-        with Path(os.environ['NESTOR_TEST_LOG']).open('a') as log:
+        with open(os.environ['NESTOR_TEST_LOG'], 'a') as log:
             log.write(json.dumps([client, 'rpc-input', line]) + '\n')
         request = json.loads(line)
         method = request['method']
