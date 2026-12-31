@@ -12,7 +12,7 @@ the English uppercase workflow title.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "27bded9ed569a62cb" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
 
 ## Modes
 
@@ -64,9 +64,9 @@ before work or mutations (title `MERGE`):
 
 - Optional target line: `┃ PR #<n>, #<m>` for the given PRs or `┃ <slug> (<short title>)` for a
   designated Plan (raw `┃ <ref>` if not found; omit without a target).
-- Canonical lines: `🟥 YOLO`, `🟨 ALL`, `🟨 LIST` (`⬜ y̶o̶l̶o̶`, `⬜ a̶l̶l̶`, `⬜ l̶i̶s̶t̶` when inactive). Show
-  `🟨 COMMIT : <sha>`, `🟨 TREE : <treeSha>`, and `🟨 RUNBOOK : <slug> (<stepKey>)` ONLY when
-  typed; never treat `runbook` or `step` as ambiguous words.
+- Canonical lines: `🟥 YOLO`, `🟨 ALL`, `🟨 LIST`, `🟨 COMMIT : <sha>`,
+  `🟨 TREE : <treeSha>` and `🟨 RUNBOOK : <slug> (<stepKey>)` (each one struck when inactive, such as
+  `⬜ a̶l̶l̶`); never treat `runbook` or `step` as ambiguous words.
 - The reference places the frame next to the `MERGE WORKFLOW` title line, and alone in `list`.
 
 ## Consent

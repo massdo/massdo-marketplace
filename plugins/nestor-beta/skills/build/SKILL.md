@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "27bded9ed569a62cb" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -53,12 +53,12 @@ or agent, such as `deliver` or a spawned worker; without a reference, keep only 
 reply `id or task slug is needed to build ! :)` with no frame), display the
 [parameter frame](../nestor-beta/references/parameter-frame.md) immediately at launch before
 Git validation or reservation (title `BUILD`). Perform only minimal read-only reads
-(`get_item` on the reference plus ancestor Plans to read effective `git.targetBranch`).
+(`get_item` on the reference and its ancestor Plans).
 
 - Target line: `┃ <slug> (<short title>)` (raw `┃ <ref>` if not found).
 - Canonical lines: `🟦 WORKTREE` (`⬜ w̶o̶r̶k̶t̶r̶e̶e̶`), `🟪 TARGET` (`prod` typed ->
-  `🟪 TARGET : main`; default `⬜ target : <recorded git.targetBranch> (<default>)` when
-  recorded, otherwise `⬜ t̶a̶r̶g̶e̶t̶`), and `🟨 STAGING-PENDING` (`⬜ s̶t̶a̶g̶i̶n̶g̶-̶p̶e̶n̶d̶i̶n̶g̶`).
+  `🟪 TARGET : main`; default `⬜ target : <recorded git.targetBranch, or the parent's
+  git.workBranch for an own-git sub-plan> (<default>)`, otherwise `⬜ t̶a̶r̶g̶e̶t̶`), and `🟨 STAGING-PENDING` (`⬜ s̶t̶a̶g̶i̶n̶g̶-̶p̶e̶n̶d̶i̶n̶g̶`).
 
 ## 1. Read and prepare before Git
 

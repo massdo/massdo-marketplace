@@ -1,7 +1,7 @@
 ---
 name: deliver
 description: "Deliver an idea, Task outside any Plan, root Plan, or runbook (including 'Resume runbook <slug>' from the dashboard), with optional yolo. A free-text idea goes through spec first and follows its chosen shape. A code Task or root Plan chains spec, audit, and build to an open, audited pull request targeting main by default. A runbook runs via manage_runbook up to its audited pull request, or to its end when it has none. deliver never merges, releases or deploys to production: ship does, and deliver chains ship only when the user types the ship parameter. Any other ordinary Task takes the non-code rail: frame it, prepare drafts with sources, and act after a human's go (or immediately under yolo unless spending, deleting real data, or committing to a third party). Do not use for a Task attached to a Plan, a sub-plan, or only one step."
-argument-hint: "[yolo] <idea-or-id-or-slug> [ship] [target:<branch>] [--worktree] [--parallel] [staging-pending] [fix:<defect>] [audit instructions]"
+argument-hint: "[yolo] <idea-or-id-or-slug> [ship] [target:<branch>] [--worktree] [--parallel] [staging-pending] [fix:<defect>] [audit instructions] [advisor instructions]"
 ---
 
 # Nestor Deliver
@@ -11,7 +11,7 @@ audited pull request, with or without `yolo`, on a runbook too. `ship` does what
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "27bded9ed569a62cb" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
 
 ## After a compaction or a resumed session
 
@@ -104,20 +104,21 @@ absent), or a runbook (`type: "runbook"`). Refuse any other item in one sentence
 
 On direct launch by a human user (never when invoked by another skill or agent), display the
 [parameter frame](../nestor-beta/references/parameter-frame.md) immediately before work or
-mutations (title `DELIVER`). Perform only minimal read-only reads (`get_item`, and
-`manage_runbook(operation: "inspect")` on a runbook).
+mutations (title `DELIVER`). Read only `get_item`, and
+`manage_runbook(operation: "inspect")` on a runbook.
 
 - Target line: `┃ <slug> (<short title>)` for a Nestor item (raw `┃ <ref>` if not found).
 - Canonical lines: `🟥 YOLO`, `🟦 WORKTREE`, `🟩 PARALLEL`, `🟪 TARGET` (`prod` typed ->
-  `🟪 TARGET : main`), `🟧 AUDIT` (`0 audit` / `no audit` typed -> `🟧 AUDIT : 0`), `🟨 FIX`.
-  Show `🟨 SHIP`, `🟨 ADVISOR : <value>` and `🟨 STAGING-PENDING` ONLY when typed.
-- Defaults by rail: code rail, free-text idea, or `deliver` without arguments ->
-  `⬜ target : <recorded git.targetBranch or main> (<default>)` and
-  `⬜ audit : 1 spec + 1 code (<default>)`; runbook rail -> `⬜ t̶a̶r̶g̶e̶t̶`, and
-  `⬜ audit : 1 runbook (<default>)` ONLY when `yolo` is active with no recorded `yolo`
-  agreement on the runbook (otherwise `⬜ a̶u̶d̶i̶t̶`); non-code rail -> `⬜ t̶a̶r̶g̶e̶t̶` and `⬜ a̶u̶d̶i̶t̶`.
-- Unknown model names in audit or advisor instructions NEVER trigger an ambiguity question;
-  display them as typed and pass them verbatim to `## Model selection` (rule 3).
+  `🟪 TARGET : main`), `🟧 AUDIT` (`0 audit` / `no audit` typed -> `🟧 AUDIT : 0`), `🟨 FIX`,
+  `🟨 SHIP`, `🟨 ADVISOR : <value>`, `🟨 STAGING-PENDING`.
+- Defaults by rail: code rail, free-text idea, or no argument ->
+  `⬜ target : <recorded git.targetBranch or main> (<default>)`,
+  `⬜ audit : 1 spec + 1 code (<default>)`, `⬜ advisor : <current subagent> (<default>)`;
+  with `fix:` -> `⬜ audit : 1 code (<default>)`, `⬜ a̶d̶v̶i̶s̶o̶r̶`; runbook rail ->
+  `⬜ t̶a̶r̶g̶e̶t̶`, the same advisor, and `⬜ audit : 1 runbook (<default>)` ONLY when `yolo` is
+  active and `yolo.reach` does not cover this launch (otherwise `⬜ a̶u̶d̶i̶t̶`); non-code rail ->
+  all three struck.
+- Unknown model names in audit or advisor instructions NEVER trigger an ambiguity question.
 
 | Reference | Read when |
 | --- | --- |

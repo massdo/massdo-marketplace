@@ -35,7 +35,7 @@ takes the non-code rail. Never create a second Task for the idea.
 ## 2. Take the hold
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"parameters":{"yolo":true,"worktree":true,"target":"main"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"parameters":{"yolo":true,"worktree":true,"target":"main"}}}
 ```
 
 - `stage` is the first stage that you expect (section 4). `client` is the kebab-case name of
@@ -65,7 +65,7 @@ of the first launch stay, and that « libère » / "release", then a new launch,
 « reprends » / "take over", replace the execution that you showed:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
 ```
 
 - That answer comes only from the person, after your question. `yolo` never gives it, and
@@ -116,7 +116,7 @@ Record the stage each time it changes, and only then:
 | Non-code rail | `task` |
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 With parallel sub-plans, the stage stays `build` until the end of the wave, then becomes
@@ -129,7 +129,7 @@ other write on it: an autonomous code Task, a root Plan or a runbook, also when 
 during a runbook creates it. `spec` adds those that it creates.
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 The original Task stays held with the Plan or the runbook born from it, even when the
@@ -175,7 +175,7 @@ The parameters live as long as the hold. On the code rail, `ship` therefore star
 command, `ship` or `ship yolo`. On a runbook, `ship` keeps the hold and its parameters until the end.
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 At that moment only, a hold that no longer exists (`NOT_FOUND`) does not prevent the end of the

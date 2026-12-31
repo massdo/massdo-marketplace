@@ -1,5 +1,5 @@
 {
-  "version": "0.45.0",
-  "version_hash": "7bded9ed569a62cb",
-  "changelog": "Nestor keeps the launch parameters of deliver, yolo included, until its end.\nA delivery resumed after a compaction or in a new session keeps the same parameters."
+  "version": "0.45.1",
+  "version_hash": "957dd8139e5d5d69",
+  "changelog": "Show every launch parameter in the skill frames: unused ones struck, defaults with their value, typed ones in color."
 }
