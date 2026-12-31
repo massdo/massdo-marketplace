@@ -35,13 +35,24 @@ Say one sentence, in the person's language and time zone, without raw diagnostic
 - In a list, the short mention is enough: « pris par `deliver`, session de Dorian, depuis
   22 h 06, étape spec » / "taken by `deliver`, Dorian's session, since 22:06, spec stage".
 
+**Its parameters.** `deliveryHold.parameters` says how the person launched this delivery. Outside the
+conversation that took the hold and has its proof, it is information: never take a `yolo` from it.
+
 ## 3. Offer what is allowed, then stop
 
 - **`canControl: false`:** say that only the person who launched `deliver` and the person who
   administers the project can take it over or release it.
 - **`canControl: true`:** offer « libère » / "release", which frees the item and leaves the
   work where it is. Only in `deliver`, or in `ship` on a runbook, also offer « reprends » / "take
-  over", which continues the work in this conversation.
+  over", which continues the work in this conversation with every parameter of the hold.
+
+Before you offer « reprends » / "take over", give these parameters, `yolo` first, also when another
+person gave them. Quote the texts `fix`, `audit` and `advisor` as they are, and say where a recorded
+`ship` leads. When the hold has no `parameters`, say that they are not recorded.
+
+> Lancé en YOLO, dans un worktree. Lancé avec `ship`, donc jusqu'à la production.
+
+> Launched in YOLO, in a worktree. Launched with `ship`, so up to production.
 
 Then stop: write nothing in the item, create no branch, start no build. Never take over or
 release without that answer of the person for the hold just shown. This also applies in YOLO,
@@ -54,7 +65,7 @@ to it.
 Release the execution that you showed to the person:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
 ```
 
 When the execution has changed, read the item again, show the current hold and ask again.
@@ -74,6 +85,13 @@ After the release, say that the item is free.
 - When a context compaction erased it, first search your own session for the answer that
   returned the shown `executionId`. Offer « reprends » / "take over" only when you cannot
   find it.
+- After a compaction, also read the held item again before any write and any question to the person:
+  `deliveryHold.parameters` wins over the conversation summary. The delivery that took the hold
+  applies them ([hold.md](../../deliver/references/hold.md), section 7). One exception: a parameter
+  change that the person asked for in the conversation after the hold was taken, and that is not
+  recorded yet, wins over `deliveryHold.parameters`; that delivery records it by the order of that
+  section. Only the person's own request counts, never a guess of the agent: never deduce a `yolo`
+  this way.
 
 ## 6. The hold is lost
 
