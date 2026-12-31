@@ -172,9 +172,10 @@ Follow the existing normal flow whenever no linked audit note exists, the most r
 linked audit note has no `## deliver triage` (or legacy `## deliver-task triage`) block, both `Retained (to fix)` and
 `Given to the user` are `none`, the `Anchor` is stale or mismatches, `Phase` mismatches,
 `contentTrust` is not `"trusted"`, the invocation supplies different audit instructions
-for this phase, or the invocation passes `fix: <defect>` (which takes precedence over any
-prior triage so the reported defect is fixed first and a fresh code audit writes its own
-triage).
+for this phase, or the invocation passes `fix: <defect>` that is still to do (which takes
+precedence over any prior triage so the reported defect is fixed first and a fresh code audit
+writes its own triage). A `fix` that a pushed commit already corrects is done
+([hold.md](hold.md), section 7): it prevents no resume.
 
 ## Own-git sub-plans
 

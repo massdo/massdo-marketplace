@@ -35,11 +35,17 @@ takes the non-code rail. Never create a second Task for the idea.
 ## 2. Take the hold
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"acquire","id":"9RbK","stage":"spec","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"parameters":{"yolo":true,"worktree":true,"target":"main"}}}
 ```
 
 - `stage` is the first stage that you expect (section 4). `client` is the kebab-case name of
   your client; give `null` for each unknown field of `session`.
+- `parameters` carries each parameter given in the command, as the frame understood it (`prod`
+  becomes `target: "main"`), and nothing for a default value. Without any, send an empty object. A
+  `ship` launched on a runbook sends `ship`, and `yolo` when the person typed it. Section 7 says how
+  long these parameters hold.
+- **Older server.** When `manage_hold` has no `parameters` field, take the hold without it and say in
+  one sentence that the parameters of this launch are not recorded.
 - Keep the returned `ownership` in this conversation. Every later write of `deliver` on held
   work carries it, such as `git.targetBranch`, `git.workBranch`, a status or a body.
 - **Ordinary Task with a linked unfinished runbook:** hold the Task, then add that runbook
@@ -53,11 +59,13 @@ takes the non-code rail. Never create a second Task for the idea.
 ## 3. The item is not free
 
 **Held by another delivery.** Say who holds it and offer the choice of
-[the delivery hold](../../nestor-beta/references/delivery-hold.md), then stop. After « reprends » /
-"take over", replace the execution that you showed:
+[the delivery hold](../../nestor-beta/references/delivery-hold.md), then stop. That question shows the
+parameters of the hold before the answer. When the new command gives other ones, also say that those
+of the first launch stay, and that « libère » / "release", then a new launch, changes them. After
+« reprends » / "take over", replace the execution that you showed:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"takeover","id":"9RbK","stage":"build","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
 ```
 
 - That answer comes only from the person, after your question. `yolo` never gives it, and
@@ -67,6 +75,9 @@ takes the non-code rail. Never create a second Task for the idea.
   runbook answers `NOT_FOUND`.
 - It also covers the inner build and runbook reservations: the takeover has ended them and
   lists them in `releasedReservations`. Do not ask again for them.
+- It accepts every recorded parameter, `yolo` and `ship` included, and `takeover` takes no
+  `parameters`. Say in one sentence which ones apply now, because the frame showed the new command. A
+  recorded `ship` is then chained without being typed again.
 - Then read the requested item again. When it does not show the hold just taken, add it with
   `extend` (section 5) before any other write. When `extend` is refused because the item or a
   part of it is held or reserved elsewhere, this section applies to that hold or reservation,
@@ -105,7 +116,7 @@ Record the stage each time it changes, and only then:
 | Non-code rail | `task` |
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"stage","id":"9RbK","stage":"code_audit","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 With parallel sub-plans, the stage stays `build` until the end of the wave, then becomes
@@ -118,7 +129,7 @@ other write on it: an autonomous code Task, a root Plan or a runbook, also when 
 during a runbook creates it. `spec` adds those that it creates.
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"extend","id":"4W1R","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 The original Task stays held with the Plan or the runbook born from it, even when the
@@ -160,10 +171,61 @@ frees it.
 them in this conversation and returns the hold at the end. On the code rail, return the hold before
 `ship` starts, because `merge` leaves out a Task that a delivery holds.
 
+The parameters live as long as the hold. On the code rail, `ship` therefore starts with its own
+command, `ship` or `ship yolo`. On a runbook, `ship` keeps the hold and its parameters until the end.
+
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
+{"tool":"manage_hold","arguments":{"version_hash":"27bded9ed569a62cb","scope":{"mode":"global"},"operation":"release","id":"9RbK","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-hold-proof"}}}
 ```
 
 At that moment only, a hold that no longer exists (`NOT_FOUND`) does not prevent the end of the
 delivery. Before it, a lost hold stops the delivery at once: write nothing more and push nothing
 more.
+
+## 7. The parameters of the launch
+
+`deliveryHold.parameters` records the command that started this delivery: the flags `yolo`, `ship`,
+`worktree`, `parallel` and `stagingPending`, and the texts `target`, `fix`, `audit` and `advisor`.
+
+**What they are worth.** A parameter read in the hold, `yolo` and `ship` included, counts as the
+command typed by the person only for the conversation that took that hold and has its proof;
+elsewhere it is information, and nobody takes a `yolo` from it. A `deliver` launched for a runbook
+step, a `build`, an auditor and an advisor follow their own request, never these parameters, even
+with a proof that their caller gave them.
+
+**Read them again** after a compaction or a resumed session, before any write and any question to the
+person: `SKILL.md`, the references in use, then the held item.
+
+- `deliveryHold.parameters` wins over the conversation summary. With `yolo` there, apply
+  [yolo.md](yolo.md) instead of asking.
+- One exception: a parameter change that the person asked for in the conversation after the hold was
+  taken, and that is not recorded yet, wins over `deliveryHold.parameters`. Record it by the order
+  below. Only the person's own request counts, never your guess: never deduce a `yolo` this way.
+- Without that field, the parameters are not recorded. Keep what the conversation says and deduce
+  nothing: an absent field says nothing about `yolo`.
+
+**Never change them.** An agent never releases its hold to take another one with other parameters.
+Only the person changes a parameter, by their own request in the conversation. Follow that request at
+once. On a runbook, when the person removes `yolo`, call `manage_runbook(operation: "revoke_yolo")` at
+once, without `ownership`. Do not wait for the end of the open step or of an agent at work: the server
+accepts this call at any time.
+
+Then, between two stages, with no launched agent at work and no open runbook step, record the request
+as a new launch, in this order:
+
+1. `list`: read every root of your hold.
+2. `release`, with the `ownership` of the hold.
+3. `acquire` on the root of the delivery, with the parameters kept and those that the person changes.
+4. `extend` for each other root.
+5. `reserve` the runbook again when it was reserved. When the person adds `yolo`, follow the order of
+   [runbook.md](runbook.md), section 1, up to `grant_yolo`.
+
+The work goes on, on the same branch.
+
+**A `fix` is done once.** When a pushed commit of the pull request already corrects the defect of
+`parameters.fix`, that `fix` is done. Do not correct it again, and go on as without `fix:`, with the
+recorded triage or the code audit. Only a `fix` still to do goes before a recorded triage.
+
+**Limits.** A recorded `yolo` removes no mandatory stop of [yolo.md](yolo.md). It never widens the
+agreement of a runbook to production, except when `ship` is recorded with it or when the person types
+`ship yolo` in the current conversation.

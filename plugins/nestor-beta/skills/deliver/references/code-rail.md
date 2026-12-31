@@ -23,7 +23,7 @@ invocation, code-audit fixes, post-delivery corrections, and the chain to `ship`
 - **Standalone Task:** not started, not reserved, no branch or PR -> step 1 if ordinary or
   unapproved, else step 2 (even if already audited). Completed, not reserved, open PR
   (including `Staging verification pending` draft without `**Open question:**`) -> step 4
-  (with `fix: <defect>`, fix first then audit; if `MERGED`, create a new code item via
+  (with a `fix: <defect>` still to do, fix first then audit; if `MERGED`, create a new code item via
   `spec`; for a behavior change on a standalone Task, create a new code Task via `spec`).
   Approved and unfinished with a work branch or an open PR, not reserved -> step 3 on that
   branch (interrupted build, below). Other states, such as `cancelled`, -> stop.
@@ -100,8 +100,11 @@ again to apply the answer.
 
 ## Step 4: Code-audit and post-delivery correction subagent
 
+A `fix:` is done once: when a pushed commit of the pull request already corrects its defect, go on as
+without `fix:`, with the recorded triage or the code audit ([hold.md](hold.md), section 7).
+
 When code-audit defects are retained, or when delivering a `fix: <observed defect>`
-correction on a completed item with an open PR, launch a fresh subagent given the
+correction still to do on a completed item with an open PR, launch a fresh subagent given the
 reference, the pull request link, the defects to fix, `--worktree` if given, the worktree
 path if known, the `executionId` of the hold, and these rules:
 

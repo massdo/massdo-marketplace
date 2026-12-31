@@ -159,7 +159,7 @@ If `A` (earlier in `assemblyOrder`) conflicts with `B` (later in `assemblyOrder`
 
 ## 6. Post-delivery fixes (`fix:` and behavior changes)
 
-- **Within the existing specification (`fix: <observed defect>`):** identify the affected
+- **Within the existing specification (`fix: <observed defect>` still to do):** identify the affected
   leaf sub-plan `S` whose PR is `OPEN` (including a `Staging verification pending` draft
   without `**Open question:**`). Do not resume a prior triage on `S`: have a fresh subagent
   fix the reported defect on `S`'s branch by the step 4 rules of [code-rail.md](code-rail.md)

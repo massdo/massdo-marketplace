@@ -1,5 +1,5 @@
 {
-  "version": "0.44.0",
-  "version_hash": "4f8b954e1f3b500f",
-  "changelog": "ship and merge deliver the pull requests of the current discussion, the numbers you give, or every ready one with all.\ndeliver always stops at the audited pull request; ship leads a runbook from there to production.\nscope can start from an existing Nestor item, and creates a new task from it."
+  "version": "0.45.0",
+  "version_hash": "7bded9ed569a62cb",
+  "changelog": "Nestor keeps the launch parameters of deliver, yolo included, until its end.\nA delivery resumed after a compaction or in a new session keeps the same parameters."
 }
