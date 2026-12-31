@@ -1,8 +1,9 @@
 # Delivery hold
 
 Shared rule of every Nestor Beta skill for an item that a running `deliver` holds. `deliver`
-holds its item, and everything that item contains, from its launch to its end. Only the agent
-that has the proof of the hold writes that work. Reading and auditing it stay open.
+holds its item, and everything that item contains, from its launch to its end. `ship` holds a runbook
+in the same way, from its pull request to its end. Only the agent that has the proof of the hold
+writes that work. Reading and auditing it stay open.
 
 ## 1. Detect a hold
 
@@ -39,8 +40,8 @@ Say one sentence, in the person's language and time zone, without raw diagnostic
 - **`canControl: false`:** say that only the person who launched `deliver` and the person who
   administers the project can take it over or release it.
 - **`canControl: true`:** offer « libère » / "release", which frees the item and leaves the
-  work where it is. In `deliver` only, also offer « reprends » / "take over", which continues
-  the work in this conversation.
+  work where it is. Only in `deliver`, or in `ship` on a runbook, also offer « reprends » / "take
+  over", which continues the work in this conversation.
 
 Then stop: write nothing in the item, create no branch, start no build. Never take over or
 release without that answer of the person for the hold just shown. This also applies in YOLO,
@@ -53,7 +54,7 @@ to it.
 Release the execution that you showed to the person:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
 ```
 
 When the execution has changed, read the item again, show the current hold and ask again.

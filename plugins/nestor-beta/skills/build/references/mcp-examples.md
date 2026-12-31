@@ -13,7 +13,7 @@ When a Plan contains own-git sub-plans (`ownGit: true`), call `delivery` on the 
 `canReserve` and parent branches before reserving:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"delivery","id":"4W1R"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"delivery","id":"4W1R"}}
 ```
 
 Reuse full held specifications, dependencies and evidence; group missing or conditional
@@ -25,7 +25,7 @@ its new pair when context and selection are the same object; repository and targ
 on reserve. No inspect call is required before or after saving the target.
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"patch","id":"4W1R","expectedVersion":3,"expectedEtag":"example-current-etag","patch":{"git":{"targetBranch":"main"}}}}
+{"tool":"update_item","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"patch","id":"4W1R","expectedVersion":3,"expectedEtag":"example-current-etag","patch":{"git":{"targetBranch":"main"}}}}
 ```
 
 The ids have different roles even when some values coincide:
@@ -46,7 +46,7 @@ or legacy sub-plan). Its parent Plans need no approval. An autonomous Task uses 
 input shape but owns its own context. For example, an attached Task reserve and response:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"reserve","id":"7TxA","expectedVersion":4,"expectedEtag":"example-task-etag"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"reserve","id":"7TxA","expectedVersion":4,"expectedEtag":"example-task-etag"}}
 ```
 
 ```json
@@ -58,11 +58,11 @@ server orders that pending internal dependency; never compute an alternative ord
 a refused member. Use the root id for a root request or the sub-plan id and its own pair:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"reserve","id":"4W1R","expectedVersion":4,"expectedEtag":"example-current-etag"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"reserve","id":"4W1R","expectedVersion":4,"expectedEtag":"example-current-etag"}}
 ```
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"reserve","id":"5Sub","expectedVersion":4,"expectedEtag":"example-subplan-etag"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"reserve","id":"5Sub","expectedVersion":4,"expectedEtag":"example-subplan-etag"}}
 ```
 
 ```json
@@ -84,7 +84,7 @@ Results produced by an earlier internal Task are checked when its dependent beco
 Once owned, create or reuse the common branch and record it on the root:
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"patch","id":"4W1R","expectedVersion":5,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"patch":{"git":{"workBranch":"feat/csv-export","pullRequestUrl":"https://github.com/example/repository/pull/42"}}}}
+{"tool":"update_item","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"patch","id":"4W1R","expectedVersion":5,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"patch":{"git":{"workBranch":"feat/csv-export","pullRequestUrl":"https://github.com/example/repository/pull/42"}}}}
 ```
 
 For an autonomous Task, that Git patch addresses the Task instead. For an own-git
@@ -101,7 +101,7 @@ When `deliver` holds the work and gave its proof, `reserve` takes that proof, an
 one: the build uses it for every later write, and the hold stays with `deliver`:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"reserve","id":"5Sub","expectedVersion":4,"expectedEtag":"example-subplan-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"reserve","id":"5Sub","expectedVersion":4,"expectedEtag":"example-subplan-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
 ```
 
 On a reserve refusal, report its code, message and supplied `details.id` / `dependencyId`,
@@ -118,39 +118,39 @@ verification, `pnpm test`. Actual evidence must cover every criterion and comman
 by the real Task. Verify the full pushed SHA and the open common PR before sending:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true}},"review":"none"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true}},"review":"none"}}
 ```
 
 A criterion that only production can show carries `pending`. Its `result` says what remains to
 check and who can confirm it, and the Task still completes with `review: "none"`:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."},{"criterion":"The export of the production journal takes less than 5 seconds","result":"Not checked: export the production journal once the version is online. The journal owner can confirm it.","pending":"production_check"}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true}},"review":"none"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."},{"criterion":"The export of the production journal takes less than 5 seconds","result":"Not checked: export the production journal once the version is online. The journal owner can confirm it.","pending":"production_check"}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true}},"review":"none"}}
 ```
 
 `review: "requested"` records need_review and stops the cascade; `reviewRequest` says what the
 person must do. An acceptance, then a decision:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true},"reviewRequest":{"kind":"acceptance","text":"The export button gives a CSV file with one row per task."}},"review":"requested"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true},"reviewRequest":{"kind":"acceptance","text":"The export button gives a CSV file with one row per task."}},"review":"requested"}}
 ```
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true},"reviewRequest":{"kind":"decision","text":"Must the export include the archived tasks?"}},"review":"requested"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"complete","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"completionEvidence":{"criteria":[{"criterion":"CSV export is available","result":"Export check produced the expected CSV rows."}],"verifications":[{"command":"pnpm test","result":"12 tests passed; exit 0."}],"commit":{"sha":"0123456789abcdef0123456789abcdef01234567","pushed":true},"pullRequest":{"url":"https://github.com/example/repository/pull/42","state":"open","verified":true},"reviewRequest":{"kind":"decision","text":"Must the export include the archived tasks?"}},"review":"requested"}}
 ```
 
 Right after either request, release the context, `4W1R` here. The Task stays need_review with its
 evidence:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"release","id":"4W1R","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"release","id":"4W1R","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 `review: "accepted"` requires actual review acceptance, not a skill's assertion.
 Completion results and a PR do not establish deployment. After a completed Task, advance a Plan:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"next","id":"4W1R","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"next","id":"4W1R","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 For a Plan, next returns the started Task in `item.id` after server rechecks; read it and
@@ -159,7 +159,7 @@ selected by the invocation is complete, release explicitly. Root Plan completion
 derived from all its Tasks, even after a direct Task or sub-plan build ends.
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"release","id":"4W1R","expectedVersion":8,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"release","id":"4W1R","expectedVersion":8,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 ## Interruption, blockage and transfer alternatives
@@ -168,7 +168,7 @@ These calls describe alternatives while a reservation is held, not operations fo
 the release above. Persist an obstacle on the active Task only:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"block","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"blockage":{"reason":"Required fixture is unavailable.","resumeCondition":"The reviewed fixture is present in this checkout."}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"block","id":"7TxA","expectedVersion":6,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"blockage":{"reason":"Required fixture is unavailable.","resumeCondition":"The reviewed fixture is present in this checkout."}}}
 ```
 
 Interruption retains ownership and the reservation. On continuation, read the selection,
@@ -180,7 +180,7 @@ never recover proof or authorise a new reservation.
 When a stored blockage's resume condition is observed resolved:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"resume","id":"7TxA","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"conditionResolved":true}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"resume","id":"7TxA","expectedVersion":7,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"conditionResolved":true}}
 ```
 
 Review corrections without blockage may use `conditionResolved: false`. Do not call resume
@@ -192,7 +192,7 @@ is no right to resume or reserve again. For an explicitly authorised handoff, th
 transfer; retain the new ownership privately and immediately discard the old:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"transfer","id":"4W1R","expectedVersion":8,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"transfer","id":"4W1R","expectedVersion":8,"expectedEtag":"example-current-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 Follow the tool's `CONFLICT` reconciliation rules on stale preconditions. A refusal writes
@@ -206,11 +206,11 @@ work, including Spec. Its `target`, `tasks` and `externalDependencies` do not ch
 pair. These calls are independent diagnostics, not a fresh-build or continuation preamble:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"inspect","id":"7TxA"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"inspect","id":"7TxA"}}
 ```
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"2aa7593911bf313b3","scope":{"mode":"global"},"operation":"inspect","id":"4W1R"}}
+{"tool":"manage_build","arguments":{"version_hash":"24f8b954e1f3b500f","scope":{"mode":"global"},"operation":"inspect","id":"4W1R"}}
 ```
 
 ## Expected flow matrix and evidence limits

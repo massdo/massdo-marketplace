@@ -139,6 +139,11 @@ For a runbook, include both the `get_item` record (`specification` — `objectiv
   - Accurate `effect` and `risks` classification: a purchase labeled `reversible`, a
     database migration without `data_loss`, or a service that migrates its database on
     startup without `data_loss` are critical defects.
+  - The stop at the pull request: the server uses this classification to stop `deliver` there. A
+    step without delivered code that changes the production configuration (a variable, a provider
+    setting, DNS) without `binding` and `server_config`, and a staging step with `server_config`,
+    are defects. In a runbook with a `delivery` step, `inspect` shows the result: a step that changes
+    production with `afterPullRequest: false`, and a staging step with `true`, are defects too.
   - Real protection before every risky step: a backup that is never restored onto a copy, or
     taken on a different database than the step modifies, is a critical defect.
   - Automatic effects: a merge or release that auto-deploys to production or immediately

@@ -1,8 +1,66 @@
 # MCP call examples
 
 Use these input shapes as a reference and replace sample ids, project names, titles,
-versions, and ETags with live values. Always pass `"version_hash": "2aa7593911bf313b3"`
+versions, and ETags with live values. Always pass `"version_hash": "24f8b954e1f3b500f"`
 and the resolved scope. Follow the server's live tool catalogue if a field differs.
+
+## Read the starting item
+
+Only when the user supplies an existing item, read it first by the reference they gave:
+
+```json
+{
+  "tool": "get_item",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "ref": "brown_turtle",
+    "known": null
+  }
+}
+```
+
+For a plan or an ordinary task, list what it contains:
+
+```json
+{
+  "tool": "get_tree",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "rootItemId": "7TxA",
+    "depth": 6,
+    "views": ["active"]
+  }
+}
+```
+
+Page its direct links to choose the notes about the need:
+
+```json
+{
+  "tool": "get_relations",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "ref": "7TxA"
+  }
+}
+```
+
+Then read the members and the chosen notes together, five references at most per call:
+
+```json
+{
+  "tool": "get_item",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "ref": ["8TyB", "9NzC"],
+    "known": [null, null]
+  }
+}
+```
 
 ## Resolve the target project
 
@@ -13,7 +71,7 @@ name):
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "name": "client-billing"
   }
 }
@@ -25,7 +83,7 @@ Look up a project by exact id when the user supplies one:
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "projectId": "4W1R"
   }
 }
@@ -38,7 +96,7 @@ candidates to present to the user for confirmation:
 {
   "tool": "search_project",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "query": "billing"
   }
 }
@@ -56,7 +114,7 @@ chose to leave open.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "type": "task",
     "title": "Send overdue invoice reminders",
@@ -74,7 +132,7 @@ version and ETag pair returned by the previous write:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "patch",
@@ -95,13 +153,64 @@ current `scope` and the resolved `targetScope`):
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2aa7593911bf313b3",
+    "version_hash": "24f8b954e1f3b500f",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "move",
     "expectedVersion": 2,
     "expectedEtag": "fedcba9876543210fedcba9876543210",
     "targetScope": { "mode": "global" }
+  }
+}
+```
+
+## Close a duplicate starting item
+
+Before offering to close the starting item, check it again with the pair you hold:
+
+```json
+{
+  "tool": "get_item",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "ref": "7TxA",
+    "known": { "version": 4, "etag": "00112233445566778899aabbccddeeff" }
+  }
+}
+```
+
+After an explicit yes, close a task with its `status` alone. Send the same call first for each
+subtask named in the question, with that subtask's own pair:
+
+```json
+{
+  "tool": "update_item",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "id": "7TxA",
+    "operation": "patch",
+    "expectedVersion": 4,
+    "expectedEtag": "00112233445566778899aabbccddeeff",
+    "patch": { "status": "cancelled" }
+  }
+}
+```
+
+Close a note, a plan, or a runbook with `archived` alone:
+
+```json
+{
+  "tool": "update_item",
+  "arguments": {
+    "version_hash": "24f8b954e1f3b500f",
+    "scope": { "mode": "global" },
+    "id": "6PwD",
+    "operation": "patch",
+    "expectedVersion": 3,
+    "expectedEtag": "ffeeddccbbaa99887766554433221100",
+    "patch": { "archived": true }
   }
 }
 ```

@@ -1,7 +1,7 @@
 interface:
   display_name: "Nestor Scope"
   short_description: "Frame a business need through a plain-language interview"
-  default_prompt: "Use $nestor-beta:scope [initial need] [project:<name-or-id>] to frame a business need through a plain-language interview and save one ordinary Nestor task."
+  default_prompt: "Use $nestor-beta:scope [item-id-or-slug] [initial need] [project:<name-or-id>] to frame a business need, from an idea or an existing Nestor item, through a plain-language interview and save one new ordinary Nestor task."
 
 policy:
   allow_implicit_invocation: true

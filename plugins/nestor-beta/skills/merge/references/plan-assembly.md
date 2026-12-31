@@ -3,6 +3,10 @@
 Read this reference whenever inventory finds an open PR whose base is not `main` or an open
 PR targeting `main` whose footer names a grouping Plan.
 
+[The pull request selection](../../nestor-beta/references/pull-request-selection.md) decides which
+trees this run handles: every tree with `all`, else only a tree that holds a chosen PR. All the
+PRs of that tree are then needed. `list` shows every tree.
+
 ## 1. Discover plan trees targeting `main`
 
 During section 1, read `nestor tasks:` footers inside the Nestor project named after `REPO`
@@ -37,7 +41,8 @@ When `R` already has an open PR targeting `main` with `headRefName === R.git.wor
 
 When leaf sub-plan PRs are still open, a plan tree is ready ONLY when every condition below
 passes. If any condition fails on even one sub-plan, block the **entire** tree (even in
-`yolo`) and state exactly what is missing; unrelated PRs in the repository continue normally.
+`yolo`) and state exactly what is missing. The tree then counts as one PR that is not ready, and
+section 4 of the selection says what happens to the other PRs.
 
 1. **Server delivery state.** `delivery.readyToAssemble === true` and the root target is
    `main`. Otherwise list every item in `delivery.missing`. One exception: an `incomplete` entry

@@ -18,7 +18,7 @@ deployment tool. Every deployment step comes from the target repository's docume
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "24f8b954e1f3b500f" }` on every Nestor MCP call.
 
 ## Modes
 

@@ -15,16 +15,15 @@ detail stays available afterwards on request. An explicit request for a draft or
 approval limits this to saving; an explicit stop ends the session without further writes.
 Never ask for approval again to get around that choice.
 
-An agent can also invoke the skill, with the same arguments, when its user, its instructions
-or the agent that started it ask for this process. It then follows these steps itself. When
-another agent asked, that agent stands for the user throughout this skill: it receives the
-questions and the closing, answers from what it holds or asks its own user, and its request
-carries the invocation's authority and any draft, stop or detail request. The language is
-then the one it names, otherwise that of its request.
+An agent can also invoke the skill, with the same arguments, when its user, its instructions or the
+agent that started it ask for this process. When another agent asked, that agent stands for the
+user throughout this skill: it receives the questions and the closing, answers from what it holds
+or asks its own user, and its request carries the invocation's authority and any draft, stop or
+detail request. The language is then the one it names, otherwise that of its request.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2aa7593911bf313b3" }` on every Nestor MCP call.
+Pass `{ "version_hash": "24f8b954e1f3b500f" }` on every Nestor MCP call.
 
 ## Parameter frame
 
@@ -112,11 +111,11 @@ Runbook entry points:
 
 - **Unstarted runbook** (`reservation === null`, not started, neither `done` nor `cancelled`):
   complete and re-approve it.
-- **Started, reserved (`reservation !== null`), or closed (`done` or `cancelled`) runbook:**
-  write nothing and say so. A started or reserved runbook can only change via `manage_runbook`
-  `amend` during execution: point to `deliver` (`/nestor-beta:deliver <slug>`, or
-  `$nestor-beta:deliver <slug>` in Codex). For a closed runbook, offer to create a new
-  runbook if new work is requested.
+- **Started, reserved (`reservation !== null`), or closed (`done` or `cancelled`) runbook:** write
+  nothing and say so. A started or reserved runbook can only change via `manage_runbook` `amend`
+  during execution: point to `/nestor-beta:ship <slug>` when its `pullRequestBoundary` is
+  `reached`, else to `/nestor-beta:deliver <slug>` (`$nestor-beta:` in Codex). For a closed
+  runbook, offer to create a new runbook if new work is requested.
 - **Existing Task whose work is hybrid:** a Task never changes type. First read the Task's
   relations with `get_relations` (following `hasMore` pagination) to check whether a linked
   non-closed runbook (`type: "runbook"`, `status` neither `done` nor `cancelled`) already
@@ -153,8 +152,7 @@ Choose the shape yourself after the interview, without asking the user which sha
   make work hybrid), produce a `type: "plan"` root and code Tasks. Keep a cohesive Plan
   that fits in one reviewable pull request flat with direct code Tasks; do not fragment a
   small Plan into sub-plans.
-- **Hybrid or multi-step operational work** produces a `type: "runbook"` (read
-  [references/runbook.md](references/runbook.md) ONLY for this shape): code mixed with agent
+- **Hybrid or multi-step operational work** produces a `type: "runbook"`: code mixed with agent
   tests on a real environment, human actions, waits, or production deployment; multiple
   repositories in a forced order; or multi-step non-code work.
 - **One single non-code action** (outside spending money, deleting real data, or committing
@@ -226,8 +224,8 @@ HTTPS form without `.git`, such as `https://github.com/owner/repo`, never a loca
 and retain existing Git references. Resolve an unknown repository during the interview.
 Do not introduce a different repository in a descendant.
 
-Compile all of this internally before saving. Whatever level of detail is displayed, every
-Plan, sub-plan, code Task and dependency must be fully prepared and saved.
+Whatever level of detail is displayed, prepare every Plan, sub-plan, code Task and dependency fully,
+then save them.
 
 ## 3. Save, then report the status
 
@@ -333,10 +331,12 @@ groups, from `manage_build(operation: "delivery")`), then add "Type detail to se
 the detail." in the user's language, unless the detail is already shown (in which case the
 full detail includes that PR and merge-order list too). The statuses
 are: ready to build (or ready to run for a runbook); draft, not approved; saved, approval
-postponed. Add no business summary before the writes and no build command. For an approved
-runbook, give the exact command `/nestor-beta:deliver <slug>` in the closing (in Codex,
-`$nestor-beta:deliver <slug>`). This closing replaces Nestor's per-mutation report. When
-the project was inferred from Git rather than named, name it in the status sentence.
+postponed. Add no business summary before the writes and no build command. For an approved runbook,
+give the exact command `/nestor-beta:deliver <slug>` in the closing (in Codex,
+`$nestor-beta:deliver <slug>`). When its `pullRequestBoundary` is not `none`, say that `deliver`
+stops at the pull request and that `ship` finishes the runbook. This closing replaces Nestor's
+per-mutation report. When the project was inferred from Git rather than named, name it in the
+status sentence.
 
 When a write fails, say what was not saved or approved and the action needed. Never
 present a failure as a success, duplicate work after it or ask for a replacement
