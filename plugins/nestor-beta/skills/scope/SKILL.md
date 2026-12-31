@@ -13,7 +13,7 @@ Conduct the entire conversation and write the saved task in the user's language.
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "27bded9ed569a62cb" }` on every Nestor MCP call.
+Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
 
 ## Scope and entry boundaries
 
@@ -149,9 +149,8 @@ named a project, the project line shows the item's project as the default:
   destination resolved above (the starting item's project, `origin` remote URL or primary
   repository root folder name via `get_project`, or outside any project) as an active default:
   `┃ ⬜ project : <project or outside any project> (<localized default>)`, using `(défaut)`
-  in French or `(default)` in English. For an inactive parameter without a default, show
-  `⬜` followed by the lowercase name with Unicode `U+0336` after every character (for
-  example `p̶r̶o̶j̶e̶c̶t̶`), never Markdown `~~`.
+  in French or `(default)` in English. The project always has a default: never
+  strike it.
 - **Typos and hesitation:** silently correct clear typos of `project:` and start framing
   immediately; ask one short question before starting only when a word's meaning is
   genuinely unclear.

@@ -40,6 +40,9 @@ Example (`deliver` with `yolo`, `paralèle` corrected to `PARALLEL`, and `target
 ┃ 🟪 TARGET : staging
 ┃ ⬜ audit : 1 spec + 1 code (défaut)
 ┃ ⬜ f̶i̶x̶
+┃ ⬜ s̶h̶i̶p̶
+┃ ⬜ advisor : sous-agent courant (défaut)
+┃ ⬜ s̶t̶a̶g̶i̶n̶g̶-̶p̶e̶n̶d̶i̶n̶g̶
 ┗━━━━━━━━━━━━━━━━━━
 ```
 
@@ -73,14 +76,15 @@ mapping in every skill and on every launch:
 
 ## Line states
 
-List every canonical parameter the skill declares (plus optional parameters shown only when
-typed, as each skill's `## Parameter frame` section specifies):
+List every canonical parameter that the skill's `## Parameter frame` section declares, in the
+order of that section. The person must see all the parameters that they can type: never leave a
+line out because its parameter was not typed. Each line has exactly one of these states:
 
 1. **Active (explicitly typed):** parameter color square + UPPERCASE parameter name, plus
    ` : <value>` when the parameter carries a value (for example `┃ 🟥 YOLO`,
-   `┃ 🟪 TARGET : staging`, `┃ 🟧 AUDIT : 0`). As soon as the user types a parameter that
-   also has a default (even when typing the same default value, such as `target:main` or
-   `prod`), display it in its color square and UPPERCASE without the default label.
+   `┃ 🟪 TARGET : staging`, `┃ 🟧 AUDIT : 0`). As soon as the user types a parameter, even
+   with its default value (such as `target:main` or `prod`) or without any effect on this
+   launch, display it in its color square and UPPERCASE without the default label.
 2. **Active default (not typed, yet applies):** `⬜` + lowercase unstruck parameter name +
    ` : <value> (<localized default>)`, using `(défaut)` in French, `(default)` in English,
    or the equivalent word in the user's language (for example
@@ -110,8 +114,8 @@ populate it (zero writes, zero mutations):
 
 - `get_item` on the supplied reference (plus ancestor Plans in `build` to read effective
   `git.targetBranch` for an attached Task or sub-plan, and `manage_runbook(operation:
-  "inspect")` when needed in `deliver` to check whether a `yolo` agreement is already
-  recorded on a runbook).
+  "inspect")` when needed in `deliver` to read how far the recorded `yolo` agreement
+  of a runbook goes).
 - Read-only project resolution following each skill's own rules: `origin` remote URL or the
   primary repository root folder name when there is no `origin`, exact `get_project` lookup
   by name or id, plus single-match `search_project` ONLY in `doctor`, `next-tasks`, and
