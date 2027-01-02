@@ -1,7 +1,7 @@
 # MCP call examples
 
 Use these input shapes as a reference and replace sample ids, project names, titles,
-versions, and ETags with live values. Always pass `"version_hash": "2957dd8139e5d5d69"`
+versions, and ETags with live values. Always pass `"version_hash": "27ba4d24f51234785"`
 and the resolved scope. Follow the server's live tool catalogue if a field differs.
 
 ## Read the starting item
@@ -12,7 +12,7 @@ Only when the user supplies an existing item, read it first by the reference the
 {
   "tool": "get_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "ref": "brown_turtle",
     "known": null
@@ -26,7 +26,7 @@ For a plan or an ordinary task, list what it contains:
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "rootItemId": "7TxA",
     "depth": 6,
@@ -41,7 +41,7 @@ Page its direct links to choose the notes about the need:
 {
   "tool": "get_relations",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "ref": "7TxA"
   }
@@ -54,7 +54,7 @@ Then read the members and the chosen notes together, five references at most per
 {
   "tool": "get_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "ref": ["8TyB", "9NzC"],
     "known": [null, null]
@@ -71,7 +71,7 @@ name):
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "name": "client-billing"
   }
 }
@@ -83,7 +83,7 @@ Look up a project by exact id when the user supplies one:
 {
   "tool": "get_project",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "projectId": "4W1R"
   }
 }
@@ -96,7 +96,7 @@ candidates to present to the user for confirmation:
 {
   "tool": "search_project",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "query": "billing"
   }
 }
@@ -114,7 +114,7 @@ chose to leave open.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "type": "task",
     "title": "Send overdue invoice reminders",
@@ -132,7 +132,7 @@ version and ETag pair returned by the previous write:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "patch",
@@ -153,7 +153,7 @@ current `scope` and the resolved `targetScope`):
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "project", "projectId": "4W1R" },
     "id": "5X2T",
     "operation": "move",
@@ -172,7 +172,7 @@ Before offering to close the starting item, check it again with the pair you hol
 {
   "tool": "get_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "ref": "7TxA",
     "known": { "version": 4, "etag": "00112233445566778899aabbccddeeff" }
@@ -187,7 +187,7 @@ subtask named in the question, with that subtask's own pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "7TxA",
     "operation": "patch",
@@ -204,7 +204,7 @@ Close a note, a plan, or a runbook with `archived` alone:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "6PwD",
     "operation": "patch",

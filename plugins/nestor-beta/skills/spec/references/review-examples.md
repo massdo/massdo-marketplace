@@ -31,8 +31,10 @@ Before any answer, the agent saves every complete specification, attaches the sa
 using `planId`, adds the justified prerequisite and approves the new Plan in the same
 turn. It cites the actual returned slug for that new Plan. The Task remains a Task; an
 eligible ordinary Task gains `template: "code"` without changing its identity. The detail
-tree shows the reorganisation. An answer other than `detail` changes nothing that is
-saved.
+tree shows the reorganisation. An answer other than `detail` or a reply correcting the
+shown business-rule classification changes nothing that is saved; a classification
+correction updates the saved specification in place while preserving any explicit draft or
+postponed approval.
 
 ## Detail requested during the interview: an autonomous code Task
 
@@ -89,13 +91,13 @@ unless the detail was requested during the interview.
 | Entry | Detail path | Before the writes | Saved work and approval | Closing | After the closing |
 | --- | --- | --- | --- | --- | --- |
 | Existing Plan | `detail` typed | Interview questions only | Same Plan and all remaining descendants, complete replacements; approve the selected subtree once | Citation, ready to build, `detail` offer | Every specification, typed tree, justified edges, changed items and replaced fields, without a write |
-| Existing Plan | Other answer | Interview questions only | Same complete subtree and dependency data; approve once | Citation, ready to build, `detail` offer | Nothing changes |
+| Existing Plan | Other answer (except rule-classification correction) | Interview questions only | Same complete subtree and dependency data; approve once | Citation, ready to build, `detail` offer | Nothing changes; a rule-classification correction updates the saved specification in place while preserving draft or postponed approval |
 | Existing Plan | Requested during the interview | Interview questions only | Same complete subtree; approve once | Citation, ready to build, then the full detail, without an offer | Nothing further |
 | Task reorganised under a new Plan | `detail` typed | Interview questions, including the reorganisation when uncertain | New complete Plan, same existing Task attached through `planId`, other complete Tasks and edges; approve Plan once | Citation of the new Plan, ready to build, `detail` offer | New Plan and Tasks, retained Task identity, specifications, typed tree, justified edges and replaced fields, without a write |
-| Task reorganised under a new Plan | Other answer | Interview questions, including the reorganisation when uncertain | Same complete Plan, Task specifications and edges; approve Plan once | Citation of the new Plan, ready to build, `detail` offer | Nothing changes |
+| Task reorganised under a new Plan | Other answer (except rule-classification correction) | Interview questions, including the reorganisation when uncertain | Same complete Plan, Task specifications and edges; approve Plan once | Citation of the new Plan, ready to build, `detail` offer | Nothing changes; a rule-classification correction updates the saved specification in place while preserving draft or postponed approval |
 | Task reorganised under a new Plan | Requested during the interview | Interview questions, including the reorganisation when uncertain | Same complete Plan and Tasks; approve Plan once | Citation of the new Plan, ready to build, then the full detail with the reorganisation, without an offer | Nothing further |
 | Autonomous code Task | `detail` typed | Interview questions only | Same complete Task, with its own repository; approve Task | Citation, ready to build, `detail` offer | Task tree, full context, steps, checks, criteria, dependencies and replaced fields, without a write |
-| Autonomous code Task | Other answer | Interview questions only | Same complete Task data; approve Task | Citation, ready to build, `detail` offer | Nothing changes |
+| Autonomous code Task | Other answer (except rule-classification correction) | Interview questions only | Same complete Task data; approve Task | Citation, ready to build, `detail` offer | Nothing changes; a rule-classification correction updates the saved specification in place while preserving draft or postponed approval |
 | Autonomous code Task | Requested during the interview | Interview questions only | Same complete Task; approve Task | Citation, ready to build, then the full detail, without an offer | Nothing further |
 
 ## Exceptions at any detail level
@@ -112,6 +114,51 @@ the detail. Never use the `detail` offer or its answer to override an explicit l
 > A: The export work stops here. We can continue from the date-error decision later.
 
 No write follows an explicit stop received before saving.
+
+## Classified business rules and in-place correction
+
+The user invokes Spec on a Task framed with `scope` for a sentinel that guards AI calls.
+`spec` classifies every business rule without extra questions and shows the classification
+between the status and the `detail` offer.
+
+> A: [saves `test` rules and code-decided `[parcours]` criteria in `doneWhen`/`steps`, puts every `eval` rule with its non-blocking note in the owning code Task's `specification.context`, and approves once]
+> A: `amber_finch (message sentinel)` is saved, ready to build.
+> Rule classification (reply to adjust):
+> - Unauthorized user never reaches the AI: `test`
+> - Sentinel detects a trapped message: `eval`
+> - Unauthorized deletion request is recognized and blocked: `test + eval`
+> Type detail to see the detail.
+> U: Make the first rule `test + eval` as well.
+> A: [updates the saved specification in place, moving criteria/notes accordingly, and re-approves because the Task was already approved]
+> A: `amber_finch (message sentinel)` is updated, ready to build.
+> Rule classification (reply to adjust):
+> - Unauthorized user never reaches the AI: `test + eval`
+> - Sentinel detects a trapped message: `eval`
+> - Unauthorized deletion request is recognized and blocked: `test + eval`
+> Type detail to see the detail.
+
+When the item was saved as an explicit draft or with postponed approval, a classification
+correction updates the saved specification in place and keeps it unapproved (never lifting
+the draft or postponed approval):
+
+> U: Keep it as a draft.
+> A: [saves without approving]
+> A: `amber_finch (message sentinel)` is saved as a draft, not approved.
+> Rule classification (reply to adjust):
+> - Sentinel detects a trapped message: `eval`
+> Type detail to see the detail.
+> U: Switch it to `test + eval`.
+> A: [patches the specification in place without calling `approve`]
+> A: `amber_finch (message sentinel)` is updated and kept as a draft, not approved.
+> Rule classification (reply to adjust):
+> - Sentinel detects a trapped message: `test + eval`
+> Type detail to see the detail.
+
+For work without business rules or user journeys (for example, fixing a typo in a label),
+`spec` adds nothing to the specification and omits the classification block completely:
+
+> A: [saves and approves the typo fix with no rule classification and no `[parcours]` criterion]
+> A: `olive_newt (fix header typo)` is saved, ready to build. Type detail to see the detail.
 
 ## Invariants
 

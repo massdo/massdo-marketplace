@@ -23,7 +23,7 @@ detail request. The language is then the one it names, otherwise that of its req
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
+Pass `{ "version_hash": "27ba4d24f51234785" }` on every Nestor MCP call.
 
 ## Parameter frame
 
@@ -59,19 +59,9 @@ write. Each root item created from the held item (autonomous code Task, root Pla
 joins the hold right after its creation, before any other write on it
 ([calls](references/mcp-examples.md#item-held-by-deliver)).
 
-Once an existing item's content is read, read its links. When the catalogue exposes
-`get_relations`, read their first page with the item's id in `ref`, its scope and
-`version_hash`, in the default `compact` projection and without `kinds`: an audit is
-linked to a Task by `documents` and to a Plan by `related-to`. Otherwise, use the
-`relations[]` of the full `get_item` response already held, without another call. Then
-read in one grouped `get_item`, at most five refs with `known: null` unless their content
-and pair are already held, only the linked notes whose title or excerpt bears on this
-work, such as audit reports and recorded decisions; without previews, the most recent
-linked notes, at most five. Leave linked Tasks, hidden neighbors and further pages
-unread. These notes are interview material: the first question starts from the largest
-unknown they leave, such as an open issue of an audit. A preview is not held content and
-gives no pair. Read the links of the entry item only, not those of each member of a
-Plan's subtree.
+Once an existing item's content is read, read its links. Follow
+[the entry-links rule](references/mcp-examples.md#reading-links-of-an-existing-item):
+read at most five relevant linked notes on the entry item only as interview material.
 
 Read the published MCP contracts before preparing writes: `create_item` and `update_item`
 must support Plans, structured code Tasks, and `type: "runbook"`, `update_item` must expose
@@ -201,6 +191,13 @@ invent constraints) to `doneWhen`/`steps`, else `For human judgment` in `body`
 empty, >=1 verifiable); falsifying cases in `doneWhen`/`steps`/`verificationPlan` only for
 `access rights, money, data, or state transitions`.
 
+For code Tasks and Plans (never runbooks, no extra questions), apply
+[rule classification and user journeys](references/rules-and-journeys.md): classify rules
+(`test`, `eval`, `test + eval`), attach every `eval` rule (Plan-level included) to one
+owning code Task's `specification.context` with a non-blocking note (excluded from
+`doneWhen`/`steps`/`verificationPlan`, overriding Reflex 2), mark code-verifiable journeys
+`[parcours]`, and add nothing without business rules.
+
 Record dependencies on each Task as `dependencies[{taskId, justification}]`. Explain
 the prerequisite result actually needed, with a non-empty justification, and show these
 edges with the specification. Review their usefulness; structural acceptance by the
@@ -243,7 +240,10 @@ After the writes, close under the rule below: the status of the saved work, then
 user then answers `detail` or an equivalent, show the saved work without writing again:
 every specification, the complete tree with each node's kind (Plan, sub-plan or code
 Task), justified dependencies, any human-judgment list, the existing items changed and the
-fields replaced. Any other answer, or none, changes nothing that is saved.
+fields replaced. One exception: a reply correcting the shown `test`/`eval` classification updates the saved
+specification in place ([rule classification](references/rules-and-journeys.md)) and
+re-approves only if already approved — never lifting a draft or postponed approval. Any
+other answer, or none, changes nothing that is saved.
 
 If the user explicitly asked for the detail during the interview, still display nothing
 before the writes: put that detail after the status sentence of the closing, without the
@@ -260,11 +260,10 @@ idea from the workspace's Git repository, by
 name with `get_project(name)` only. When Git yields no reliable name or that read reports
 `NOT_FOUND`, ask for the project in one question, accepting global scope when the user
 chooses none.
-Resolve an explicit name with `get_project(name)` and an id with `get_project(projectId)`.
-For an ambiguous `project:` value, try both exact selectors: proceed only when they
-identify the same project or exactly one succeeds and the other reports `NOT_FOUND` or
-invalid reference format. Ask one question for different matches or ambiguity. Other
-errors leave resolution incomplete. Never choose a fuzzy match to authorise a write.
+Resolve explicit `project:` values by
+[the project-lookup rule](references/mcp-examples.md#resolving-an-explicit-project)
+(exact `get_project(name)` or `get_project(projectId)` only; never choose a fuzzy match to
+authorise a write).
 
 Write with the resolved scope and version hash:
 
@@ -327,9 +326,11 @@ Build.
 Close with one short message: cite the selection using Nestor's item citation rule, say
 that it is saved and give its actual status in plain words, then — for a Plan with own-git
 sub-plans — list the expected pull requests and their merge order (including parallel
-groups, from `manage_build(operation: "delivery")`), then add "Type detail to see
-the detail." in the user's language, unless the detail is already shown (in which case the
-full detail includes that PR and merge-order list too). The statuses
+groups, from `manage_build(operation: "delivery")`), then — when code work has classified
+business rules — list each rule as `test`, `eval`, or `test + eval` (omitted without
+business rules), then add "Type detail to see the detail." in the user's language, unless
+the detail is already shown (in which case the full detail includes that PR and merge-order
+list too). The statuses
 are: ready to build (or ready to run for a runbook); draft, not approved; saved, approval
 postponed. Add no business summary before the writes and no build command. For an approved runbook,
 give the exact command `/nestor-beta:deliver <slug>` in the closing (in Codex,

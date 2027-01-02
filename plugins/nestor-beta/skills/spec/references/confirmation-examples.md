@@ -40,7 +40,9 @@ The user invokes this skill with the idea "Reject invalid export dates".
 
 The business answer settles the last requirement; the agent compiles the complete work,
 then saves and approves it in the same turn, with nothing displayed before. An answer
-other than `detail` changes nothing that is saved.
+other than `detail` or a reply correcting the shown business-rule classification changes
+nothing that is saved; a classification correction updates the saved specification in
+place while preserving any explicit draft or postponed approval.
 
 ## Complete Plan
 
@@ -93,6 +95,33 @@ The agent does not ask for approval again later to get around that choice.
 > U: Keep it as a draft and show the full detail.
 > A: [saves the complete Task without approving it]
 > A: `brown_turtle (reject invalid export dates)` is saved as a draft, not approved. [specification and tree]
+
+## Rule classification and work without business rules
+
+`spec` classifies business rules without adding any interview question, lists them in the
+closing before the `detail` offer, and applies an in-place correction while preserving
+draft or postponed-approval limits:
+
+> A: [saves and approves without asking how to classify each rule]
+> A: `amber_finch (message sentinel)` is saved, ready to build.
+> Rule classification (reply to adjust):
+> - Unauthorized user never reaches the AI: `test`
+> - Sentinel detects a trapped message: `eval`
+> - Unauthorized deletion request is recognized and blocked: `test + eval`
+> Type detail to see the detail.
+> U: Move the sentinel detection to `test + eval`.
+> A: [patches the saved specification in place; re-approves only because the Task was already approved — if it were a draft or postponed approval, keeps it unapproved]
+> A: `amber_finch (message sentinel)` is updated, ready to build.
+> Rule classification (reply to adjust):
+> - Unauthorized user never reaches the AI: `test`
+> - Sentinel detects a trapped message: `test + eval`
+> - Unauthorized deletion request is recognized and blocked: `test + eval`
+> Type detail to see the detail.
+
+On work with no business rule and no user journey (such as fixing a text typo), nothing is
+added to the specification or to the closing:
+
+> A: `olive_newt (fix header typo)` is saved, ready to build. Type detail to see the detail.
 
 ## Reconcilable conflict
 
