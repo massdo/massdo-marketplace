@@ -1,5 +1,5 @@
 {
-  "version": "0.16.1",
-  "version_hash": "6e23ace480a1c869",
-  "changelog": "When a call fails because no answer came to a question the server asked, check that the action has not already happened, repeat the call once, then give the user the agreement link."
+  "version": "0.17.0",
+  "version_hash": "5b9ed0474e42ea33",
+  "changelog": "In Claude Code, every text or file from a contact is now checked before Claude reads it. Dangerous content stays blocked, and content without a verdict waits for your decision on the Nestor dashboard. Requires Nestor server v0.84.0 or later."
 }

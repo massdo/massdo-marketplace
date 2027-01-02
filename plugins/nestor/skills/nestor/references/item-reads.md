@@ -8,13 +8,13 @@ discovery, link previews and grouped reads.
 The user asks how to renew the TLS certificates, without naming an item. Search first:
 
 ```json
-{"tool":"search_items","arguments":{"query":"certificate renewal","scope":{"mode":"global"},"version_hash":"16e23ace480a1c869"}}
+{"tool":"search_items","arguments":{"query":"certificate renewal","scope":{"mode":"global"},"version_hash":"15b9ed0474e42ea33"}}
 ```
 
 The search finds the task `teal_falcon`. Read its links before any content:
 
 ```json
-{"tool":"get_relations","arguments":{"ref":"teal_falcon","scope":{"mode":"global"},"version_hash":"16e23ace480a1c869"}}
+{"tool":"get_relations","arguments":{"ref":"teal_falcon","scope":{"mode":"global"},"version_hash":"15b9ed0474e42ea33"}}
 ```
 
 The page holds three links and `hasMore: false`. Two `documents` links are `incoming`: the
@@ -23,7 +23,7 @@ One `related-to` link is `undirected`: the task `olive_moose`, a commercial comp
 certificate providers. Only the two notes answer the request, so read them together:
 
 ```json
-{"tool":"get_item","arguments":{"ref":["coral_heron","amber_wren"],"known":[null,null],"scope":{"mode":"global"},"version_hash":"16e23ace480a1c869"}}
+{"tool":"get_item","arguments":{"ref":["coral_heron","amber_wren"],"known":[null,null],"scope":{"mode":"global"},"version_hash":"15b9ed0474e42ea33"}}
 ```
 
 The commercial task stays unread. The `version` of a preview never enters `known`: the
