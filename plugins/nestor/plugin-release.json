@@ -1,5 +1,5 @@
 {
-  "version": "0.17.0",
-  "version_hash": "5b9ed0474e42ea33",
-  "changelog": "In Claude Code, every text or file from a contact is now checked before Claude reads it. Dangerous content stays blocked, and content without a verdict waits for your decision on the Nestor dashboard. Requires Nestor server v0.84.0 or later."
+  "version": "0.18.0",
+  "version_hash": "d4f3feba2454da04",
+  "changelog": "In Claude Code, the contact content sentinel now also checks requested actions against per-contact permissions before Claude reads content, and the nestor skill documents contact permission management. Requires Nestor server v0.86.1 or later."
 }
