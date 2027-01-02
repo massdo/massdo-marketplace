@@ -114,7 +114,7 @@ Create the ordinary eval task in the owning code Task's scope (here project `TFd
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "27ba4d24f51234785",
+    "version_hash": "262c14f897a427839",
     "scope": { "mode": "project", "projectId": "TFdO" },
     "type": "task",
     "title": "Write the sentinel trapped-message eval",
@@ -130,7 +130,7 @@ Link the new eval task (`8UvB`) to the delivered owning code Task (`7TxA`) with
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "27ba4d24f51234785",
+    "version_hash": "262c14f897a427839",
     "scope": { "mode": "project", "projectId": "TFdO" },
     "id": "8UvB",
     "operation": "add_link",

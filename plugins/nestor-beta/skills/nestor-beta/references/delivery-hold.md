@@ -65,7 +65,7 @@ to it.
 Release the execution that you showed to the person:
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
+{"tool":"manage_hold","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"release","id":"7TxA","confirmation":{"executionId":"abcdefghijklmnopqrstuv","userConfirmed":true}}}
 ```
 
 When the execution has changed, read the item again, show the current hold and ask again.

@@ -161,11 +161,25 @@ For a runbook, include both the `get_item` record (`specification` — `objectiv
     any `agent` step demanding a production secret or impossible human gesture.
   - Cleanup (`cleanup`) for every temporary resource, complete `humanNeeds` grouped upfront,
     and a numeric budget whenever the runbook spends money.
+  - Step approval page clarity (`milestone`, `destructive`, `humanSummary`): `milestone` groups
+    related steps into clear, consistent parts; `destructive` accurately reflects whether each
+    step permanently deletes or destroys data, copies, or resources or causes an irreversible
+    loss (`true` when destructive, `false` otherwise, without ever weakening `risks` or server
+    safeguards); and every step that may ask for human approval carries a clear, plain-language
+    `humanSummary` (`input`, `steps`, `output`, and optional `approveLabel`) written for the
+    person deciding rather than raw agent instructions.
 - **During or after execution** (from `manage_runbook(operation: "inspect")`): also verify
   recorded evidence — every cited reference exists, the tested Git tree equals the merged
   and deployed Git tree (including for an own-git grouping Plan whose staging assembly tree
   on `staging/<workBranch>-try-*` must equal the root tree merged by `merge`, even when
   commits differ), and every declared check was actually performed.
+- **Proposed weakening amendment audit:** when asked to audit a proposed weakening amendment
+  of a running runbook, stay strictly read-only and include verbatim in the brief the exact
+  `runbookId` (full 22-character id, never a slug), `workRevision`, `changesFingerprint`,
+  and `changes` returned by `weakening_audit_required`, alongside the runbook's current
+  `get_item` record and `manage_runbook(operation: "inspect")` state. Ask the auditor to
+  judge whether the proposed weakening introduces an uncontrolled risk or an unmitigated
+  defect, and to decide `favorable` or `unfavorable`.
 
 For a code Task attached to a Plan, or a sub-plan, the brief also gives the auditor this
 rule: judge only the audited item. The root Plan and its other members are context: in code
@@ -202,6 +216,21 @@ the mode, the item's slug, the repository, the audited SHAs and, in code mode, t
 request URL when there is one. When a rule 4 fallback occurred, include the one-sentence
 fallback explanation (what was requested, what ran instead and why) in the note right under
 the header line before the report.
+
+For a **proposed weakening amendment audit**, the `Audit ...` note keeps the standard report
+(`ENJEUX / EXEMPLE / SOLUTIONS` or `ISSUES / EXAMPLE / SOLUTIONS`) and MUST end at the very
+bottom of the note — with NO text and NO heading after it — with one single
+`## weakening audit` block outside any fenced code block, using strict `Key: value` lines
+without bullets and without unknown or duplicated keys:
+
+- `Runbook`: exact full 22-character `runbookId` (never a slug)
+- `WorkRevision`: positive integer matching the audited runbook revision
+- `ChangesFingerprint`: exact 64 lowercase hexadecimal characters matching `changesFingerprint`
+- `Verdict`: `favorable` or `unfavorable`
+- `Summary`: single non-empty line, at most 1000 Unicode code points
+- `Auditor`: optional single non-empty line, at most 200 Unicode code points, written by the
+  `audit` skill itself when saving the note from the effective run identity (client, model,
+  and effort when known; omitted when unknown)
 
 ## Report
 

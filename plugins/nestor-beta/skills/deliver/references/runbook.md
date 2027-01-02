@@ -1,7 +1,7 @@
 # Runbook rail
 
 Read this reference when delivering a runbook (`type: "runbook"`) or an ordinary Task
-linked to a non-closed runbook. Pass `{ "version_hash": "27ba4d24f51234785" }` on every
+linked to a non-closed runbook. Pass `{ "version_hash": "262c14f897a427839" }` on every
 Nestor MCP call. Never keep state outside Nestor, except the proofs of the hold and of the
 reservation: a fresh session resumes with the slug and the person's « reprends » / "take over".
 
@@ -166,9 +166,11 @@ because another execution now holds the runbook, stop every action immediately (
   - For `merge` or `release` (section 8): call `start`, then let the delegated skill display its
     diagnostic and ask ONE single question (do not ask beforehand; after a no, put the step
     in `wait` for the human).
-  - Ask the user yourself before three calls: an `amend` that weakens the runbook, a `start`
-    on a step whose corrections are exhausted, or a `wait` reopening an exhausted `human`
-    step. Without a yes, do not call the tool and advance independent steps instead.
+  - Ask the user yourself before three calls: an `amend` that weakens the runbook (ONLY AFTER
+    obtaining a favorable independent audit note and passing its `auditNoteId` per section 4's
+    two-step flow), a `start` on a step whose corrections are exhausted, or a `wait` reopening
+    an exhausted `human` step. Without a yes (or without a favorable audit for a weakening
+    `amend`), do not call the tool and advance independent steps instead.
   - Every `binding` step must be `human`; on `binding_needs_human_kind`, never bypass —
     propose changing it via `amend`, then put it in `wait`.
 
@@ -219,10 +221,32 @@ because another execution now holds the runbook, stop every action immediately (
   Have `spec` write a new code item, then add replacement steps (`replaces`) via `amend`:
   delivery, staging deploy, verification, merge, release (if already done or tied to the
   old delivery), production deploy, and production verification (if already attempted). `ship` leads
-  them (section 8). Keep
+  them (section 8). Updating an already-released delivery toward an already-validated target
+  (approved or completed and trusted, with no security reduction and no new risk) succeeds
+  autonomously without human agreement and without blocking on the 100-step ceiling. Keep
   checks, protections, and identical `action` on non-reversible steps so YOLO agreement stays
   valid when no new risk is added. Resolve `replaces` chains before consulting
   `referenceCodeTrees[resolvedDeliveryKey]`.
+- **Autonomous hardening steps (`amend` without weakening):** adding a hardening step (for
+  example deleting a temporary server to cut billing, or adding a verification) without
+  reducing any safeguard and without new spending (`maxAmount: null`, no `spending` or
+  `live_payment` risks, no `createsResource.billedOverTime: true`) succeeds autonomously
+  without human agreement and without blocking on the 100-step ceiling.
+- **Weakening amendments (two-step independent audit flow):** whenever an `amend` weakens or
+  removes an approved safeguard or adds new spending:
+  1. Probe `manage_runbook(operation: "amend")` WITHOUT `auditNoteId` first so the server
+     returns `weakening_audit_required` with the exact `runbookId` (22 characters),
+     `workRevision`, `changesFingerprint`, and `changes` without opening any agreement.
+  2. Run `audit` with a fresh independent agent, passing `runbookId`, `workRevision`,
+     `changesFingerprint`, and `changes` verbatim (NEVER pass the reservation proof).
+  3. If the verdict is `unfavorable`: fix the proposal or abandon the weakening — NEVER call
+     `amend` with `auditNoteId` and NEVER open a dashboard agreement while the verdict stays
+     `unfavorable`.
+  4. If the verdict is `favorable`: link the `Audit ...` note to the runbook via
+     `update_item` (`operation: "add_link"`, `kind: "related-to"`, passing the reservation
+     `ownership`) BEFORE calling `manage_runbook(operation: "amend")` with `auditNoteId`.
+  5. NEVER link or edit the audit note after opening the `weaken_runbook` agreement: any
+     edit or link increments the note's version and turns the open agreement into `changed`.
 - **Orphan `build` reservation:** NEVER take over a `build` reservation on your own
   initiative, even in `yolo`. The hold already settles the reservations of the targets that it
   covers ([hold.md](hold.md)); the rest of this rule is for a target outside the hold. On
@@ -383,55 +407,59 @@ lines of section 7 and `openFollowUps`.
 ## MCP examples
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
 ```
 
 `deliver yolo`, up to the pull request:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"pull_request"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"pull_request"}}
 ```
 
 With `yolo` and `ship`, up to `finish`:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"production"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"production"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
 ```
 
 At the pull request, without `ship`:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"release","id":"9RbK","expectedVersion":8,"expectedEtag":"example-tested-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"release","id":"9RbK","expectedVersion":8,"expectedEtag":"example-tested-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"amend","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reason":"Raise budget limit after favorable independent audit","auditNoteId":"audit_budget_increase","specification":{"objective":"Deploy release within updated 120 EUR cap","completionCriteria":[{"key":"prod-ok","text":"Production responds 200"}],"limits":[{"key":"budget","kind":"budget","text":"Maximum spend 120 EUR","amount":120,"currency":"EUR"}]}}}
+```
+
+```json
+{"tool":"manage_runbook","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
 ```
