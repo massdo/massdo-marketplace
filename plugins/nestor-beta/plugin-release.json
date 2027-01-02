@@ -1,5 +1,5 @@
 {
-  "version": "0.46.0",
-  "version_hash": "7ba4d24f51234785",
-  "changelog": "Classify business rules as test or eval in spec and build, track user journeys with [parcours] tests, and create linked eval tasks after release without blocking production."
+  "version": "0.47.0",
+  "version_hash": "62c14f897a427839",
+  "changelog": "Add runbook step approval fields (milestone, destructive, humanSummary) to spec and audit, document autonomous safe amendments beyond 100 steps, and add the two-step weakening amendment audit workflow to deliver and audit."
 }

@@ -7,7 +7,7 @@ its item. For that delivery, these rules win over sections 3 and 4 of `SKILL.md`
 ## 1. Read the holds
 
 ```json
-{"tool":"manage_hold","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"project","projectId":"QYQi"},"operation":"list"}}
+{"tool":"manage_hold","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"project","projectId":"QYQi"},"operation":"list"}}
 ```
 
 - Each entry of `holds[]` is one delivery: its `roots[]` and its `deliveryHold`. A root can be

@@ -21,10 +21,25 @@ In runbook mode, the brief includes the full `manage_runbook inspect` state, ste
 verify step order, checks, `effect` and `risks` accuracy, real protections (`tested_backup`,
 `spending_cap`, real `ceiling`), automatic post-merge/release effects, `codeAction` (absent
 on `verification`), environment test dependencies, step `kind` accuracy, temporary resource
-`cleanup`, upfront `humanNeeds`, and numeric budget. During or after execution, also ask the
-auditor to verify recorded evidence, existence of cited references, and equality between
-tested, merged, and deployed Git trees (including staging assembly trees for own-git grouping
-Plans). Name every flagged issue with its exact step key.
+`cleanup`, upfront `humanNeeds`, numeric budget, and step approval page clarity (`milestone`
+grouping steps into readable parts, `destructive` accurately reflecting destructive vs.
+non-destructive steps, and every approval-gated step carrying a plain-language `humanSummary`
+written for the human decision-maker). During or after execution, also ask the auditor to
+verify recorded evidence, existence of cited references, and equality between tested, merged,
+and deployed Git trees (including staging assembly trees for own-git grouping Plans). Name
+every flagged issue with its exact step key.
+
+When auditing a **proposed weakening amendment** of an active runbook, include verbatim
+`runbookId` (full 22-character id, never a slug), `workRevision`, `changesFingerprint`, and
+`changes`, stay read-only, and instruct the auditor to return the usual three-block report
+(`ENJEUX / EXEMPLE / SOLUTIONS` or `ISSUES / EXAMPLE / SOLUTIONS`) followed at the very end
+of the response — with no text and no heading after it — by a single `## weakening audit`
+block outside fenced code blocks containing strict `Key: value` lines without bullets:
+`Runbook` (exact 22-character `runbookId`, never a slug), `WorkRevision` (positive integer),
+`ChangesFingerprint` (exact 64 hex characters), `Verdict` (`favorable` or `unfavorable`),
+and `Summary` (single non-empty line, at most 1000 characters). The `audit` skill itself
+adds the optional `Auditor` line (at most 200 characters) from the effective run identity
+when saving the `Audit ...` note.
 
 ## Code mode
 

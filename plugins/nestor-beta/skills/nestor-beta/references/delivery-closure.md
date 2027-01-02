@@ -32,7 +32,7 @@ GitHub, without a question, except the one that frees a reserved review (section
 closure, in the global scope:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"closures"}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"closures"}}
 ```
 
 1. Keep those whose recorded pull request belongs to `OWNER/REPO`.
@@ -68,7 +68,7 @@ Read `closures` with the ids of the cited Tasks to build the proposal, then agai
 as the head of the pull request, right before the merge:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"closures","ids":["7TxA","4W1R"]}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"closures","ids":["7TxA","4W1R"]}}
 ```
 
 A review, a question or an obstacle that appears in the second read stops the pull request: the
@@ -150,11 +150,11 @@ the pull request is not left out for them. An execution that no cited Task in re
    question showed the result to accept.
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"takeover","id":"7TxA","expectedVersion":7,"expectedEtag":"example-task-etag","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"takeover","id":"7TxA","expectedVersion":7,"expectedEtag":"example-task-etag","session":{"client":"claude-code","sessionId":null,"host":null,"workingDirectory":"/work/repo"},"confirmation":{"executionId":"zyxwvutsrqponmlkjihgfe","userConfirmed":true}}}
 ```
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"release","id":"5Sub","expectedVersion":6,"expectedEtag":"example-taken-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"release","id":"5Sub","expectedVersion":6,"expectedEtag":"example-taken-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 Without a "yes", or in `yolo`, nothing is freed. Before the merge, the pull request goes into
@@ -176,11 +176,11 @@ when one of them finally stays out. An accepted review, then a completed Task wi
 production:
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"close","id":"7TxA","expectedVersion":7,"expectedEtag":"example-task-etag","mergedPullRequest":{"url":"https://github.com/example/repository/pull/42","state":"merged","verified":true},"review":"accepted"}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"close","id":"7TxA","expectedVersion":7,"expectedEtag":"example-task-etag","mergedPullRequest":{"url":"https://github.com/example/repository/pull/42","state":"merged","verified":true},"review":"accepted"}}
 ```
 
 ```json
-{"tool":"manage_build","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"close","id":"4W1R","expectedVersion":9,"expectedEtag":"example-other-etag","mergedPullRequest":{"url":"https://github.com/example/repository/pull/42","state":"merged","verified":true},"review":"none","followUp":{"title":"Check the export of the production journal","expectedResult":"The export of the production journal takes less than 5 seconds.","confirmedBy":"The journal owner, by exporting the production journal once the version is online."}}}
+{"tool":"manage_build","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"close","id":"4W1R","expectedVersion":9,"expectedEtag":"example-other-etag","mergedPullRequest":{"url":"https://github.com/example/repository/pull/42","state":"merged","verified":true},"review":"none","followUp":{"title":"Check the export of the production journal","expectedResult":"The export of the production journal takes less than 5 seconds.","confirmedBy":"The journal owner, by exporting the production journal once the version is online."}}}
 ```
 
 - The pair, the state and the recorded address (`pullRequestUrl`) come from the line of the Task in
@@ -270,7 +270,7 @@ follow-up Task that is still open:
 3. Otherwise leave it open and say why.
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"patch","id":"9RbK","expectedVersion":1,"expectedEtag":"example-follow-up-etag","patch":{"status":"completed"}}}
+{"tool":"update_item","arguments":{"version_hash":"262c14f897a427839","scope":{"mode":"global"},"operation":"patch","id":"9RbK","expectedVersion":1,"expectedEtag":"example-follow-up-etag","patch":{"status":"completed"}}}
 ```
 
 `deploy` returns the ones left open as `openFollowUps` (Task, reason and who can confirm it). They
