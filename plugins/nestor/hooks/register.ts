@@ -85,6 +85,9 @@ async function openContent(
     return slice
   }
   const rest = await openContent(ask, keys, checkId, nextOffset)
+  if (slice.checkPermissions !== rest.checkPermissions) {
+    throw new Error('The opened content changed permission mode mid-read.')
+  }
 
   return { ...slice, text: slice.text + rest.text }
 }
@@ -98,8 +101,8 @@ async function recordVerdicts($: EngineInterface, ask: Ask, checkIds: string[]) 
     for (const checkId of queue) {
       try {
         const content = await openContent(ask, keys, checkId)
-        const verdict = await judge($, model, content)
-        verdicts.push({ checkId, ticket: content.ticket, verdict })
+        const judgment = await judge($, model, content)
+        verdicts.push({ checkId, ticket: content.ticket, ...judgment })
       } catch {
         continue
       }
