@@ -29,7 +29,7 @@ Create an autonomous code Task in the backlog. Its repository belongs to the Tas
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Reject invalid export dates",
@@ -65,7 +65,7 @@ fields for its own scope and inherits the root repository.
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Export dated records",
@@ -89,7 +89,7 @@ For a multi-PR Plan, create each own-git sub-plan (groups and leaves) top-down w
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "type": "plan",
     "title": "Validate export date input",
@@ -115,7 +115,7 @@ once all ids are known:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -140,7 +140,7 @@ for full member content and matched preconditions, including completed work to p
 {
   "tool": "get_tree",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "rootItemId": "4W1R",
     "depth": 6,
@@ -165,7 +165,7 @@ and inherited repository instead of supplying the autonomous Git context below.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -200,7 +200,7 @@ Never patch `type` or migrate historical Task children automatically.
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "5X2T",
     "operation": "patch",
@@ -233,7 +233,7 @@ its steps, its links or the attachment of the Task:
 {
   "tool": "manage_hold",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "operation": "extend",
     "id": "4W1R",
@@ -248,7 +248,7 @@ Its later writes then carry the same proof, such as this member of the held Plan
 {
   "tool": "create_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "type": "task",
     "title": "Serialize the selected records to CSV",
@@ -277,7 +277,7 @@ autonomous Task without a question, using the latest pair:
 {
   "tool": "update_item",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "approve",
@@ -317,7 +317,7 @@ order in the closing message:
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "delivery"
@@ -331,7 +331,7 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 {
   "tool": "manage_build",
   "arguments": {
-    "version_hash": "2957dd8139e5d5d69",
+    "version_hash": "27ba4d24f51234785",
     "scope": { "mode": "global" },
     "id": "4W1R",
     "operation": "inspect"
@@ -342,3 +342,26 @@ Only when the user explicitly asks whether the saved work can be built, inspect 
 `inspect` writes nothing and needs no ownership proof or mutation precondition. On
 refusal, report `details.id` and `details.dependencyId` when supplied. Spec stops at
 preparation: it never calls `reserve`, `next` or a build skill.
+
+## Reading links of an existing item
+
+When the catalogue exposes `get_relations`, read their first page with the item's id in
+`ref`, its scope and `version_hash`, in the default `compact` projection and without
+`kinds`: an audit is linked to a Task by `documents` and to a Plan by `related-to`.
+Otherwise, use the `relations[]` of the full `get_item` response already held, without
+another call. Then read in one grouped `get_item`, at most five refs with `known: null`
+unless their content and pair are already held, only the linked notes whose title or
+excerpt bears on this work, such as audit reports and recorded decisions; without previews,
+the most recent linked notes, at most five. Leave linked Tasks, hidden neighbors and
+further pages unread. These notes are interview material: the first question starts from
+the largest unknown they leave, such as an open issue of an audit. A preview is not held
+content and gives no pair. Read the links of the entry item only, not those of each member
+of a Plan's subtree.
+
+## Resolving an explicit project
+
+Resolve an explicit name with `get_project(name)` and an id with `get_project(projectId)`.
+For an ambiguous `project:` value, try both exact selectors: proceed only when they
+identify the same project or exactly one succeeds and the other reports `NOT_FOUND` or
+invalid reference format. Ask one question for different matches or ambiguity. Other
+errors leave resolution incomplete. Never choose a fuzzy match to authorise a write.

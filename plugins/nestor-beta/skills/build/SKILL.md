@@ -13,7 +13,7 @@ The server owns approval, selection, ordering, reservation and status transition
 
 ## Identify the plugin version
 
-Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every Nestor MCP call.
+Pass `{ "version_hash": "27ba4d24f51234785" }` on every Nestor MCP call.
 
 ## Arguments
 
@@ -127,32 +127,19 @@ language they are written in does not count. Without such a rule, they are in En
    repository. Confirm a clean working tree; never stash or discard user changes. With
    `--worktree`, the clean tree is the linked worktree's, chosen below; the user's checkout
    may stay dirty and on any branch.
-2. Run `git fetch --prune origin`, then
-   `git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin`, excluding symbolic
-   `HEAD`. For own-git sub-plans, resolve targets per
-   [sub-plan builds](references/sub-plan-build.md) (section 2). Otherwise resolve the
-   requested target exactly. Without one, show available branches and ask for
-   `target:<branch>`. For a missing name, propose only a case-insensitive exact or unique
-   one-edit match and stop there until it is confirmed; otherwise request an available
-   target. An empty remote list ends preparation. Never silently substitute a branch.
-3. Read the nearest own-git Plan's shared `git.targetBranch`, `git.workBranch` and
-   `git.pullRequestUrl` (root Plan for flat plans and legacy sub-plans, or the autonomous
-   Task's Git fields). For an own-git leaf sub-plan, follow
-   [sub-plan builds](references/sub-plan-build.md) for parent branches, prerequisite merges
-   and target resolution (`parent.workBranch`). An attached direct build reuses its nearest
-   own-git context; it does not create an independent PR. Read open PR footers with
-   `gh pr list --state open --limit 1000 --json number,url,headRefName,baseRefName,body` and
-   compare the actual contributing family with those references, reading each footer above
-   any trailing agent attribution block as the `nestor-beta` skill defines it. Conflicting
-   references, several matching PRs or a different base stop the build. Never infer
-   ownership from a branch name. When exactly one PR matches, check its head and URL
-   against any recorded references, then adopt its `headRefName` and `url` as the shared
-   work branch and PR, including when those Git fields are missing in Nestor. Use these
-   resolved references in step 4; persist missing fields only after reservation succeeds.
-   If the target is unset, save the validated `git.targetBranch` with `update_item` on the
-   context, using its held pair. Use the resulting pair when the context is also the
-   selection; otherwise retain each object's own pair. Continue directly to reserve without
-   an inspect call. A recorded different target requires explicit resolution.
+2. Run `git fetch --prune origin` and list remote branches. For own-git sub-plans, resolve
+   targets per [sub-plan builds](references/sub-plan-build.md) (section 2). Otherwise
+   resolve the requested target exactly per
+   [execution details](references/execution-details.md#target-branch-and-open-pr-resolution);
+   never silently substitute a branch.
+3. Read the shared Git context (`git.targetBranch`, `git.workBranch`, `git.pullRequestUrl`)
+   from the nearest own-git Plan or autonomous Task (for an own-git leaf sub-plan, follow
+   [sub-plan builds](references/sub-plan-build.md)). Match open PR footers above any
+   trailing agent attribution block per
+   [execution details](references/execution-details.md#target-branch-and-open-pr-resolution)
+   (never infer ownership from a branch name; persist missing fields only after reserve). If
+   the target is unset, save `git.targetBranch` with `update_item` on the context and
+   continue directly to reserve without `inspect`.
 4. Resolve the intended checkout to the shared work branch when present, otherwise
    `origin/<targetBranch>`. Before switching, inspect that ref read-only with Git. Check
    applicable cited files and symbols, allowing harmless line-number drift. For each external
@@ -195,11 +182,17 @@ the specification requires. Never edit French prose with string-rewriting shell 
 use file editing tools. For each Task started by next, repeat section 2.4's ref and checkout
 checks for its anchors and prerequisite results before editing.
 
-Implement one Task at a time on the common branch. Run each section's verification before
-committing that section, using the repository's convention. Keep one descriptive commit
-per section and retain the command and real output for completionEvidence and the PR. Diagnose and fix ordinary correctable
-failures without inventing a successful result. Run the Task's atomic checks and all
-required repository checks before recording completion.
+Implement one Task at a time on the common branch. Follow
+[rule classification and user journeys](references/rules-and-journeys.md): write automated
+tests for `test` rules (and the code part of `test + eval`) plus a literal `[parcours]`
+test per code-verifiable journey alongside the code; never write evals or imagine AI
+responses; when updating an existing `[parcours]` test, add `Modified journey` / `Parcours
+modifié` (before/after) to the PR above the footer without stopping or drafting. Run each
+section's verification before committing that section, using the repository's convention.
+Keep one descriptive commit per section and retain the command and real output for
+completionEvidence and the PR. Diagnose and fix ordinary correctable failures without
+inventing a successful result. Run the Task's atomic checks and all required repository
+checks before recording completion.
 
 Audit the actual diffs yourself: run `git log origin/<targetBranch>..HEAD` (or
 `git log <prereqBaseSha>..HEAD` for own-git sub-plans per
@@ -269,7 +262,12 @@ built Task or selected sub-plan; never patch the root completed yourself.
 
 When the selected work is confirmed complete, call `manage_build(operation: "release")`
 explicitly on the context with its current pair and ownership. The last completion alone
-does not release it. Use the closing rule below, then stop. Never merge, wait for CI or
+does not release it. Right after `release`, when any delivered owning code Task carries
+`eval` rules and the selection ended with `review: "none"`, `review: "accepted"`, or a
+terminal `acceptance` review (never `decision`, non-terminal `acceptance`, or blockage),
+create and link one deduplicated ordinary Nestor eval task per remaining eval without
+blocking production ([rule classification and user journeys](references/rules-and-journeys.md)).
+Use the closing rule below, then stop. Never merge, wait for CI or
 deployment, publish a release, or create a tag.
 Local results and an open PR are delivery evidence, not production proof.
 
@@ -310,7 +308,8 @@ open-question rule. Planned-work changes or abandonment require an explicit `rel
 
 Keep the final message to one or two sentences: explain what the delivered work changes
 for the user, cite the contributing work using Nestor's item citation rule, give the PR
-link, then the next choice if one exists, such as reviewing and merging the PR. When the PR
+link, cite any eval tasks created after `release` (and report any creation or link failure
+clearly), then the next choice if one exists, such as reviewing and merging the PR. When the PR
 is in draft for an open question, cite that question instead of proposing the merge. This
 closing replaces Nestor's per-mutation report and goes to whoever asked for the build, the
 user or an agent, as its result.

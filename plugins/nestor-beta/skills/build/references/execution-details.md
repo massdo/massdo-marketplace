@@ -92,3 +92,24 @@ by an older version still holds its reservation: continue it with the proof you 
 - If planned work must change, call `release` explicitly before seeking revised
   specification and approval; explicit abandonment also releases the context while keeping
   completed work and restoring unfinished Tasks to `ready_to_build`.
+
+## Target branch and open PR resolution
+
+- **Remote target resolution:** after `git fetch --prune origin`, run
+  `git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin`, excluding symbolic
+  `HEAD`. Without a requested target, show available branches and ask for `target:<branch>`.
+  For a missing name, propose only a case-insensitive exact or unique one-edit match and
+  stop there until it is confirmed; otherwise request an available target. An empty remote
+  list ends preparation. Never silently substitute a branch.
+- **Shared context and open PR matching:** an attached direct build reuses its nearest
+  own-git context and does not create an independent PR. Read open PR footers with
+  `gh pr list --state open --limit 1000 --json number,url,headRefName,baseRefName,body` and
+  compare the actual contributing family with recorded references, reading each footer above
+  any trailing agent attribution block as the `nestor-beta` skill defines it. Conflicting
+  references, several matching PRs, or a different base stop the build. Never infer
+  ownership from a branch name. When exactly one PR matches, check its head and URL against
+  any recorded references, then adopt its `headRefName` and `url` as the shared work branch
+  and PR, including when those Git fields are missing in Nestor; persist missing fields only
+  after reservation succeeds. When saving an unset `git.targetBranch` with `update_item`,
+  use the resulting pair when the context is also the selection, otherwise retain each
+  object's own pair. A recorded different target requires explicit resolution.

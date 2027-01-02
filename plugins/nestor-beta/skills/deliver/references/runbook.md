@@ -1,7 +1,7 @@
 # Runbook rail
 
 Read this reference when delivering a runbook (`type: "runbook"`) or an ordinary Task
-linked to a non-closed runbook. Pass `{ "version_hash": "2957dd8139e5d5d69" }` on every
+linked to a non-closed runbook. Pass `{ "version_hash": "27ba4d24f51234785" }` on every
 Nestor MCP call. Never keep state outside Nestor, except the proofs of the hold and of the
 reservation: a fresh session resumes with the slug and the person's « reprends » / "take over".
 
@@ -383,55 +383,55 @@ lines of section 7 and `openFollowUps`.
 ## MCP examples
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"inspect","id":"9RbK"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"reserve","id":"9RbK","expectedVersion":2,"expectedEtag":"example-runbook-etag","ownership":{"executionId":"zyxwvutsrqponmlkjihgfe","proof":"example-hold-proof"}}}
 ```
 
 `deliver yolo`, up to the pull request:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"pull_request"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"pull_request"}}
 ```
 
 With `yolo` and `ship`, up to `finish`:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"production"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"grant_yolo","id":"9RbK","expectedVersion":3,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"reach":"production"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"start","id":"9RbK","expectedVersion":4,"expectedEtag":"example-yolo-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","performedBy":"agent"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"pass","id":"9RbK","expectedVersion":5,"expectedEtag":"example-started-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","evidence":{"checks":[{"key":"pr-open","result":"Draft PR #42 open with Staging verification pending","reference":"https://github.com/example/repo/pull/42"}],"code":{"commit":"0123456789abcdef0123456789abcdef01234567","tree":"abcdef0123456789abcdef0123456789abcdef01","readFrom":"repository"}}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"wait","id":"9RbK","expectedVersion":6,"expectedEtag":"example-passed-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"pay-renewal","trace":"renewal-example-com-2026-attempt-1","wait":{"waitingOn":"human","waitingFor":"Confirm live 25 EUR renewal on registrar billing page","resumeCondition":"Invoice issued and expiration extended by 1 year"}}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deliver-code","observation":"happened","reference":"Foreign build reservation executionId zyxwvutsrqponmlkjihgfe on item 4W1R"}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"observe","id":"9RbK","expectedVersion":7,"expectedEtag":"example-uncertain-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"stepKey":"deploy-prod","observation":"not_done","findings":"Report audit returned NO GO before any deployment command ran","reference":"deploy returned NO GO; production version unchanged"}}
 ```
 
 At the pull request, without `ship`:
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"release","id":"9RbK","expectedVersion":8,"expectedEtag":"example-tested-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"release","id":"9RbK","expectedVersion":8,"expectedEtag":"example-tested-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"}}}
 ```
 
 ```json
-{"tool":"update_item","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
+{"tool":"update_item","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"append_body","id":"9RbK","expectedVersion":7,"expectedEtag":"example-reserved-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"fragment":"YOLO decision: kept default 7-day staging log retention (reversible, matches repository configuration)."}}
 ```
 
 ```json
-{"tool":"manage_runbook","arguments":{"version_hash":"2957dd8139e5d5d69","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
+{"tool":"manage_runbook","arguments":{"version_hash":"27ba4d24f51234785","scope":{"mode":"global"},"operation":"finish","id":"9RbK","expectedVersion":8,"expectedEtag":"example-ready-finish-etag","ownership":{"executionId":"abcdefghijklmnopqrstuv","proof":"example-private-proof"},"criteria":[{"key":"prod-ok","result":"Production serves tested tree and checkout succeeds","reference":"https://example.com/health"}]}}
 ```

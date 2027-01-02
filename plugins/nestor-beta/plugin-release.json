@@ -1,5 +1,5 @@
 {
-  "version": "0.45.1",
-  "version_hash": "957dd8139e5d5d69",
-  "changelog": "Show every launch parameter in the skill frames: unused ones struck, defaults with their value, typed ones in color."
+  "version": "0.46.0",
+  "version_hash": "7ba4d24f51234785",
+  "changelog": "Classify business rules as test or eval in spec and build, track user journeys with [parcours] tests, and create linked eval tasks after release without blocking production."
 }
